@@ -164,6 +164,42 @@ describe("editConsist — applied immediately at a station", () => {
   });
 });
 
+describe("editing again before the next stop", () => {
+  const moving = (cars: Parameters<typeof buyTrain>[3]): { state: GameState; train: Train } => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, cars);
+    const train = state.trains[0] as Train;
+    train.status = "moving";
+    return { state, train };
+  };
+
+  it("charges a queued car once, and gives all of it back when the change is undone", () => {
+    const { state, train } = moving(["coal"]);
+    const cash = state.cash;
+    const price = train.purchasePrice;
+    editConsist(state, train.id, ["coal", "grain"]);
+    expect(state.cash).toBeCloseTo(cash - CARGO.grain.carCost, 4);
+
+    expect(computeEditConsistPlan(state, train.id, ["coal", "grain"]).netCost).toBeCloseTo(0, 4);
+    editConsist(state, train.id, ["coal", "grain", "grain"]);
+    expect(state.cash).toBeCloseTo(cash - 2 * CARGO.grain.carCost, 4);
+    expect(train.purchasePrice).toBeCloseTo(price + 2 * CARGO.grain.carCost, 4);
+
+    editConsist(state, train.id, ["coal"]);
+    expect(state.cash).toBeCloseTo(cash, 4);
+    expect(train.purchasePrice).toBeCloseTo(price, 4);
+  });
+
+  it("selling pays for the cars the player has paid for, not for ones already refunded", () => {
+    const { state, train } = moving(["coal", "coal"]);
+    const before = computeSellTrainPlan(state, train.id).refund;
+    const cash = state.cash;
+    editConsist(state, train.id, ["coal"]);
+    const refunded = state.cash - cash;
+    expect(refunded + computeSellTrainPlan(state, train.id).refund).toBeCloseTo(before, 4);
+  });
+});
+
 describe("the price a train is measured against", () => {
   it("follows the cars: added ones count in full, removed ones leave with their value", () => {
     const { state, a } = twoStationLine(5);
