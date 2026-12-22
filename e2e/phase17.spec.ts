@@ -84,6 +84,7 @@ test.describe("Phase 17 — tap targeting", () => {
     await page.locator(".station-buy-train-btn").click();
     await page.waitForTimeout(300);
     await page.locator(".wizard-next").click(); // Engine → Cars
+    await page.locator(".car-tile-name").first().click(); // a train needs at least one car
     await page.locator(".wizard-next").click(); // Cars → Route
     const cityTile = await tilePoint(page, 66, 147);
     await page.mouse.click(cityTile.x, cityTile.y);

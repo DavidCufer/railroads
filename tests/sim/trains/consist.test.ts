@@ -9,12 +9,16 @@ import {
   buildStation,
   buildTrack,
   buyTrain,
+  computeBuyTrainPlan,
   computeEditConsistPlan,
+  computeReplaceLocoPlan,
+  computeSellTrainPlan,
   editConsist,
   setOrders,
 } from "../../../src/sim/commands";
 import { CONSIST_EDIT_REFUND_FRACTION, locomotiveById } from "../../../src/data/trains";
 import { CARGO } from "../../../src/data/cargo";
+import { DAYS_PER_YEAR, HOURS_PER_DAY } from "../../../src/sim/time";
 import { stepLoading } from "../../../src/sim/trains/loading";
 import { stepTrains } from "../../../src/sim/trains";
 import { makeTestMap, makeTestState, tileAt } from "../track/helpers";
@@ -157,6 +161,34 @@ describe("editConsist — applied immediately at a station", () => {
     const result = editConsist(state, train.id, []);
     expect(result.ok).toBe(true);
     expect(state.pendingDeliveries.length).toBe(0);
+  });
+});
+
+describe("the price a train is measured against", () => {
+  it("follows the cars: added ones count in full, removed ones leave with their value", () => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, []);
+    const train = state.trains[0] as Train;
+    const engineOnly = train.purchasePrice;
+
+    editConsist(state, train.id, ["coal", "coal"]);
+    expect(train.purchasePrice).toBeCloseTo(engineOnly + 2 * CARGO.coal.carCost, 4);
+
+    editConsist(state, train.id, ["coal"]);
+    expect(train.purchasePrice).toBeCloseTo(engineOnly + CARGO.coal.carCost, 4);
+  });
+
+  it("selling and buying again never beats replacing the engine, at any age", () => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, ["coal", "coal"]);
+    const train = state.trains[0] as Train;
+    for (const years of [0, 3, 10, 40]) {
+      train.purchaseTick = state.ticks - years * DAYS_PER_YEAR * HOURS_PER_DAY;
+      const rebuy = computeBuyTrainPlan(state, LOCO, ["coal", "coal"]).cost;
+      const sold = computeSellTrainPlan(state, train.id).refund;
+      const replace = computeReplaceLocoPlan(state, train.id, LOCO).netCost;
+      expect(rebuy - sold, `${years} years old`).toBeGreaterThanOrEqual(replace);
+    }
   });
 });
 

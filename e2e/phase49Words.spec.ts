@@ -93,6 +93,7 @@ test("word counts of the busiest panels", async ({ page }) => {
   await record(page, "buy-engine", ".sheet", "phase-49-buy-engine");
   await page.locator(".wizard-next").click();
   await record(page, "buy-cars", ".sheet", "phase-49-buy-cars");
+  await page.locator(".car-tile-name").first().click(); // a train needs at least one car
   await page.locator(".wizard-next").click();
   await record(page, "buy-route", ".route-sheet");
   await page.keyboard.press("Escape");

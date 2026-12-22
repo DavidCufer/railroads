@@ -24,6 +24,8 @@ export type IconName =
   | "news"
   | "goals"
   | "finance"
+  | "contract"
+  | "passingLoop"
   | "menu"
   | "close"
   | "back"
@@ -104,6 +106,8 @@ const ICONS: Record<IconName, string> = {
   news: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M4 4h13a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V4z"/><line x1="7" y1="8" x2="15" y2="8"/><line x1="7" y1="11" x2="15" y2="11"/><line x1="7" y1="14" x2="12" y2="14"/></svg>`,
   goals: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="5" y1="3" x2="5" y2="21"/><path d="M5 4h13l-4 4 4 4H5"/></svg>`,
   finance: `<svg viewBox="0 0 24 24" ${STROKE}><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.3 9.6c0-1.4 1.3-2.3 2.8-2.3 1.6 0 2.8.8 2.8 2s-1.1 1.7-2.8 2c-1.6.3-2.8.9-2.8 2.1 0 1.3 1.2 2.1 2.8 2.1 1.5 0 2.8-.8 2.8-2.1"/></svg>`,
+  contract: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M6 3h9l4 4v6"/><path d="M6 3v18h6"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="13" y2="13"/><circle cx="17" cy="17" r="3"/><path d="M15.4 19.6 L15 23 L17 21.8 L19 23 L18.6 19.6"/></svg>`,
+  passingLoop: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="1" y1="17" x2="23" y2="17"/><path d="M3 17 L8 7 H16 L21 17"/></svg>`,
   menu: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>`,
   close: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>`,
   back: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 6 5 12 11 18"/></svg>`,

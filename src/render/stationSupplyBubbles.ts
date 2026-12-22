@@ -13,6 +13,17 @@ import { stationTopExtent, stationWorldOf } from "./stations";
 const BUBBLE_RADIUS = 9;
 const MAX_BUBBLES_PER_STATION = 2;
 const MIN_ZOOM = 0.75;
+const BADGE_COLOR = "#F2E8D5";
+/** The palest cargo colours are made for the dark panels; on the cream badge they are drawn darker instead. */
+const BADGE_CARGO_COLOR: Partial<Record<CargoType, string>> = {
+  passengers: "#2B3A42",
+  silverBars: "#66707C",
+  enrichedUranium: "#5E7D14",
+};
+
+function badgeColor(cargo: CargoType): string {
+  return BADGE_CARGO_COLOR[cargo] ?? CARGO[cargo].color;
+}
 
 const bubbleImages = new Map<CargoType, HTMLImageElement>();
 
@@ -20,7 +31,7 @@ function getBubbleImage(cargo: CargoType): HTMLImageElement {
   let img = bubbleImages.get(cargo);
   if (!img) {
     img = new Image();
-    img.src = cargoIconDataUrl(cargo, CARGO[cargo].color);
+    img.src = cargoIconDataUrl(cargo, badgeColor(cargo));
     bubbleImages.set(cargo, img);
   }
   return img;
@@ -109,7 +120,7 @@ export function drawStationSupplyBubbles(
       ctx.lineTo(bx, rowY + r * 1.45);
       ctx.lineTo(bx + r * 0.35, rowY + r * 0.85);
       ctx.closePath();
-      ctx.fillStyle = "#F2E8D5";
+      ctx.fillStyle = BADGE_COLOR;
       ctx.fill();
       ctx.beginPath();
       ctx.arc(bx, rowY, r, 0, Math.PI * 2);
@@ -117,10 +128,10 @@ export function drawStationSupplyBubbles(
       ctx.fill();
       ctx.beginPath();
       ctx.arc(bx, rowY - 0.5, r, 0, Math.PI * 2);
-      ctx.fillStyle = "#F2E8D5";
+      ctx.fillStyle = BADGE_COLOR;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = CARGO[cargo].color;
+      ctx.strokeStyle = badgeColor(cargo);
       ctx.stroke();
       const img = getBubbleImage(cargo);
       if (img.complete && img.naturalWidth > 0) {

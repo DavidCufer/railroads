@@ -852,9 +852,12 @@ function openEditConsistSheet(container: HTMLElement, state: GameState, trainId:
     const label = confirmBtn.lastElementChild;
     const sign = plan.netCost < 0 ? "+" : "";
     if (label) {
-      label.textContent = `${strings.trains.confirm} · ${sign}${formatMoney(Math.abs(plan.netCost))}`;
+      label.textContent =
+        cars.length === 0
+          ? strings.trains.addACar
+          : `${strings.trains.confirm} · ${sign}${formatMoney(Math.abs(plan.netCost))}`;
     }
-    confirmBtn.disabled = !plan.valid || plan.netCost > state.cash;
+    confirmBtn.disabled = !plan.valid || plan.netCost > state.cash || cars.length === 0;
   }
   updateConfirm();
 

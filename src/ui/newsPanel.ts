@@ -327,6 +327,7 @@ export function createNewsButton(
     "button",
     { className: "news-button", "aria-label": strings.news.button, onClick },
     icon("news"),
+    h("span", null, strings.news.button),
     badge,
   );
   container.appendChild(btn);

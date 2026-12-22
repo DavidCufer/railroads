@@ -3414,3 +3414,11 @@ game rule and no balance number.** Branch `phase-91-pax-yardstick` from main; ne
    `npm run check`; e2e both shards (one at a time) only if step 2 touched the sim; PROGRESS; tick only Phase 91.
    STOP with the summary for the owner. No SPEC change unless step 2 changes behaviour.
 Status: [x] 1 [x] 2 [x] 3 [x] 4 [x] 5
+
+## Phase 92 — Quick fixes from the December game check
+
+Owner (2026-12-22): "yes, start with the quick fixes" (items 1-6, 8, 15, 19, 20 of the check). Branch `claude/quick-fixes`;
+no balance number and no test bound changes. Details in PROGRESS.
+Status: [x] Station / Passing loop chooser [x] no trains without cars [x] "Paid back" counts added cars [x] first-year loan
+cost [x] selling never beats replacing [x] Hard text on the New Game screen [x] new games start paused [x] Contracts icon,
+labels on the right-hand buttons [x] track preview contrast [x] passenger badge contrast

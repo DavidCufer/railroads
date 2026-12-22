@@ -437,8 +437,10 @@ export function openBuyTrainPanel(
         ? computeBuyTrainPlan(state, selected.id, cars)
         : { cost: 0, valid: false };
       const label = nextBtn.lastElementChild;
-      if (label) label.textContent = `${w.next} · ${formatMoney(plan.cost)}`;
-      nextBtn.disabled = !plan.valid;
+      if (label)
+        label.textContent =
+          cars.length === 0 ? strings.trains.addACar : `${w.next} · ${formatMoney(plan.cost)}`;
+      nextBtn.disabled = !plan.valid || cars.length === 0;
       cash.update(plan.cost);
     }
     nextBtn.addEventListener("click", showRouteStep);

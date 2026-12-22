@@ -8006,3 +8006,16 @@ No game rule and no balance number changed. Details and tables: `docs/explore/ya
 - **Yardstick** `tools/bench/yardstick.ts` (resumable, `docs/explore/data/yardstick.jsonl`, 990 rows: 5 lines x 3 years x train counts 1-8 x mixes x 2 seeds x 3 exponents), `yardstickSummary.ts` (tables, hub-change calculation), `docs/explore/data/yardstick-tables.md`. Matches the orchestrator's S4 numbers (1870 45-47 % with 6 trains, ~$320k a train; 1842 ~60 %; 1900 close). Findings: every ordinary train pays back in 0.3-0.8 years; only the thin branch is slow (1.2-2.7 y); one train leaves the platform at its limit in most station-months; 8 locals do not carry 90 % on a long line before 1900.
 - **Candidates (bench only):** distance exponent 1.0 / 2.0 vs 0.5 in the bench process; src/data untouched. Hub change-of-train size: +21-30 % travellers with the 1.5x hub cap, +51-57 % without.
 - e2e both shards run one at a time; screenshots reverted.
+
+
+## Phase 92: quick fixes from the December game check (branch `claude/quick-fixes`)
+No number in `src/data` and no test bound changed; the canary passes unchanged.
+- **One game rule changed (item 5):** selling a train paid 50 % of today's engine price at any age, a trade-in 30 % falling to 10 %, so selling and rebuying beat Replace. `computeSellTrainPlan` now uses the trade-in share for the engine (`engineResaleFraction`, shared by both); cars still sell at 50 %. SPEC §7.6 updated; test in `consist.test.ts`.
+- **"Paid back" (item 3):** `editConsist` moves `purchasePrice` with the cars (an added car at its price, a removed one takes its share). Net worth and the credit limit follow, as they already did for cars bought with the train. Trains edited before this keep their old figure until the engine is replaced.
+- **Loan terms (item 4):** the Finance line shows the first year's interest plus repayment (`firstYearLoanCost`): $100k at 6 % over 30 years is $9.2k, not the $3.3k of repayment alone. `e2e/phase41.spec.ts` expected the old figure and was updated.
+- **Clock (item 8):** a new game or scenario starts paused; it starts with the first train that has a route, or when the player picks a speed. `?debug=1` pages are unchanged. `e2e/quickFixes.spec.ts` plays it through.
+- **Empty trains (item 2):** Next / Confirm read "Add cars" and are disabled at 0 cars. UI only: the commands still allow it (bots and tests use it).
+- **Look:** chooser buttons styled with their own icons; Contracts has a contract icon; Goals / Contracts / News / Trains are labelled; the track preview is cream with a dark casing; passengers, silver and enriched uranium use darker ink on the cream station badges; on phones the region cards are shorter and the Hard text fits one line.
+- **E2E text and steps updated (no limit changed):** `phase41` expects the new loan figure; `phase17` and `phase49Words` add a car before the route step, which they used to skip.
+- **Found, not fixed:** two car edits before the train's next stop charge twice: the second edit compares with the cars the train has now, not with the change already paid for (`editConsist`, `pendingConsist`). Older than this phase.
+- Checks: unit tests 981 passed, 1 skipped; e2e 307 passed and 3 failed on the first full run (the three specs above), all three pass after the updates.

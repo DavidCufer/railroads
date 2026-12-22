@@ -5,6 +5,7 @@ import { takeLoan } from "../../../src/sim/commands";
 import {
   creditLimitFor,
   creditTerms,
+  firstYearLoanCost,
   interestRate,
   leverage,
   riskExcess,
@@ -116,5 +117,13 @@ describe("Phase 44: Hard lenders punish risky leverage", () => {
     const risky = past("hard", 700_000);
     const rate = (s: GameState): number => interestRate(s, 1_000_000);
     expect(rate(risky) - rate(calm)).toBeGreaterThan(DIFFICULTY.hard.riskPremiumMax * 0.4 - 0.01);
+  });
+});
+
+describe("firstYearLoanCost", () => {
+  it("counts interest as well as repayment, on a balance that falls each month", () => {
+    // $120k over 10 years at 12 %: $12k repaid, and 1 % a month on 120k, 119k, ... 109k.
+    expect(firstYearLoanCost(120_000, 0.12, 120)).toBeCloseTo(12_000 + 13_740, 6);
+    expect(firstYearLoanCost(120_000, 0, 120)).toBeCloseTo(12_000, 6);
   });
 });

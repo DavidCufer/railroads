@@ -414,7 +414,8 @@ when the stretch of track to its next station is safe to run through end to end.
 - Obsolescence: once a model is > 25 years past introduction, maintenance +50%. Steam maintenance
   +50% after 1955, and steam models can't be bought after 1960.
 - **Replace locomotive** action on a train: pay new loco price minus 30% trade-in of the old loco's
-  price (reduced by 3% per year of age, min 10%), keep cars and orders.
+  price (reduced by 3% per year of age, min 10%), keep cars and orders. **Selling** a train pays the same share for its
+  engine and 50% for its cars, so selling and rebuying never beats Replace.
 
 - **Lay up** (Phase 66, `layUpTrain` / `returnTrainToService`): a train standing at any station (every station has yard sidings; real railways stored engines in yards and roundhouses, not only at big sheds) can be laid up from its panel (the icon button on the status row). It holds no platform or block, stands cold (no breakdowns), pays **no crew wages** and `LAID_UP_SERVICING_SHARE` (0.25, an estimate: no 1930s storage cost was found) of its servicing and car upkeep, prorated by the days laid up in the month; it still ages and still counts in net worth. Back in service takes `RETURN_TO_SERVICE_DAYS` (2: fire up, recall the crew, crew paid meanwhile) and then it resumes its stop and orders. The map draws it greyed, the Trains list says "Laid up", and each panic raises one news line "Traffic down N % - lay up trains on losing lines" that opens the Trains list. Real basis: US railway employment fell about 49 % from Aug 1929 to Mar 1933 (hourly-basis count, NBER/FRED M08151USM555NNBR).
 

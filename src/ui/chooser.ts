@@ -28,12 +28,14 @@ export function showChooser(
   y: number,
   options: PickCandidate[],
   onPick: (option: PickCandidate) => void,
+  /** Icons per option, when the kind alone does not tell them apart (Station / Passing loop). */
+  icons: readonly IconName[] = [],
 ): void {
   closeChooser();
   const el = h(
     "div",
     { className: "chooser", "data-testid": "chooser" },
-    ...options.map((option) =>
+    ...options.map((option, i) =>
       h(
         "button",
         {
@@ -44,7 +46,7 @@ export function showChooser(
             onPick(option);
           },
         },
-        icon(KIND_ICON[option.kind], "icon-sm"),
+        icon(icons[i] ?? KIND_ICON[option.kind], "icon-sm"),
         option.name,
       ),
     ),
