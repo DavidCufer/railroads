@@ -36,3 +36,10 @@ export function formatPopulation(n: number): string {
   if (n >= 1_000) return `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k`;
   return `${n}`;
 }
+
+/** An estimate, to two figures ("$29k", "$1.2M"), so it does not read as a promise. */
+export function aboutMoney(n: number): string {
+  const digits = Math.max(1, 10 ** (Math.floor(Math.log10(Math.max(1, Math.abs(n)))) - 1));
+  const rounded = Math.round(n / digits) * digits;
+  return Math.abs(rounded) < 10_000 ? formatYearly(rounded / 12) : formatMoney(rounded);
+}

@@ -188,6 +188,27 @@ function supplyChipStack(
   return h("div", { className: "supply-chip-stack" }, ...children);
 }
 
+/** The three best passenger routes a station without a passenger train could have: towns that already have a station first. */
+function previewRoutes(
+  state: GameState,
+  economy: StationEconomy,
+  station?: Station,
+): Array<{ name: string; perMonth: number; served: boolean }> {
+  if (economy.passengerRoutes || !economy.passengerUnconnected) return [];
+  const served = new Set<number>();
+  for (const [id, eco] of state.stationEconomy)
+    if (id !== station?.id && eco.passengerTownId !== undefined) served.add(eco.passengerTownId);
+  return economy.passengerUnconnected
+    .filter((r) => r.perMonth >= 0.5)
+    .map((r) => ({
+      name: state.cities[r.cityId]?.name ?? strings.fallback.place,
+      perMonth: r.perMonth,
+      served: served.has(r.cityId),
+    }))
+    .sort((a, b) => Number(b.served) - Number(a.served) || b.perMonth - a.perMonth)
+    .slice(0, 3);
+}
+
 /** Supplies/Demands (STYLE §6): pictogram chips above all actions. `waitingPile`/`station`
  * (only known for an already-built station, not the placement preview) attach a thin waiting-
  * cargo bar under each matching supply chip instead of a separate "Waiting cargo" section —
@@ -206,9 +227,35 @@ function economyBody(
     state && station && (economy.passengerRoutes || economy.passengerUnconnected)
       ? () => openDestinationsSheet(container, state, station, economy)
       : undefined;
-  const supplyEntries = (Object.entries(economy.supply) as Array<[CargoType, number]>).filter(
-    ([, v]) => v > 0.05,
-  );
+  // Phase 93: until a passenger train calls, the supply is the town's whole wish to travel, far more than any line carries.
+  // Show what the best single route would send, and the routes below it.
+  const preview = state ? previewRoutes(state, economy, station) : [];
+  const supplyEntries = (Object.entries(economy.supply) as Array<[CargoType, number]>)
+    .map(([cargo, v]): [CargoType, number] =>
+      cargo === "passengers" && preview.length > 0
+        ? [cargo, Math.max(...preview.map((p) => p.perMonth))]
+        : [cargo, v],
+    )
+    .filter(([, v]) => v > 0.05);
+  const previewLine =
+    preview.length > 0
+      ? h(
+          "div",
+          {
+            className: "route-preview",
+            "data-testid": "route-preview",
+            title: strings.station.previewRoutesTitle,
+          },
+          icon("town", "icon-xs"),
+          ...preview.map((p) =>
+            h(
+              "span",
+              { className: p.served ? "served" : "" },
+              strings.station.previewRoute(p.name, Math.round(p.perMonth)),
+            ),
+          ),
+        )
+      : null;
   const acceptEntries = (Object.entries(economy.acceptPoints) as Array<[CargoType, number]>).sort(
     (a, b) => CARGO_TYPES.indexOf(a[0]) - CARGO_TYPES.indexOf(b[0]),
   );
@@ -342,6 +389,7 @@ function economyBody(
               ),
             )
           : emptyState(strings.station.noSupplies, "cargo"),
+        ...(previewLine ? [previewLine] : []),
         ...(chainLine ? [chainLine] : []),
         ...splitLines,
         ...(roadLine ? [roadLine] : []),
@@ -725,7 +773,9 @@ export function openStationPlacementPanel(
     );
 
     statsEl.replaceChildren(statsGrid(selectedType, year));
-    economyEl.replaceChildren(...economyBody(container, economy));
+    economyEl.replaceChildren(
+      ...economyBody(container, economy, undefined, undefined, undefined, state),
+    );
     buildBtn.replaceChildren(
       icon("hammer", "icon-sm"),
       h("span", null, `${strings.station.build} · ${formatMoney(plan.cost)}`),

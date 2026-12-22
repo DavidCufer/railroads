@@ -56,12 +56,11 @@ test.describe("Phase 30B", () => {
     await page.getByRole("button", { name: "Hard", exact: true }).click();
     await page.getByRole("button", { name: "Start Game" }).click();
     const hint = page.locator(".hint-card");
-    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Got it" }).click();
-    await expect(hint).toContainText("Borrow");
-    await page.screenshot({ path: shot("hint-hard") });
-    await page.getByRole("button", { name: "Got it" }).click();
     await expect(hint).toContainText("Norris 4-2-0 arrives in 1838");
     await page.screenshot({ path: shot("hint-1830") });
+    await page.getByRole("button", { name: "Got it" }).click();
+    await expect(hint).toContainText("Borrow");
+    await page.screenshot({ path: shot("hint-hard") });
   });
 
   test("the new-engine card shows each engine's year after a fast-forward", async ({ page }) => {

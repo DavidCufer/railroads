@@ -231,7 +231,7 @@ test.describe("Phase 10 — real-world regions", () => {
     await page.evaluate(() => window.__game?.regenerate({ seed: 1, region: "us-east" }));
 
     await page.getByRole("button", { name: "Goals" }).click();
-    await expect(page.locator(".goal-card")).toHaveCount(3);
+    await expect(page.locator(".goal-card:not(.first-step-card)")).toHaveCount(3);
     await page.waitForTimeout(300); // let the slide-in panel transition finish before screenshotting
     await expect(page.locator(".goal-tier-bronze")).toBeVisible();
     await expect(page.locator(".goal-tier-gold")).toBeVisible();

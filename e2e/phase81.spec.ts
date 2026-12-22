@@ -43,10 +43,10 @@ test("picking a station at the map's bottom edge works from the slim bar", async
   expect(pt.y).toBeLessThan(await sheetTop());
   await page.screenshot({ path: "docs/screenshots/phase-81-after.png" });
   await page.mouse.click(pt.x, pt.y);
-  await expect(page.locator('[data-testid="pick-chips"] .rs-chip')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pick-chips"] .rs-chip')).toHaveCount(2); // the station itself, and the tapped one
   await page.locator('[data-testid="pick-done"]').click();
   await expect(page.locator(".route-sheet-slim")).toHaveCount(0);
-  await expect(page.locator(".rs-orders li")).toHaveCount(1);
+  await expect(page.locator(".rs-orders li")).toHaveCount(2);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "docs/screenshots/phase-81-restored.png" });
 });

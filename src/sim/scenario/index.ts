@@ -1,6 +1,7 @@
 /** Scenario runtime (Phase 46): the state of the one scenario a game was started from, and its daily goal check. Pure. */
 import { scenarioById, type ScenarioDef } from "../../data/scenarios";
 import type { CargoType } from "../../data/cargo";
+import { INDUSTRIES } from "../../data/industries";
 import { citiesConnectedByTrack } from "../goals/evaluate";
 import { ledgerOperatingProfit } from "../../data/finance";
 import { calendarFromTicks } from "../time";
@@ -127,4 +128,27 @@ export function recordScenarioDelivery(
     if (d > g.nearCity.withinTiles) return;
   }
   run.progress += units;
+}
+
+export interface ScenarioTarget {
+  x: number;
+  y: number;
+}
+
+/** The places a running scenario is about (Phase 93): the towns to connect, or where the cargo has to go. Empty once it is
+ * decided, or when it names no place (survive). */
+export function scenarioTargets(state: GameState): ScenarioTarget[] {
+  const def = scenarioDefOf(state);
+  if (!def || state.scenario?.status !== "active") return [];
+  const g = def.goal;
+  const town = (name: string): ScenarioTarget[] => {
+    const c = state.cities.find((x) => x.name === name);
+    return c ? [{ x: c.anchorX, y: c.anchorY }] : [];
+  };
+  if (g.type === "connect") return g.cities.flatMap(town);
+  if (g.type === "survive") return [];
+  if (g.nearCity) return town(g.nearCity.name);
+  return state.industries
+    .filter((i) => (INDUSTRIES[i.type].acceptancePoints[g.cargo] ?? 0) > 0)
+    .map((i) => ({ x: i.x, y: i.y }));
 }

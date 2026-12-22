@@ -257,7 +257,8 @@ test.describe("Phase 6 — Trains", () => {
     await page.mouse.click(pA.x, pA.y);
     await page.waitForTimeout(100);
 
-    await expect(page.locator('[data-testid="tl-stop"]')).toHaveCount(2);
+    // Phase 93: the station itself is already the first stop, so this is A, B and A again...
+    await expect(page.locator('[data-testid="tl-stop"]')).toHaveCount(3);
     await expect(page.locator(".panel-action-build")).toBeEnabled();
     // Clicking the Coal car button auto-scrolled the panel to bring it into view; scroll back to
     // the top so the screenshot shows the locomotive picker too, not just the lower half. Only
@@ -277,6 +278,13 @@ test.describe("Phase 6 — Trains", () => {
     const trains = await page.evaluate(() => window.__game!.getTrains());
     expect(trains).toHaveLength(1);
     expect(trains[0]!.cars).toEqual(["coal"]);
+    // ...and the train gets the two stops: a route starts over by itself.
+    const stops = await page.evaluate(
+      () =>
+        (window.__game!.getState() as unknown as { trains: Array<{ orders: unknown[] }> })
+          .trains[0]!.orders.length,
+    );
+    expect(stops).toBe(2);
 
     await selectTool(page, "Info");
     const pTrain = await tileScreenPoint(page, 62, ROW_Y);

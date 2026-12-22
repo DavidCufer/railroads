@@ -3,7 +3,9 @@
  * a celebration dialog; game continues"). Both are plain slide-in panels (`openPanel`), matching
  * this codebase's only existing "automatically-opened dialog" precedent (the yearly report).
  */
+import { FIRST_STEPS } from "../data/achievements";
 import { goalLandGrant } from "../data/economy";
+import { firstStepProgress } from "../sim/history/achievements";
 import { calendarFromTicks } from "../sim/time";
 import { evaluateGoals } from "../sim/goals/evaluate";
 import type { Goal } from "../sim/goals/types";
@@ -62,7 +64,8 @@ function goalCard(state: GameState, status: ReturnType<typeof evaluateGoals>[num
     h(
       "span",
       { className: `goal-value${status.complete ? " tone-go" : ""}` },
-      status.complete ? icon("check", "icon-sm") : `${pct}%`,
+      // No figure at zero: the empty bar says it.
+      status.complete ? icon("check", "icon-sm") : pct > 0 ? `${pct}%` : "",
     ),
   );
 }
@@ -99,13 +102,33 @@ function scenarioCard(state: GameState): HTMLElement | null {
   );
 }
 
+/** The next of the company's first steps (Phase 93), until all are done: an aim for the years before the first goal. */
+function firstStepCard(state: GameState): HTMLElement | null {
+  for (const id of FIRST_STEPS) {
+    const { done, progress } = firstStepProgress(state, id);
+    if (done) continue;
+    return h(
+      "div",
+      { className: "goal-card first-step-card", "data-testid": "first-step", "data-step": id },
+      h("span", { className: "goal-medal" }, icon("goals")),
+      h(
+        "div",
+        { className: "goal-main" },
+        h("div", { className: "goal-desc" }, strings.goals.stepNames[id] ?? id),
+        meter(progress, 1, "brass"),
+      ),
+    );
+  }
+  return null;
+}
+
 export function openGoalsPanel(container: HTMLElement, state: GameState): void {
   const scenario = scenarioCard(state);
   // In a scenario only the scenario is shown: no free-play trophies (Phase 73).
   const statuses = scenario ? [] : evaluateGoals(state);
   const done = statuses.filter((s) => s.complete).length;
   const body: Node[] = [
-    ...(scenario ? [scenario] : []),
+    ...(scenario ? [scenario] : [firstStepCard(state)].filter((x) => x !== null)),
     ...(statuses.length === 0
       ? scenario
         ? []

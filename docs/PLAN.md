@@ -3422,3 +3422,11 @@ no balance number and no test bound changes. Details in PROGRESS.
 Status: [x] Station / Passing loop chooser [x] no trains without cars [x] "Paid back" counts added cars [x] first-year loan
 cost [x] selling never beats replacing [x] Hard text on the New Game screen [x] new games start paused [x] Contracts icon,
 labels on the right-hand buttons [x] track preview contrast [x] passenger badge contrast
+
+
+## Phase 93 — The first ten minutes
+
+Owner (2026-12-22): "yes, start on the first ten minutes" (items 7, 9-12 of the December game check). Branch
+`claude/first-ten-minutes`; no balance number and no test bound changes. Details in PROGRESS.
+Status: [x] tips that wait for the player [x] scenario start card and target flags [x] first steps in Goals [x] passengers per
+route before a train runs [x] first stop filled in, yearly profit estimate

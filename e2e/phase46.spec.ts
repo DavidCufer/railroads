@@ -35,6 +35,8 @@ test.describe("Phase 46 - scenarios", () => {
 
     await page.getByTestId("scenario-transcontinental").getByRole("button").click();
     await expect(page.locator(".title-screen")).toHaveCount(0);
+    await expect(page.getByTestId("scenario-start")).toContainText("Sacramento");
+    await page.getByRole("button", { name: "Begin" }).click();
     await page.locator(".goals-button").click();
     await expect(page.getByTestId("scenario-card")).toContainText("Sacramento");
     await page.screenshot({ path: shot("scenario-card") });
@@ -109,7 +111,7 @@ test.describe("Phase 46 - achievements and company history", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Achievements" }).click();
     await expect(page.getByTestId("achievements-screen")).toBeVisible();
-    await expect(page.locator(".achievement-row")).toHaveCount(25);
+    await expect(page.locator(".achievement-row")).toHaveCount(26);
     await expect(page.locator(".achievement-row.unlocked")).toHaveCount(0);
     await page.screenshot({ path: shot("achievements-locked") });
   });
