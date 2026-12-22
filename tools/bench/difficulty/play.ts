@@ -38,6 +38,10 @@ export interface PlayOptions {
   quick: boolean;
   /** Test hook: stop after this many months whatever `years` says. */
   maxMonths?: number;
+  /** Phase 94: see `setSmartTrains` in strongBot.ts. */
+  smartTrains?: boolean;
+  /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
+  onYear?: (state: GameState) => void;
 }
 
 export interface Panic1 {
@@ -110,6 +114,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   const state = createGameState(newGameOptionsFor(spec, o.seed));
   const def = spec.kind === "scenario" ? scenarioById(spec.id) : undefined;
   const bot = createStrongBot(state);
+  if (o.smartTrains) bot.setSmartTrains(true);
   const startCash = state.cash;
   const startCredit = commands.creditLimit(state);
   if (variant === "strong")
@@ -173,7 +178,10 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
       idleBase++;
       if (state.cash > 0.2 * netWorth(state)) idle++;
     }
-    if (months % 12 === 0) profit.push(ledgerOperatingProfit(state.finance.lastYear));
+    if (months % 12 === 0) {
+      profit.push(ledgerOperatingProfit(state.finance.lastYear));
+      o.onYear?.(state);
+    }
     if (state.finance.bankrupt) {
       bankruptYear = bot.year();
       break;

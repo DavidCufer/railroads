@@ -699,19 +699,23 @@ export function openBuyTrainPanel(
       ];
     }
 
-    /** "About $29k a year": what this train would earn on these stops, once there are two. */
+    /** "Adds about $29k a year": what the company would gain from this train on these stops, once there are two. */
     function estimateLine(): HTMLElement | null {
       const e = selected ? estimateNewTrain(state, selected.id, cars, route()) : undefined;
       if (!e) return null;
       return h(
         "div",
         {
-          className: `rs-estimate ${e.profit >= 0 ? "tone-go" : "tone-signal"}`,
+          className: `rs-estimate ${e.gain >= 0 ? "tone-go" : "tone-signal"}`,
           "data-testid": "train-estimate",
           title: w.estimateTitle(aboutMoney(e.revenue), aboutMoney(e.costs)),
         },
         icon("coin", "icon-xs"),
-        h("span", null, w.estimate(aboutMoney(e.profit))),
+        h(
+          "span",
+          null,
+          e.gain >= 0 ? w.estimate(aboutMoney(e.gain)) : w.estimateLoss(aboutMoney(-e.gain)),
+        ),
       );
     }
 

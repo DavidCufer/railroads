@@ -6,7 +6,13 @@
  */
 import type { CargoType } from "../../data/cargo";
 import { CARGO, MIN_REVENUE_DISTANCE_TILES } from "../../data/cargo";
-import { MAX_WAIT_DAYS, PARTY_SIZE, WEAR_ROUTINE_SHARE, priceIndex } from "../../data/economy";
+import {
+  GENERAL_ADMIN_MARKUP,
+  MAX_WAIT_DAYS,
+  PARTY_SIZE,
+  WEAR_ROUTINE_SHARE,
+  priceIndex,
+} from "../../data/economy";
 import { DEFAULT_FULL_LOAD_MAX_WAIT_DAYS, locomotiveById } from "../../data/trains";
 import {
   carsUpkeepPerYear,
@@ -23,9 +29,11 @@ import { fuelPriceMult, panicDemandMult } from "../finance/panics";
 import type { GameState } from "../state";
 import { destinationSets, passengerNetwork } from "../stations/destinations";
 import { computeStationEconomies } from "../stations/economy";
+import { PICKUP_WINDOW_MONTHS } from "../stations/flow";
 import { hasImprovement, stationStorageCap } from "../stations/improvements";
 import { collectPickups } from "../stations/pickups";
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, calendarFromTicks } from "../time";
+import { carriedLastMonth } from "../stations/routeCarried";
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTHS_PER_YEAR, calendarFromTicks } from "../time";
 import { carCapacity, newCar } from "./capacity";
 import { AVERAGE_SPEED_SHARE, estimateRoundTripDays } from "./headway";
 import { computeRevenue } from "./loading";
@@ -36,6 +44,9 @@ export interface TrainEstimate {
   revenue: number;
   costs: number;
   profit: number;
+  /** What the company's yearly profit would change by: people and goods this train would only take from trains already running
+   * there don't count (Phase 94). The same as `profit` on a new line, below zero on a full one. */
+  gain: number;
 }
 
 /** A load on board while the estimate walks the stops: units picked up at one stop for another (people name their stop). */
@@ -44,6 +55,14 @@ interface Lot {
   to: number | undefined;
   units: number;
   boardedDay: number;
+  /** Part of the units nobody carries today (the rest is taken from the company's other trains). */
+  fresh: number;
+}
+
+/** How a stop is served: this train's share of the seats offered there, and how full the other trains run (1 with none). */
+interface Service {
+  share: number;
+  full: number;
 }
 
 const calls = (o: TrainOrder): boolean => o.rule !== "passThrough";
@@ -96,10 +115,33 @@ export function estimateNewTrain(
   const cargos = [...new Set(cars)];
   const demandMult = panicDemandMult(state);
 
-  /** This train's part of a stop's cargo: by the space each train offers there a day. */
+  /** This train's part of a stop's cargo and how full the others run: by the space each train offers there a day. */
   const roundTrips = new Map<Train, number>([[probe, moveDays]]);
-  const share = (cargo: CargoType, from: number, to: number | undefined): number => {
+  /** Of `units` this train would take per visit, the part the company gains. What today's trains leave behind (`supply - taken`)
+   * they leave for one of two reasons: they are full, and then a new train takes those people up to its own seats; or they run
+   * part-empty and people give up waiting, and then one more train shortens the wait only by its share of the service. */
+  const freshPart = (
+    units: number,
+    interval: number,
+    supply: number,
+    taken: number,
+    service: Service,
+  ): number => {
+    const mine = (units / interval) * DAYS_PER_MONTH;
+    if (mine <= 0) return 0;
+    const reached = service.full + (1 - service.full) * service.share;
+    return Math.min(1, (Math.max(0, supply - taken) * reached) / mine);
+  };
+  const pickups = collectPickups(state).history;
+  /** People a month who gave up waiting at a station: the last year's average, or last month if that is more (a young line). */
+  const lostPerMonth = (id: number): number => {
+    const flow = state.stationFlow.get(id);
+    const year = (flow?.lastYear.passengers?.lostUnits ?? 0) / MONTHS_PER_YEAR;
+    return Math.max(year, flow?.lastMonth.passengers?.lostUnits ?? 0);
+  };
+  const serviceOf = (cargo: CargoType, from: number, to: number | undefined): Service => {
     let all = 0;
+    let filled = 0;
     let mine = 0;
     for (const t of trains) {
       if (t.laidUp || seats(t, cargo) <= 0) continue;
@@ -111,16 +153,26 @@ export function estimateNewTrain(
       const space = (seats(t, cargo) * visits) / Math.max(1, rt);
       all += space;
       if (t === probe) mine = space;
+      else filled += space * (t.loadShare ?? 1);
     }
-    return all > 0 ? mine / all : 0;
+    return { share: all > 0 ? mine / all : 0, full: all > mine ? filled / (all - mine) : 1 };
   };
 
   /** Walks the orders until the loads repeat; returns one round's revenue, handled fares and average load. */
   const walk = (
     roundDays: number,
-  ): { revenue: number; fares: number; load: number; wait: number } => {
+  ): {
+    revenue: number;
+    fares: number;
+    freshRevenue: number;
+    freshFares: number;
+    load: number;
+    wait: number;
+  } => {
     let revenue = 0;
     let fares = 0;
+    let freshRevenue = 0;
+    let freshFares = 0;
     let loadTiles = 0;
     let tiles = 0;
     let wait = 0;
@@ -156,7 +208,11 @@ export function estimateNewTrain(
               (people ? PARTY_SIZE : 1)) /
             CARGO[cargo].capacity;
           revenue += paid;
-          if (people || cargo === "mail") fares += paid;
+          freshRevenue += paid * lot.fresh;
+          if (people || cargo === "mail") {
+            fares += paid;
+            freshFares += paid * lot.fresh;
+          }
         }
         lots = keep;
         aboard.set(cargo, lots);
@@ -168,32 +224,36 @@ export function estimateNewTrain(
           const routes = (eco?.passengerRoutes ?? []).filter((r) =>
             stops.some((o) => o.stationId === r.destination),
           );
+          const routesTotal = (eco?.passengerRoutes ?? []).reduce((n, x) => n + x.perMonth, 0);
+          const services = routes.map((r) => serviceOf(cargo, here, r.destination));
           const want = routes.map(
-            (r) =>
+            (r, k) =>
               (r.perMonth / DAYS_PER_MONTH) *
               demandMult *
               Math.min(interval, MAX_WAIT_DAYS) *
-              share(cargo, here, r.destination),
+              (services[k] as Service).share,
           );
           const total = want.reduce((a, b) => a + b, 0);
           const fit = total > 0 ? Math.min(1, room / total) : 0;
-          routes.forEach((r, k) =>
-            lots.push({
-              from: here,
-              to: r.destination,
-              units: (want[k] as number) * fit,
-              boardedDay: i,
-            }),
-          );
+          routes.forEach((r, k) => {
+            const units = (want[k] as number) * fit;
+            // What the route's trains leave behind, but no more than the people who really gave up here (its part of them).
+            const carried = carriedLastMonth(state, here, r.destination);
+            const demand = r.perMonth * demandMult;
+            const gaveUp = lostPerMonth(here) * (r.perMonth / Math.max(1e-9, routesTotal));
+            const taken = carried > 0 ? Math.max(carried, demand - gaveUp) : 0;
+            const fresh = freshPart(units, interval, demand, taken, services[k] as Service);
+            lots.push({ from: here, to: r.destination, units, boardedDay: i, fresh });
+          });
         } else {
           const sold = stops.some(
             (o) =>
               o.stationId !== here && view.stationEconomy.get(o.stationId)?.accepts.includes(cargo),
           );
           if (!sold || (accepted && cargo !== "mail")) continue;
+          const service = serviceOf(cargo, here, undefined);
           const perDay =
-            (((eco?.supply[cargo] ?? 0) * demandMult) / DAYS_PER_MONTH) *
-            share(cargo, here, undefined);
+            (((eco?.supply[cargo] ?? 0) * demandMult) / DAYS_PER_MONTH) * service.share;
           const cap =
             cargo === "mail" ? perDay * DAYS_PER_MONTH : stationStorageCap(station, cargo);
           let units = Math.min(room, cap, perDay * interval);
@@ -206,7 +266,12 @@ export function estimateNewTrain(
             if (counted) wait = Math.max(wait, days);
           }
           room -= units;
-          if (units > 0) lots.push({ from: here, to: undefined, units, boardedDay: i });
+          if (units > 0) {
+            const supply = (eco?.supply[cargo] ?? 0) * demandMult;
+            const taken = (pickups.get(here)?.[cargo] ?? 0) / PICKUP_WINDOW_MONTHS;
+            const fresh = freshPart(units, interval, supply, taken, service);
+            lots.push({ from: here, to: undefined, units, boardedDay: i, fresh });
+          }
         }
       }
       if (counted) {
@@ -218,7 +283,8 @@ export function estimateNewTrain(
         loadTiles += d * Math.min(1, filled / cars.length);
       }
     }
-    return { revenue, fares, load: tiles > 0 ? loadTiles / tiles : 0, wait };
+    const load = tiles > 0 ? loadTiles / tiles : 0;
+    return { revenue, fares, freshRevenue, freshFares, load, wait };
   };
   const seatsPerCar = (cargo: CargoType): number => carCapacity(newCar(cargo, year));
 
@@ -250,5 +316,15 @@ export function estimateNewTrain(
           wearCostPerUnit(year) *
           WEAR_ROUTINE_SHARE);
   const revenue = round.revenue * rounds;
-  return { revenue, costs, profit: revenue - costs };
+  // The handling of people the other trains carry today is paid already.
+  // The head office grows with the running costs; a train's own books leave it out.
+  const freshCosts =
+    (costs - handlingCost((round.fares - round.freshFares) * rounds, year)) *
+    (1 + GENERAL_ADMIN_MARKUP);
+  return {
+    revenue,
+    costs,
+    profit: revenue - costs,
+    gain: round.freshRevenue * rounds - freshCosts,
+  };
 }

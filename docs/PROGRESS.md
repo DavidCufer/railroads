@@ -8031,3 +8031,11 @@ No balance number, game rule or test bound changed.
 - **Estimate (item 12):** `estimateNewTrain` puts the train on a copy of the network and uses the game's own supply, fare and cost formulas. Against ten simulated single-train lines (1832-1870, passengers, mail, coal) profit came out at 0.58-1.45x of the second year's books; `estimate.test.ts` holds five of them within 0.6-1.6x. It leaves out breakdowns, queues behind other trains and growth.
 - **E2E steps updated (no limit changed):** `phase30b`, `phase46`, `phase49bWords` (action tips have no OK button: the later ones are counted from their texts, 53 words of 60), `phase81`, `regions`, `trains` and `phase28b` follow the new flow; `hints.spec.ts` plays the tips through the purchase.
 - Checks on the final code: typecheck and lint clean; unit tests 992 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed (`phase28b` rerun on its own after its step was updated).
+
+
+## Phase 94: balance, round 1 (branch `claude/balance`)
+No balance number and no test bound changed; the canary passes unchanged.
+- **Findings:** `docs/explore/balance-94.md`. Raising prices does not slow the bench company; its 8-trains-a-line limit hid 1870's real income; new lines add upkeep but little income.
+- **Fix to Phase 93:** the wizard's estimate showed the new train's own profit, also on lines where it only takes people from the company's other trains (1840 bench: "$16k" where the company lost about $10k). It now shows the company's gain ("Adds about $X a year"). Against single purchases in four year-5 companies (mean of two simulated years): 1840 $1-10k (simulated -$7k to -$14k), 1870 $85-100k (-$17k to +$129k, mean $55k), 1900 $38k (about -$30k). It is still optimistic where trains wait for single track.
+- **Bench:** `setSmartTrains` (off by default) buys passenger trains by that estimate instead of the 8-a-line limit; `playCompany` takes `onYear`.
+- Checks: typecheck and lint clean; unit tests 993 passed, 1 skipped; e2e 156 + 155 passed (then the loss wording was added and the wizard's specs rerun).

@@ -20,6 +20,7 @@
  *   - feeder lines: a small town into the nearest big station;
  *   - full-load waits at big freight sources, double track only where trains were seen waiting for a block.
  */
+import { estimateNewTrain } from "../../src/sim/trains/estimate";
 import "./p79Env";
 import "./pairEnv";
 import * as commands from "../../src/sim/commands";
@@ -1504,10 +1505,35 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     return best.total + reserve() <= reach ? best : null;
   }
 
-  function addTrainsWhereWaiting(): boolean {
+  /** Phase 94 (off by default, so the canary and older benches keep their player): no limit of 8 trains a line. A passenger line gets
+   * another train every two months while the game's own estimate says the company gets its price back within `SMART_PAYBACK` years. */
+  let smartTrains = false;
+  const SMART_PAYBACK = 3;
+  function addTrainsThatPay(): boolean {
     let did = false;
+    for (const line of lines) {
+      if (line.kind !== "pax" || line.trains.length === 0) continue;
+      if (state.ticks - (line.lastAddTick ?? -1e9) < 2 * MONTH) continue;
+      const t = state.trains.find((x) => x.id === line.trains[0]);
+      if (!t || t.orders.length < 2) continue;
+      const locoId = line.locoId ?? bestPaxLoco(line.cities, lineDistance(line)).id;
+      const cars = lineConsist(line, locoId);
+      const gain = estimateNewTrain(state, locoId, cars, t.orders)?.gain ?? 0;
+      const cost = commands.computeBuyTrainPlan(state, locoId, cars).cost;
+      if (gain <= 0 || cost / gain > SMART_PAYBACK) continue;
+      if (addTrain(line)) {
+        did = true;
+        line.lastAddTick = state.ticks;
+      }
+    }
+    return did;
+  }
+
+  function addTrainsWhereWaiting(): boolean {
+    let did = smartTrains && addTrainsThatPay();
     const saving = savingFor();
     for (const line of lines) {
+      if (smartTrains && line.kind === "pax" && line.trains.length > 0) continue;
       const cars = lineCarCount(line);
       const load =
         line.kind === "pax" ? (40 / PARTY_SIZE) * cars : CARGO[line.cargo].capacity * cars;
@@ -1629,7 +1655,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
             0.8 * (line.kind === "pax" ? (40 / PARTY_SIZE) * n : CARGO[line.cargo].capacity * n)
         )
           target = Math.min(loco.maxCars, 8, n + 2);
-        if (target === n || (target > n && saving)) continue;
+        if (target === n || (target > n && saving && !smartTrains)) continue;
         const cars =
           line.kind === "pax"
             ? paxConsist(loco.id, target)
@@ -1825,6 +1851,10 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     setWideMoves,
     setCandidateBudget,
     setBorrowScale,
+    /** Phase 94: passenger trains by the estimate instead of the 8-a-line limit. */
+    setSmartTrains: (on: boolean): void => {
+      smartTrains = on;
+    },
     simMs: (): number => simMs,
   };
 }
