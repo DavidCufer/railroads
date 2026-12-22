@@ -101,6 +101,7 @@ export function createTrainListButton(container: HTMLElement, onClick: () => voi
     "button",
     { className: "train-list-button", "aria-label": strings.trains.trainsButton, onClick },
     icon("trains"),
+    h("span", null, strings.trains.trainsButton),
   );
   container.appendChild(btn);
   return btn;

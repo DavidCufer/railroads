@@ -11,7 +11,7 @@ import {
   ledgerRevenue,
 } from "../data/finance";
 import { creditLimit, repayLoan, takeLoan } from "../sim/commands";
-import { creditTerms, currentLoanTermMonths } from "../sim/finance/credit";
+import { creditTerms, currentLoanTermMonths, firstYearLoanCost } from "../sim/finance/credit";
 import { netWorth } from "../sim/finance/ledger";
 import { operatingLast30Days, operatingTrailing } from "../sim/finance/operating";
 import type { GameState } from "../sim/state";
@@ -154,7 +154,9 @@ export function openFinancePanel(container: HTMLElement, state: GameState): void
             formatMoney(LOAN_INCREMENT),
             `${(rate * 100).toFixed(1)} %`,
             currentLoanTermMonths(state) / 12,
-            formatYearly(LOAN_INCREMENT / currentLoanTermMonths(state)),
+            formatYearly(
+              firstYearLoanCost(LOAN_INCREMENT, rate, currentLoanTermMonths(state)) / 12,
+            ),
           ),
         ),
       );

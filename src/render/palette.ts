@@ -45,7 +45,9 @@ export const BRIDGE_COLORS = {
   steel: { deck: "#3F4A57", trestle: "#2A323C" },
 };
 
-export const GHOST_BUILDABLE_COLOR = "#5BC27A";
+/** Cream, not green: a green line had 1.01:1 contrast on grass. */
+export const GHOST_BUILDABLE_COLOR = "#FFF6DC";
+export const GHOST_CASING_COLOR = "rgba(20, 16, 10, 0.9)";
 export const GHOST_BLOCKED_COLOR = "#E05A4F";
 export const GHOST_BULLDOZE_COLOR = "#E05A4F";
 export const GHOST_UPGRADE_COLOR = "#4F86B5";

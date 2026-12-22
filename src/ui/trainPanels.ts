@@ -16,6 +16,7 @@ import {
 } from "../data/trains";
 import {
   computeEditConsistPlan,
+  paidCars,
   computeUpgradeBridgePlan,
   upgradeBridge,
   computeReplaceLocoPlan,
@@ -828,7 +829,8 @@ function openEditConsistSheet(container: HTMLElement, state: GameState, trainId:
   if (!train) return;
   const loco = locomotiveById(train.locoModelId);
   const year = currentYear(state);
-  const cars: CargoType[] = train.cars.map((c) => c.cargoType);
+  // A change still waiting for the next stop is what the player last chose, so editing goes on from there.
+  const cars: CargoType[] = paidCars(train).map((c) => c.cargoType);
   const confirmBtn = footerButton({
     label: strings.trains.confirm,
     icon: "check",
@@ -852,9 +854,12 @@ function openEditConsistSheet(container: HTMLElement, state: GameState, trainId:
     const label = confirmBtn.lastElementChild;
     const sign = plan.netCost < 0 ? "+" : "";
     if (label) {
-      label.textContent = `${strings.trains.confirm} · ${sign}${formatMoney(Math.abs(plan.netCost))}`;
+      label.textContent =
+        cars.length === 0
+          ? strings.trains.addACar
+          : `${strings.trains.confirm} · ${sign}${formatMoney(Math.abs(plan.netCost))}`;
     }
-    confirmBtn.disabled = !plan.valid || plan.netCost > state.cash;
+    confirmBtn.disabled = !plan.valid || plan.netCost > state.cash || cars.length === 0;
   }
   updateConfirm();
 

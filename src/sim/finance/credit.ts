@@ -188,3 +188,11 @@ export function creditTerms(state: GameState, netWorth: number): CreditTerms {
     available: Math.max(0, limit - state.finance.loans),
   };
 }
+
+/** What borrowing `amount` costs in its first year: twelve repayments and the interest on what is still owed. */
+export function firstYearLoanCost(amount: number, rate: number, termMonths: number): number {
+  const principal = amount / termMonths;
+  let cost = 0;
+  for (let m = 0; m < 12; m++) cost += principal + ((amount - m * principal) * rate) / 12;
+  return cost;
+}

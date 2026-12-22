@@ -1305,8 +1305,14 @@ function reconcileConsist(
   return { cars, addedTypes, removedCars };
 }
 
+/** The cars the train is paid up for: those of a change still queued for the next stop, else the ones it pulls. */
+export function paidCars(train: Train): readonly TrainCar[] {
+  return train.pendingConsist?.cars ?? train.cars;
+}
+
 export interface EditConsistPlan {
-  /** `addedCost - refund` — may be negative (a net refund) when the edit removes more than it adds. */
+  /** `addedCost - refund`, less what a change still queued for the next stop has already cost (this edit replaces it).
+   * May be negative (a net refund). */
   netCost: number;
   addedCost: number;
   refund: number;
@@ -1335,17 +1341,24 @@ export function computeEditConsistPlan(
   }
 
   const ctx = costContext(state);
-  const { addedTypes, removedCars } = reconcileConsist(train.cars, cars, ctx.year);
   const mult = eraInflation(ctx.year) * ctx.buildCostMult;
-  const addedCost = addedTypes.reduce(
-    (sum, c) => sum + carPrice(c, newCarCapacity(c, ctx.year)) * mult,
-    0,
-  );
-  const refund = removedCars.reduce(
-    (sum, c) => sum + carPriceOf(c) * mult * CONSIST_EDIT_REFUND_FRACTION,
-    0,
-  );
-  return { netCost: addedCost - refund, addedCost, refund, valid: true };
+  const change = (to: readonly CargoType[]): { addedCost: number; refund: number } => {
+    const { addedTypes, removedCars } = reconcileConsist(train.cars, to, ctx.year);
+    return {
+      addedCost: addedTypes.reduce(
+        (sum, c) => sum + carPrice(c, newCarCapacity(c, ctx.year)) * mult,
+        0,
+      ),
+      refund: removedCars.reduce(
+        (sum, c) => sum + carPriceOf(c) * mult * CONSIST_EDIT_REFUND_FRACTION,
+        0,
+      ),
+    };
+  };
+  const { addedCost, refund } = change(cars);
+  const queued = change(paidCars(train).map((c) => c.cargoType));
+  const alreadyPaid = queued.addedCost - queued.refund;
+  return { netCost: addedCost - refund - alreadyPaid, addedCost, refund, valid: true };
 }
 
 /** Applies an "Edit cars" change (PLAN Phase 15): pays/refunds immediately. If the train is
@@ -1372,6 +1385,13 @@ export function editConsist(
   );
   state.cash -= plan.netCost;
   addExpense(state, "rollingStock", plan.netCost);
+  // The price the books measure against ("Paid back N %", net worth) follows the cars: a removed car takes its share of
+  // what the train cost, an added one adds what was paid for it.
+  const removedValue = plan.refund / CONSIST_EDIT_REFUND_FRACTION;
+  const valueNow = trainListValue(state, train, train.cars);
+  const priceBefore = train.pendingConsist?.priceBefore ?? train.purchasePrice;
+  train.purchasePrice =
+    priceBefore * (valueNow > 0 ? 1 - removedValue / valueNow : 1) + plan.addedCost;
 
   // Keyed off the train's actual position rather than its orders — a train that's `"loading"`
   // but has no orders yet (just bought, before `setOrders`) is still genuinely at a station.
@@ -1388,9 +1408,36 @@ export function editConsist(
     train.pendingConsist = {
       cars: reconciledCars,
       removedLoaded: removedCars.filter((c) => c.loadedUnits > 0),
+      priceBefore,
     };
   }
   return { ok: true, cost: plan.netCost };
+}
+
+/** Era inflation × the difficulty's price level: what rolling stock costs today against its table price. */
+function priceMult(state: GameState): number {
+  const ctx = costContext(state);
+  return eraInflation(ctx.year) * ctx.buildCostMult;
+}
+
+/** What the train's engine and `cars` would cost new today. */
+function trainListValue(
+  state: GameState,
+  train: Train,
+  cars: readonly TrainCar[] = paidCars(train),
+): number {
+  const mult = priceMult(state);
+  const loco = (locomotiveById(train.locoModelId)?.cost ?? 0) * mult;
+  return loco + cars.reduce((sum, c) => sum + carPriceOf(c) * mult, 0);
+}
+
+/** Share of today's price a used engine fetches, sold or traded in alike, so neither route beats the other. */
+function engineResaleFraction(state: GameState, train: Train): number {
+  const ageYears = (state.ticks - train.purchaseTick) / (HOURS_PER_DAY * DAYS_PER_YEAR);
+  return Math.max(
+    TRADE_IN_MIN_FRACTION,
+    TRADE_IN_BASE_FRACTION - TRADE_IN_AGE_REDUCTION_PER_YEAR * ageYears,
+  );
 }
 
 export interface SellTrainPlan {
@@ -1403,13 +1450,15 @@ export function computeSellTrainPlan(state: GameState, trainId: number): SellTra
   if (!train) return { refund: 0, valid: false };
   const loco = locomotiveById(train.locoModelId);
   if (!loco) return { refund: 0, valid: false };
-  const ctx = costContext(state);
-  const mult = eraInflation(ctx.year) * ctx.buildCostMult;
-  const value = loco.cost * mult + train.cars.reduce((sum, c) => sum + carPriceOf(c) * mult, 0);
-  return { refund: value * SELL_REFUND_FRACTION, valid: true };
+  const locoValue = loco.cost * priceMult(state);
+  const carsValue = trainListValue(state, train) - locoValue;
+  return {
+    refund: locoValue * engineResaleFraction(state, train) + carsValue * SELL_REFUND_FRACTION,
+    valid: true,
+  };
 }
 
-/** Sells `trainId` for 50% of its current (era-adjusted) locomotive + cars value (SPEC §7,
+/** Sells `trainId`: 50% of the cars' current (era-adjusted) price and the engine's trade-in value (SPEC §7.6,
  * placeholder rate — replacing just the locomotive with a trade-in credit, SPEC §7.6, is
  * `replaceLocomotive` below instead). */
 export function sellTrain(state: GameState, trainId: number): CommandResult {
@@ -1454,22 +1503,19 @@ export function computeReplaceLocoPlan(
   const year = calendarFromTicks(state.startYear, state.ticks).year;
   if (!oldLoco || !newLoco || newLoco.introYear > year) return invalid;
   if (newLoco.type === "steam" && year > STEAM_PHASE_OUT_YEAR) return invalid;
-  if (train.cars.length > newLoco.maxCars) return invalid;
+  if (Math.max(train.cars.length, paidCars(train).length) > newLoco.maxCars) return invalid;
   if (
     newLoco.passengerMailOnly &&
-    train.cars.some((c) => c.cargoType !== "passengers" && c.cargoType !== "mail")
+    [...train.cars, ...paidCars(train)].some(
+      (c) => c.cargoType !== "passengers" && c.cargoType !== "mail",
+    )
   ) {
     return invalid;
   }
 
   const ctx = costContext(state);
   const mult = eraInflation(ctx.year) * ctx.buildCostMult;
-  const ageYears = (state.ticks - train.purchaseTick) / (HOURS_PER_DAY * DAYS_PER_YEAR);
-  const fraction = Math.max(
-    TRADE_IN_MIN_FRACTION,
-    TRADE_IN_BASE_FRACTION - TRADE_IN_AGE_REDUCTION_PER_YEAR * ageYears,
-  );
-  const tradeInValue = oldLoco.cost * mult * fraction;
+  const tradeInValue = oldLoco.cost * mult * engineResaleFraction(state, train);
   const newLocoCost = newLoco.cost * mult;
   return { netCost: newLocoCost - tradeInValue, newLocoCost, tradeInValue, valid: true };
 }
@@ -1538,10 +1584,12 @@ export function replaceLocomotive(
   const train = state.trains.find((t) => t.id === trainId) as Train;
   const ctx = costContext(state);
   const mult = eraInflation(ctx.year) * ctx.buildCostMult;
-  const carsValue = train.cars.reduce((sum, c) => sum + carPriceOf(c) * mult, 0);
+  const priceWith = (cars: readonly TrainCar[]): number =>
+    plan.newLocoCost + cars.reduce((sum, c) => sum + carPriceOf(c) * mult, 0);
 
   train.locoModelId = newLocoModelId;
-  train.purchasePrice = plan.newLocoCost + carsValue;
+  train.purchasePrice = priceWith(paidCars(train));
+  if (train.pendingConsist) train.pendingConsist.priceBefore = priceWith(train.cars);
   train.booksStartTick ??= train.purchaseTick; // the books carry on; only the engine is new
   train.purchaseTick = state.ticks;
   delete train.ageCreditYears;

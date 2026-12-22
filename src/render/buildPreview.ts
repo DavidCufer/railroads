@@ -8,6 +8,7 @@ import {
   GHOST_BLOCKED_COLOR,
   GHOST_BUILDABLE_COLOR,
   GHOST_BULLDOZE_COLOR,
+  GHOST_CASING_COLOR,
   GHOST_ELECTRIFY_COLOR,
   GHOST_UPGRADE_COLOR,
 } from "./palette";
@@ -62,9 +63,7 @@ export function drawBuildPreview(
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2, 5 * camera.zoom);
-  ctx.globalAlpha = 0.85;
+  const width = Math.max(3, 5 * camera.zoom);
   ctx.beginPath();
   for (let i = 0; i < preview.path.length; i++) {
     const [wx, wy] = tileCenterWorld(preview.path[i] as number, mapWidth);
@@ -72,6 +71,12 @@ export function drawBuildPreview(
     if (i === 0) ctx.moveTo(s.x, s.y);
     else ctx.lineTo(s.x, s.y);
   }
+  // A dark casing under the line: the colours alone vanish on grass and forest.
+  ctx.strokeStyle = GHOST_CASING_COLOR;
+  ctx.lineWidth = width + 3;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
   ctx.stroke();
 
   if (preview.badSegments && preview.badSegments.length > 0) {
@@ -103,8 +108,11 @@ export function drawBuildPreview(
     const [wx, wy] = tileCenterWorld(tile, mapWidth);
     const s = camera.worldToScreen(wx, wy, viewportW, viewportH);
     ctx.beginPath();
-    ctx.arc(s.x, s.y, Math.max(2.5, 4 * camera.zoom), 0, Math.PI * 2);
+    ctx.arc(s.x, s.y, Math.max(5, 6 * camera.zoom), 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = GHOST_CASING_COLOR;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   // Sharp-turn (>45°) markers at interior vertices of the path itself.

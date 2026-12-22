@@ -160,7 +160,7 @@ export function openContractsPanel(
 
   openPanel(container, {
     title: strings.contracts.title,
-    thumb: icon("coin"),
+    thumb: icon("contract"),
     body,
     key: "contracts",
     live: () => openContractsPanel(container, state, onChange, onFocus),
@@ -181,7 +181,8 @@ export function createContractsButton(
   const btn = h(
     "button",
     { className: "contracts-button", "aria-label": strings.contracts.button, onClick },
-    icon("coin"),
+    icon("contract"),
+    h("span", null, strings.contracts.button),
     badge,
   );
   container.appendChild(btn);

@@ -151,6 +151,7 @@ export function createGoalsButton(container: HTMLElement, onClick: () => void): 
     "button",
     { className: "goals-button", "aria-label": strings.goals.button, onClick },
     icon("goals"),
+    h("span", null, strings.goals.button),
   );
   container.appendChild(btn);
   return btn;

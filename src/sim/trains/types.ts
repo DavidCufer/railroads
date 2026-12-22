@@ -277,5 +277,10 @@ export interface Train {
    * anywhere (`applyPendingConsist` in loading.ts). `undefined` when nothing is queued. Applied
    * immediately instead (never queued) when the train already *is* at a station when the command
    * runs. */
-  pendingConsist?: { cars: TrainCar[]; removedLoaded: TrainCar[] };
+  pendingConsist?: {
+    cars: TrainCar[];
+    removedLoaded: TrainCar[];
+    /** `purchasePrice` without this change, so a second edit replaces it instead of adding to it (Phase 92). */
+    priceBefore?: number;
+  };
 }

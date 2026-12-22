@@ -356,6 +356,8 @@ export const strings = {
   },
   trains: {
     buyTitle: "Buy Train",
+    /** On the disabled Next / Confirm button: a train with no cars earns nothing. */
+    addACar: "Add cars",
     needsEngineShed: "Needs an Engine Shed",
     locomotive: "Locomotive",
     cars: "Cars",
@@ -683,8 +685,9 @@ export const strings = {
     borrowTip: "Borrow $100k; the monthly payment is repayment plus interest",
     repayTip: "Repay $100k",
     creditNote: "Loans come in $100k steps",
+    /** `yearly` is the first year's interest and repayment together; it falls as the loan is paid down. */
     borrowTerms: (step: string, rate: string, years: number, yearly: string) =>
-      `Borrow ${step}: ${rate} a year, ${years} years, ${yearly}/yr`,
+      `Borrow ${step}: ${rate} a year, ${years} years, first year ${yearly}`,
     netWorth: "Net worth",
     thisYear: "This year",
     lastYear: "Last year",

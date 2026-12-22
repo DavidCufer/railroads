@@ -331,6 +331,14 @@ function main(): void {
   let gameOverEl: HTMLElement | null = null;
   /** Speed the player had when a dialog paused the game (Phase 73): closing the dialog resumes it. */
   let speedBeforeDialog: GameSpeed = 1;
+  /** While a new game waits for its first train: how many trains it began with. Null once the clock has been started. */
+  let startsWithTrains: number | null = null;
+  function startClockWithFirstTrain(): void {
+    if (startsWithTrains === null) return;
+    if (!state.trains.slice(startsWithTrains).some((t) => t.orders.length >= 2)) return;
+    startsWithTrains = null;
+    if (loop.getSpeed() === 0) loop.setSpeed(1);
+  }
   function pauseForDialog(): void {
     const s = loop.getSpeed();
     if (s !== 0) speedBeforeDialog = s;
@@ -464,6 +472,10 @@ function main(): void {
       }
       if (biggest) focusTile({ x: biggest.anchorX, y: biggest.anchorY });
       showFirstGameHints(ui, state);
+      // The clock waits while the player reads the tips and lays the first line (scenarios have a deadline); it starts
+      // with the first train that has a route, or when the player picks a speed.
+      loop.setSpeed(0);
+      startsWithTrains = state.trains.length;
     }
   }
 
@@ -476,6 +488,7 @@ function main(): void {
   }
 
   function loadGameNow(loaded: GameState): void {
+    startsWithTrains = null;
     const loadedScenario = scenarioDefOf(loaded);
     currentOptions = loadedScenario
       ? scenarioNewGameOptions(loadedScenario)
@@ -504,7 +517,7 @@ function main(): void {
       openTitleScreen(ui, {
         onStart: (options) => {
           regenerate(options);
-          loop.setSpeed(speed);
+          if (DEBUG) loop.setSpeed(speed); // a real new game waits, paused (`regenerateNow`)
         },
         onLoad: (loaded) => {
           loadGame(loaded);
@@ -801,6 +814,7 @@ function main(): void {
               if (pick.id === 0) startStationPlacement(idx);
               else openPassingLoopPanel(ui, state, idx);
             },
+            ["station", "passingLoop"],
           );
         } else startStationPlacement(idx);
       } else if (inMap) {
@@ -1423,6 +1437,7 @@ function main(): void {
       // over — they'd otherwise render on top of/through the panel); labels near them or near the
       // mini-map skip drawing rather than rendering underneath (same review, the station-label/
       // News-button overlap).
+      startClockWithFirstTrain();
       const panelOpen = isPanelOpen();
       // Phase 72: Quick build only matters while placing track or stations, so the pill is docked out of the way
       // (hidden) in Info and Bulldoze mode instead of floating over the map; the Settings screen has the same switch.
@@ -1502,7 +1517,10 @@ function main(): void {
   }
   const statusBanner = createStatusBanner(ui, () => openFinancePanel(ui, state));
   const topBar = createTopBar(ui, {
-    onSetSpeed: (speed: GameSpeed) => loop.setSpeed(speed),
+    onSetSpeed: (speed: GameSpeed) => {
+      startsWithTrains = null;
+      loop.setSpeed(speed);
+    },
     getSpeed: () => loop.getSpeed(),
     onOpenFinance: () => openFinancePanel(ui, state),
     onStuckTap: () => {

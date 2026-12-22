@@ -9,12 +9,16 @@ import {
   buildStation,
   buildTrack,
   buyTrain,
+  computeBuyTrainPlan,
   computeEditConsistPlan,
+  computeReplaceLocoPlan,
+  computeSellTrainPlan,
   editConsist,
   setOrders,
 } from "../../../src/sim/commands";
 import { CONSIST_EDIT_REFUND_FRACTION, locomotiveById } from "../../../src/data/trains";
 import { CARGO } from "../../../src/data/cargo";
+import { DAYS_PER_YEAR, HOURS_PER_DAY } from "../../../src/sim/time";
 import { stepLoading } from "../../../src/sim/trains/loading";
 import { stepTrains } from "../../../src/sim/trains";
 import { makeTestMap, makeTestState, tileAt } from "../track/helpers";
@@ -157,6 +161,70 @@ describe("editConsist — applied immediately at a station", () => {
     const result = editConsist(state, train.id, []);
     expect(result.ok).toBe(true);
     expect(state.pendingDeliveries.length).toBe(0);
+  });
+});
+
+describe("editing again before the next stop", () => {
+  const moving = (cars: Parameters<typeof buyTrain>[3]): { state: GameState; train: Train } => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, cars);
+    const train = state.trains[0] as Train;
+    train.status = "moving";
+    return { state, train };
+  };
+
+  it("charges a queued car once, and gives all of it back when the change is undone", () => {
+    const { state, train } = moving(["coal"]);
+    const cash = state.cash;
+    const price = train.purchasePrice;
+    editConsist(state, train.id, ["coal", "grain"]);
+    expect(state.cash).toBeCloseTo(cash - CARGO.grain.carCost, 4);
+
+    expect(computeEditConsistPlan(state, train.id, ["coal", "grain"]).netCost).toBeCloseTo(0, 4);
+    editConsist(state, train.id, ["coal", "grain", "grain"]);
+    expect(state.cash).toBeCloseTo(cash - 2 * CARGO.grain.carCost, 4);
+    expect(train.purchasePrice).toBeCloseTo(price + 2 * CARGO.grain.carCost, 4);
+
+    editConsist(state, train.id, ["coal"]);
+    expect(state.cash).toBeCloseTo(cash, 4);
+    expect(train.purchasePrice).toBeCloseTo(price, 4);
+  });
+
+  it("selling pays for the cars the player has paid for, not for ones already refunded", () => {
+    const { state, train } = moving(["coal", "coal"]);
+    const before = computeSellTrainPlan(state, train.id).refund;
+    const cash = state.cash;
+    editConsist(state, train.id, ["coal"]);
+    const refunded = state.cash - cash;
+    expect(refunded + computeSellTrainPlan(state, train.id).refund).toBeCloseTo(before, 4);
+  });
+});
+
+describe("the price a train is measured against", () => {
+  it("follows the cars: added ones count in full, removed ones leave with their value", () => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, []);
+    const train = state.trains[0] as Train;
+    const engineOnly = train.purchasePrice;
+
+    editConsist(state, train.id, ["coal", "coal"]);
+    expect(train.purchasePrice).toBeCloseTo(engineOnly + 2 * CARGO.coal.carCost, 4);
+
+    editConsist(state, train.id, ["coal"]);
+    expect(train.purchasePrice).toBeCloseTo(engineOnly + CARGO.coal.carCost, 4);
+  });
+
+  it("selling and buying again never beats replacing the engine, at any age", () => {
+    const { state, a } = twoStationLine(5);
+    buyTrain(state, a.id, LOCO, ["coal", "coal"]);
+    const train = state.trains[0] as Train;
+    for (const years of [0, 3, 10, 40]) {
+      train.purchaseTick = state.ticks - years * DAYS_PER_YEAR * HOURS_PER_DAY;
+      const rebuy = computeBuyTrainPlan(state, LOCO, ["coal", "coal"]).cost;
+      const sold = computeSellTrainPlan(state, train.id).refund;
+      const replace = computeReplaceLocoPlan(state, train.id, LOCO).netCost;
+      expect(rebuy - sold, `${years} years old`).toBeGreaterThanOrEqual(replace);
+    }
   });
 });
 
