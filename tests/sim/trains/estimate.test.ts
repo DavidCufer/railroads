@@ -1,6 +1,7 @@
 /** Phase 93: the wizard's "About $X a year" against what the same train earns in the simulation. */
 import { describe, expect, it } from "vitest";
 import type { CargoType } from "../../../src/data/cargo";
+import { buyTrain, setOrders } from "../../../src/sim/commands";
 import { estimateNewTrain } from "../../../src/sim/trains/estimate";
 import { booksProfit } from "../../../src/sim/trains/profit";
 import { buildRoute, tickDays, type RouteSpec } from "../balanceRoutes";
@@ -52,6 +53,23 @@ describe("estimateNewTrain", () => {
     estimateNewTrain(state, "norris-4-2-0", ["passengers"], orders);
     expect(state.trains).toHaveLength(1);
     expect(state.stationEconomy).toBe(economy);
+  });
+
+  it("a line with trains to spare gains little from one more, whatever that train itself would earn (Phase 94)", () => {
+    const state = small();
+    const orders = state.trains[0]!.orders;
+    const four: CargoType[] = ["passengers", "passengers", "passengers", "passengers"];
+    const empty = estimateNewTrain({ ...state, trains: [] }, "norris-4-2-0", four, orders)!;
+    expect(empty.gain).toBeGreaterThan(empty.profit * 0.8); // a new line: all of it is new, less the head office
+    for (let i = 0; i < 9; i++) {
+      expect(buyTrain(state, orders[0]!.stationId, "norris-4-2-0", four).ok).toBe(true);
+      expect(setOrders(state, state.trains[state.trains.length - 1]!.id, orders).ok).toBe(true);
+      tickDays(state, 5);
+    }
+    tickDays(state, 360);
+    const tenth = estimateNewTrain(state, "norris-4-2-0", four, orders)!;
+    expect(tenth.gain).toBeLessThan(tenth.profit);
+    expect(tenth.gain).toBeLessThan(empty.gain * 0.15);
   });
 
   it("a second train on the same route earns less than the first, and useless cars lose money", () => {

@@ -3430,3 +3430,10 @@ Owner (2026-12-22): "yes, start on the first ten minutes" (items 7, 9-12 of the 
 `claude/first-ten-minutes`; no balance number and no test bound changes. Details in PROGRESS.
 Status: [x] tips that wait for the player [x] scenario start card and target flags [x] first steps in Goals [x] passengers per
 route before a train runs [x] first stop filled in, yearly profit estimate
+
+
+## Phase 94 — Balance, round 1: measure payback and growth
+
+Owner (2026-12-22): "start on the balance". Branch `claude/balance`; details in `docs/explore/balance-94.md`.
+Status: [x] payback with track and stations [x] price and distance levers on whole companies [x] cause of the growth stall, part 1
+[x] buy estimate counts the company's gain [ ] do good second lines exist? [ ] owner picks the levers

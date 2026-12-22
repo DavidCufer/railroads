@@ -513,10 +513,11 @@ export const strings = {
       longerRoutesHintSlow:
         "Slow engines lose the speed bonus on long routes — keep this one to short lines.",
       stopCount: (n: number) => `${n} / 8 stops`,
-      /** What the new train should earn (Phase 93): its own books, without the line's shared track and stations. */
-      estimate: (profit: string) => `About ${profit} a year`,
+      /** What the company should gain from the new train (Phase 93, 94): people it only takes from your other trains don't count. */
+      estimate: (gain: string) => `Adds about ${gain} a year`,
+      estimateLoss: (loss: string) => `Loses about ${loss} a year`,
       estimateTitle: (revenue: string, costs: string) =>
-        `Fares ${revenue}, running costs ${costs}. Track and stations are shared by all trains and not counted.`,
+        `The train itself: fares ${revenue}, running costs ${costs}. People it only takes from your other trains add nothing.`,
       yourTrain: "Your train",
     },
     list: {
