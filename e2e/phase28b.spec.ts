@@ -251,8 +251,10 @@ test.describe("Phase 28B — buy-train route sheet", () => {
     await expect(page.locator('[data-testid="rs-station"]')).toHaveCount(3);
     await page.locator('[data-testid="rs-station"]').nth(1).click();
     await expect(page.locator('[data-testid="tl-stop"]')).toHaveCount(2);
-    // A third stop so the compact list has to scroll within its sheet.
-    await page.evaluate((sid) => window.__game!.debugPickStation(sid), a);
+    // A third stop so the compact list has to scroll within its sheet (Phase 93: another station, since a last stop that only
+    // repeats the first is dropped when buying).
+    const third = await page.evaluate(() => window.__game!.getStations()[2]!.id);
+    await page.evaluate((sid) => window.__game!.debugPickStation(sid), third);
     await expect(page.locator('[data-testid="tl-stop"]')).toHaveCount(3);
     await page.waitForTimeout(300);
     await page.screenshot({ path: shot("route-sheet-stops") });
