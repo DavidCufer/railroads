@@ -1053,6 +1053,16 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     return best;
   }
 
+  /** Phase 95: works that need another input which none of the lines brings: they fill up with `cargo` and then refuse it. */
+  function lacksPartner(ind: Industry, cargo: CargoType): boolean {
+    const def = INDUSTRIES[ind.type];
+    if (def.recipeMode !== "all") return false;
+    const tile = indTile(ind);
+    return (Object.keys(def.consumes) as CargoType[]).some(
+      (c) => c !== cargo && !lines.some((l) => l.cargo === c && dist(l.stops[1]!.tile, tile) <= 4),
+    );
+  }
+
   function freightProjectTo(
     prod: Industry,
     cargo: CargoType,
@@ -1063,6 +1073,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     if (failed.has(key)) return null;
     const sink = sinksFor(cargo, prod)[sinkIndex];
     if (!sink) return null;
+    if (separateLines && sink.ind && lacksPartner(sink.ind, cargo)) return null;
     const carloadsPerMonth = output / CARGO[cargo].capacity;
     if (carloadsPerMonth < 1.5) return null;
     const from = freeAround(indTile(prod), sink.tile, 2);
@@ -1122,6 +1133,23 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     };
   }
 
+  /** Phase 95: the eight pairs of unserved towns (population 6,000+) with the most passenger-tiles, as a player reading the map sees. */
+  function separateProjects(): Project[] {
+    const free = state.cities.filter(
+      (c) => c.tiles.length > 0 && c.population >= 6_000 && !connected.has(c.id),
+    );
+    return free
+      .flatMap((a) => free.filter((b) => b.id > a.id).map((b) => ({ a, b })))
+      .map(({ a, b }) => {
+        const d = dist(cityCentre(a), cityCentre(b));
+        return { a, b, d, score: (lineDemandPerMonth([a, b]) * d) / (d + 20) };
+      })
+      .filter((x) => x.d >= 10 && x.d <= MAX_LINE_TILES)
+      .sort((p, q) => q.score - p.score)
+      .slice(0, 8)
+      .flatMap((x) => paxProject(x.a, x.b) ?? []);
+  }
+
   function bootstrapProjects(): Project[] {
     const cities = state.cities
       .filter((c) => c.tiles.length > 0)
@@ -1172,6 +1200,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         const p = paxProject(t.c, t.hub);
         if (p) projects.push(p);
       }
+      if (separateLines) projects.push(...separateProjects());
       // Phase 77: feeders from the towns not yet on a line (small ones too) into the nearest big station
       const feederTowns = state.cities
         .filter((c) => c.tiles.length > 0 && c.population >= 1_500 && !connected.has(c.id))
@@ -1508,6 +1537,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   /** Phase 94 (off by default, so the canary and older benches keep their player): no limit of 8 trains a line. A passenger line gets
    * another train every two months while the game's own estimate says the company gets its price back within `SMART_PAYBACK` years. */
   let smartTrains = false;
+  /** Phase 95: also look at pairs of big towns away from the network (off by default: the canary's player keeps to its lines). */
+  let separateLines = false;
   const SMART_PAYBACK = 3;
   function addTrainsThatPay(): boolean {
     let did = false;
@@ -1752,6 +1783,20 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     stops: number[];
     cities: number[];
   }
+  /** Phase 95 (bench/phase95.ts): one line by name, whatever the bot itself would think of it. */
+  type LineSpec =
+    | { kind: "pair"; a: number; b: number }
+    | { kind: "extend"; city: number }
+    | { kind: "freight"; industry: number; cargo: CargoType; sink: number };
+  function projectFor(spec: LineSpec): Project | null {
+    const city = (id: number): City => state.cities.find((c) => c.id === id)!;
+    if (spec.kind === "pair") return paxProject(city(spec.a), city(spec.b));
+    if (spec.kind === "extend") return extendProject(city(spec.city));
+    const prod = state.industries.find((i) => i.id === spec.industry)!;
+    const out = state.industryEconomy.get(prod.id)?.monthlyOutput[spec.cargo] ?? 0;
+    return freightProjectTo(prod, spec.cargo, out, spec.sink);
+  }
+
   function exportMemory(): BotMemory {
     return {
       lines: lines.map((l): SavedLine => ({
@@ -1850,8 +1895,26 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     setRepayKeep,
     setWideMoves,
     setCandidateBudget,
+    projectFor,
+    sinkCount: (industry: number, cargo: CargoType): number =>
+      sinksFor(
+        cargo,
+        state.industries.find((i) => i.id === industry)!,
+      ).length,
+    sinkAt: (industry: number, cargo: CargoType, n: number): { industry?: number } | undefined => {
+      const sink = sinksFor(
+        cargo,
+        state.industries.find((i) => i.id === industry)!,
+      )[n];
+      return sink && (sink.ind ? { industry: sink.ind.id } : {});
+    },
+    addTrain,
+    lineUpkeepPerYear,
     setBorrowScale,
     /** Phase 94: passenger trains by the estimate instead of the 8-a-line limit. */
+    setSeparateLines: (on: boolean): void => {
+      separateLines = on;
+    },
     setSmartTrains: (on: boolean): void => {
       smartTrains = on;
     },

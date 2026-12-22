@@ -16,7 +16,7 @@ import { panicSchedule } from "../../../src/sim/finance/panics";
 import * as commands from "../../../src/sim/commands";
 import type { MapSizeName } from "../../../src/data/mapGen";
 import { createRng, nextFloat } from "../../../src/sim/rng";
-import { createStrongBot } from "../strongBot";
+import { createStrongBot, type StrongBot } from "../strongBot";
 import { attachStrategist } from "../strategist/strategist";
 
 export type Variant = "strong" | "cautious" | "sloppy";
@@ -40,8 +40,10 @@ export interface PlayOptions {
   maxMonths?: number;
   /** Phase 94: see `setSmartTrains` in strongBot.ts. */
   smartTrains?: boolean;
+  /** Phase 95: see `setSeparateLines` in strongBot.ts. */
+  separateLines?: boolean;
   /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
-  onYear?: (state: GameState) => void;
+  onYear?: (state: GameState, bot: StrongBot) => void;
 }
 
 export interface Panic1 {
@@ -115,6 +117,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   const def = spec.kind === "scenario" ? scenarioById(spec.id) : undefined;
   const bot = createStrongBot(state);
   if (o.smartTrains) bot.setSmartTrains(true);
+  if (o.separateLines) bot.setSeparateLines(true);
   const startCash = state.cash;
   const startCredit = commands.creditLimit(state);
   if (variant === "strong")
@@ -180,7 +183,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
     }
     if (months % 12 === 0) {
       profit.push(ledgerOperatingProfit(state.finance.lastYear));
-      o.onYear?.(state);
+      o.onYear?.(state, bot);
     }
     if (state.finance.bankrupt) {
       bankruptYear = bot.year();
