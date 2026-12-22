@@ -5803,3 +5803,7 @@ select {
   gap: var(--gap-1);
   font: 600 var(--fs-s) var(--font-ui);
 }
+.rs-estimate-needs {
+  display: block;
+  font-weight: 500;
+}

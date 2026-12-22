@@ -3,7 +3,7 @@
  * 1 Engine (picture cards + hero with stat bars), 2 Cars (side-view consist builder), 3 Route (the
  * sheet gives way to the side panel so the map is visible; tap stations to add stops).
  */
-import type { CargoType } from "../data/cargo";
+import { CARGO, type CargoType } from "../data/cargo";
 import {
   buyableLocomotivesIn,
   NEW_LOCOMOTIVE_BADGE_YEARS,
@@ -36,6 +36,7 @@ import { flashLast, h } from "./h";
 import { icon, type IconName } from "./icons";
 import { bestOf, engineStats } from "./locoStats";
 import { closePanel, openPanel } from "./panel";
+import { INDUSTRIES } from "../data/industries";
 import { estimateNewTrain } from "../sim/trains/estimate";
 import { cargoGaps } from "../sim/trains/cargoGaps";
 import { cargoGapLine } from "./cargoGapNote";
@@ -703,6 +704,11 @@ export function openBuyTrainPanel(
     function estimateLine(): HTMLElement | null {
       const e = selected ? estimateNewTrain(state, selected.id, cars, route()) : undefined;
       if (!e) return null;
+      const works = e.needs ? state.industries[e.needs.industryId] : undefined;
+      const needs =
+        e.needs && works
+          ? w.estimateNeeds(INDUSTRIES[works.type].name, CARGO[e.needs.cargo].name)
+          : null;
       return h(
         "div",
         {
@@ -715,6 +721,7 @@ export function openBuyTrainPanel(
           "span",
           null,
           e.gain >= 0 ? w.estimate(aboutMoney(e.gain)) : w.estimateLoss(aboutMoney(-e.gain)),
+          needs ? h("span", { className: "rs-estimate-needs" }, needs) : null,
         ),
       );
     }

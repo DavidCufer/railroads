@@ -1,0 +1,280 @@
+{"region":"central-eu","start":1840,"what":"Milan-Genoa","kind":"pair","touches":2,"tiles":25,"trains":2,"costK":412,"trainsK":78,"upkeepK":19,"netK":59,"companyK":-21,"payback":7,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Milan-Venice","kind":"pair","touches":1,"tiles":54,"trains":2,"costK":473,"trainsK":89,"upkeepK":36,"netK":53,"companyK":28,"payback":9,"botPayback":0.9}
+{"region":"central-eu","start":1840,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":2,"costK":511,"trainsK":135,"upkeepK":32,"netK":103,"companyK":96,"payback":4.9,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":2,"costK":523,"trainsK":102,"upkeepK":34,"netK":67,"companyK":60,"payback":7.8,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Milan-Venice","kind":"pair","touches":1,"tiles":54,"trains":4,"costK":598,"trainsK":94,"upkeepK":36,"netK":57,"companyK":26,"payback":10.4,"botPayback":0.9}
+{"region":"central-eu","start":1840,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":4,"costK":636,"trainsK":160,"upkeepK":32,"netK":128,"companyK":114,"payback":5,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Milan-Genoa","kind":"pair","touches":2,"tiles":25,"trains":4,"costK":537,"trainsK":66,"upkeepK":19,"netK":48,"companyK":-45,"payback":11.2,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":31,"trains":2,"costK":433,"trainsK":109,"upkeepK":22,"netK":87,"companyK":82,"payback":5,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":2,"costK":424,"trainsK":100,"upkeepK":28,"netK":72,"companyK":65,"payback":5.9,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":25,"trains":2,"costK":423,"trainsK":116,"upkeepK":19,"netK":98,"companyK":93,"payback":4.3,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":4,"costK":648,"trainsK":83,"upkeepK":34,"netK":48,"companyK":34,"payback":13.4,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":25,"trains":4,"costK":547,"trainsK":115,"upkeepK":19,"netK":96,"companyK":84,"payback":5.7,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":31,"trains":4,"costK":558,"trainsK":97,"upkeepK":22,"netK":75,"companyK":62,"payback":7.5,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":62,"trains":2,"costK":521,"trainsK":60,"upkeepK":41,"netK":19,"companyK":-3,"payback":26.9,"botPayback":1.1}
+{"region":"central-eu","start":1840,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":4,"costK":549,"trainsK":108,"upkeepK":28,"netK":80,"companyK":67,"payback":6.8,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":452,"trainsK":84,"upkeepK":22,"netK":62,"companyK":55,"payback":7.3,"botPayback":0.9}
+{"region":"central-eu","start":1840,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":62,"trains":4,"costK":646,"trainsK":80,"upkeepK":41,"netK":39,"companyK":14,"payback":16.6,"botPayback":1.1}
+{"region":"central-eu","start":1840,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":46,"trains":2,"costK":505,"trainsK":90,"upkeepK":31,"netK":59,"companyK":53,"payback":8.6,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":577,"trainsK":75,"upkeepK":22,"netK":54,"companyK":40,"payback":10.7,"botPayback":0.9}
+{"region":"central-eu","start":1840,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":2,"costK":516,"trainsK":43,"upkeepK":38,"netK":5,"companyK":-2,"payback":101.1,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":33,"trains":2,"costK":424,"trainsK":84,"upkeepK":23,"netK":60,"companyK":55,"payback":7,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":408,"trainsK":80,"upkeepK":22,"netK":58,"companyK":52,"payback":7,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":46,"trains":4,"costK":630,"trainsK":86,"upkeepK":31,"netK":54,"companyK":41,"payback":11.6,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":33,"trains":4,"costK":549,"trainsK":85,"upkeepK":23,"netK":62,"companyK":49,"payback":8.9,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":533,"trainsK":67,"upkeepK":22,"netK":45,"companyK":32,"payback":11.8,"botPayback":0.8}
+{"region":"central-eu","start":1840,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":4,"costK":641,"trainsK":40,"upkeepK":38,"netK":2,"companyK":-12,"payback":384.4,"botPayback":1}
+{"region":"central-eu","start":1840,"what":"livestock 119/2","kind":"freight","tiles":57,"trains":1,"costK":425,"trainsK":32,"upkeepK":38,"netK":-7,"companyK":-18,"payback":null,"botPayback":22.9}
+{"region":"central-eu","start":1840,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":1,"costK":347,"trainsK":28,"upkeepK":29,"netK":-1,"companyK":-15,"payback":null,"botPayback":7}
+{"region":"central-eu","start":1840,"what":"Cologne-Strasbourg","kind":"pair","touches":0,"tiles":64,"trains":2,"costK":524,"trainsK":75,"upkeepK":42,"netK":33,"companyK":26,"payback":15.8,"botPayback":1.1}
+{"region":"central-eu","start":1840,"what":"livestock 119/1","kind":"freight","tiles":56,"trains":1,"costK":411,"trainsK":28,"upkeepK":37,"netK":-9,"companyK":-21,"payback":null,"botPayback":21.5}
+{"region":"central-eu","start":1840,"what":"livestock 119/2","kind":"freight","tiles":57,"trains":3,"costK":488,"trainsK":30,"upkeepK":38,"netK":-8,"companyK":-24,"payback":null,"botPayback":22.9}
+{"region":"central-eu","start":1840,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":3,"costK":410,"trainsK":35,"upkeepK":29,"netK":6,"companyK":-4,"payback":67.9,"botPayback":7}
+{"region":"central-eu","start":1840,"what":"Cologne-Strasbourg","kind":"pair","touches":0,"tiles":64,"trains":4,"costK":649,"trainsK":74,"upkeepK":42,"netK":32,"companyK":18,"payback":20.4,"botPayback":1.1}
+{"region":"central-eu","start":1840,"what":"livestock 119/1","kind":"freight","tiles":56,"trains":3,"costK":473,"trainsK":25,"upkeepK":37,"netK":-12,"companyK":-28,"payback":null,"botPayback":21.5}
+{"region":"central-eu","start":1840,"what":"grain 21/0","kind":"freight","tiles":44,"trains":1,"costK":322,"trainsK":145,"upkeepK":30,"netK":114,"companyK":101,"payback":2.8,"botPayback":1.7}
+{"region":"central-eu","start":1840,"what":"grain 20/0","kind":"freight","tiles":24,"trains":1,"costK":261,"trainsK":159,"upkeepK":18,"netK":141,"companyK":128,"payback":1.9,"botPayback":1.4}
+{"region":"central-eu","start":1840,"what":"grain 19/0","kind":"freight","tiles":56,"trains":1,"costK":409,"trainsK":152,"upkeepK":37,"netK":115,"companyK":101,"payback":3.6,"botPayback":2.3}
+{"region":"central-eu","start":1840,"what":"grain 21/0","kind":"freight","tiles":44,"trains":3,"costK":377,"trainsK":144,"upkeepK":30,"netK":114,"companyK":104,"payback":3.3,"botPayback":1.7}
+{"region":"central-eu","start":1840,"what":"coal 97/0","kind":"freight","tiles":37,"trains":1,"costK":325,"trainsK":-3,"upkeepK":26,"netK":-29,"companyK":-42,"payback":null,"botPayback":1.8}
+{"region":"central-eu","start":1840,"what":"ironOre 0/1","kind":"freight","tiles":34,"trains":1,"costK":388,"trainsK":-3,"upkeepK":24,"netK":-27,"companyK":-41,"payback":null,"botPayback":2.5}
+{"region":"central-eu","start":1840,"what":"grain 20/0","kind":"freight","tiles":24,"trains":3,"costK":317,"trainsK":162,"upkeepK":18,"netK":144,"companyK":135,"payback":2.2,"botPayback":1.4}
+{"region":"central-eu","start":1840,"what":"ironOre 0/1","kind":"freight","tiles":34,"trains":3,"costK":444,"trainsK":-10,"upkeepK":24,"netK":-34,"companyK":-44,"payback":null,"botPayback":2.5}
+{"region":"central-eu","start":1840,"what":"coal 97/0","kind":"freight","tiles":37,"trains":3,"costK":380,"trainsK":-10,"upkeepK":26,"netK":-36,"companyK":-46,"payback":null,"botPayback":1.8}
+{"region":"central-eu","start":1840,"what":"grain 19/0","kind":"freight","tiles":56,"trains":3,"costK":465,"trainsK":143,"upkeepK":37,"netK":106,"companyK":95,"payback":4.4,"botPayback":2.3}
+{"region":"central-eu","start":1840,"what":"coal 101/1","kind":"freight","tiles":19,"trains":1,"costK":315,"trainsK":-3,"upkeepK":15,"netK":-18,"companyK":-31,"payback":null,"botPayback":2.2}
+{"region":"central-eu","start":1840,"what":"ironOre 0/2","kind":"freight","tiles":43,"trains":1,"costK":537,"trainsK":19,"upkeepK":30,"netK":-10,"companyK":-22,"payback":null,"botPayback":3.7}
+{"region":"central-eu","start":1840,"what":"coal 99/1","kind":"freight","tiles":50,"trains":1,"costK":355,"trainsK":18,"upkeepK":34,"netK":-16,"companyK":-30,"payback":null,"botPayback":2.1}
+{"region":"central-eu","start":1840,"what":"wood 4/1","kind":"freight","tiles":39,"trains":1,"costK":327,"trainsK":125,"upkeepK":27,"netK":98,"companyK":84,"payback":3.3,"botPayback":2.3}
+{"region":"central-eu","start":1840,"what":"coal 101/1","kind":"freight","tiles":19,"trains":3,"costK":371,"trainsK":-9,"upkeepK":15,"netK":-23,"companyK":-36,"payback":null,"botPayback":2.2}
+{"region":"central-eu","start":1840,"what":"ironOre 0/2","kind":"freight","tiles":43,"trains":3,"costK":593,"trainsK":-6,"upkeepK":30,"netK":-35,"companyK":-52,"payback":null,"botPayback":3.7}
+{"region":"central-eu","start":1840,"what":"coal 99/1","kind":"freight","tiles":50,"trains":3,"costK":411,"trainsK":-10,"upkeepK":34,"netK":-44,"companyK":-54,"payback":null,"botPayback":2.1}
+{"region":"central-eu","start":1840,"what":"wood 4/1","kind":"freight","tiles":39,"trains":3,"costK":382,"trainsK":139,"upkeepK":27,"netK":112,"companyK":102,"payback":3.4,"botPayback":2.3}
+{"region":"central-eu","start":1840,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":1,"costK":400,"trainsK":-3,"upkeepK":29,"netK":-32,"companyK":-46,"payback":null,"botPayback":2.7}
+{"region":"central-eu","start":1840,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":3,"costK":456,"trainsK":-10,"upkeepK":29,"netK":-39,"companyK":-49,"payback":null,"botPayback":2.7}
+{"region":"central-eu","start":1840,"what":"wood 118/0","kind":"freight","tiles":29,"trains":1,"costK":306,"trainsK":118,"upkeepK":21,"netK":97,"companyK":84,"payback":3.2,"botPayback":2.1}
+{"region":"central-eu","start":1870,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":2,"costK":1095,"trainsK":480,"upkeepK":59,"netK":421,"companyK":412,"payback":2.6,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":2,"costK":1067,"trainsK":405,"upkeepK":63,"netK":342,"companyK":333,"payback":3.1,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Milan-Venice","kind":"pair","touches":1,"tiles":54,"trains":2,"costK":1013,"trainsK":403,"upkeepK":66,"netK":337,"companyK":52,"payback":3,"botPayback":1.6}
+{"region":"central-eu","start":1840,"what":"wood 118/0","kind":"freight","tiles":29,"trains":3,"costK":361,"trainsK":145,"upkeepK":21,"netK":124,"companyK":115,"payback":2.9,"botPayback":2.1}
+{"region":"central-eu","start":1870,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":4,"costK":1341,"trainsK":525,"upkeepK":59,"netK":465,"companyK":245,"payback":2.9,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":4,"costK":1312,"trainsK":427,"upkeepK":63,"netK":364,"companyK":144,"payback":3.6,"botPayback":1.6}
+{"region":"central-eu","start":1840,"what":"extend to Venice","kind":"extend","tiles":65,"trains":0,"costK":279,"upkeepK":41,"netK":44,"companyK":44,"payback":6.4,"botPayback":0.2}
+{"region":"central-eu","start":1870,"what":"Milan-Venice","kind":"pair","touches":1,"tiles":54,"trains":4,"costK":1258,"trainsK":409,"upkeepK":66,"netK":343,"companyK":71,"payback":3.7,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":24,"trains":2,"costK":959,"trainsK":413,"upkeepK":38,"netK":374,"companyK":321,"payback":2.6,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":63,"trains":2,"costK":1055,"trainsK":283,"upkeepK":75,"netK":209,"companyK":40,"payback":5.1,"botPayback":1.6}
+{"region":"central-eu","start":1840,"what":"extend to Venice","kind":"extend","tiles":65,"trains":2,"costK":348,"upkeepK":41,"netK":12,"companyK":12,"payback":30.2,"botPayback":0.2}
+{"region":"central-eu","start":1870,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":964,"trainsK":376,"upkeepK":44,"netK":332,"companyK":279,"payback":2.9,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":63,"trains":4,"costK":1301,"trainsK":271,"upkeepK":75,"netK":196,"companyK":-63,"payback":6.6,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":25,"trains":4,"costK":1205,"trainsK":481,"upkeepK":38,"netK":443,"companyK":271,"payback":2.7,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":32,"trains":2,"costK":934,"trainsK":345,"upkeepK":46,"netK":299,"companyK":246,"payback":3.1,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":31,"trains":4,"costK":1210,"trainsK":374,"upkeepK":44,"netK":330,"companyK":158,"payback":3.7,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":2,"costK":1014,"trainsK":185,"upkeepK":69,"netK":116,"companyK":107,"payback":8.8,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":2,"costK":933,"trainsK":389,"upkeepK":53,"netK":336,"companyK":328,"payback":2.8,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":33,"trains":4,"costK":1179,"trainsK":337,"upkeepK":46,"netK":291,"companyK":119,"payback":4.1,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":45,"trains":2,"costK":1052,"trainsK":342,"upkeepK":58,"netK":284,"companyK":230,"payback":3.7,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Cologne-Strasbourg","kind":"pair","touches":0,"tiles":64,"trains":2,"costK":1077,"trainsK":246,"upkeepK":76,"netK":171,"companyK":162,"payback":6.3,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":4,"costK":1260,"trainsK":196,"upkeepK":69,"netK":127,"companyK":-93,"payback":9.9,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":4,"costK":1178,"trainsK":408,"upkeepK":53,"netK":355,"companyK":136,"payback":3.3,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":46,"trains":4,"costK":1298,"trainsK":330,"upkeepK":58,"netK":272,"companyK":99,"payback":4.8,"botPayback":1.6}
+{"region":"central-eu","start":1870,"what":"Leipzig-Dresden","kind":"pair","touches":0,"tiles":22,"trains":2,"costK":853,"trainsK":308,"upkeepK":35,"netK":273,"companyK":266,"payback":3.1,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Cologne-Strasbourg","kind":"pair","touches":0,"tiles":64,"trains":4,"costK":1323,"trainsK":281,"upkeepK":76,"netK":206,"companyK":-15,"payback":6.4,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":831,"trainsK":239,"upkeepK":38,"netK":201,"companyK":194,"payback":4.1,"botPayback":1.3}
+{"region":"central-eu","start":1870,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":1,"costK":499,"trainsK":128,"upkeepK":45,"netK":83,"companyK":-3,"payback":6,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Leipzig-Dresden","kind":"pair","touches":0,"tiles":22,"trains":4,"costK":1099,"trainsK":323,"upkeepK":35,"netK":288,"companyK":69,"payback":3.8,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"coal 97/0","kind":"freight","tiles":37,"trains":1,"costK":426,"trainsK":-6,"upkeepK":40,"netK":-46,"companyK":-131,"payback":null,"botPayback":2.7}
+{"region":"central-eu","start":1870,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":3,"costK":663,"trainsK":150,"upkeepK":45,"netK":104,"companyK":-52,"payback":6.4,"botPayback":1.5}
+{"region":"central-eu","start":1870,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":1077,"trainsK":258,"upkeepK":38,"netK":219,"companyK":1,"payback":4.9,"botPayback":1.3}
+{"region":"central-eu","start":1870,"what":"grain 19/0","kind":"freight","tiles":56,"trains":1,"costK":537,"trainsK":144,"upkeepK":59,"netK":86,"companyK":0,"payback":6.2,"botPayback":3.5}
+{"region":"central-eu","start":1870,"what":"coal 97/0","kind":"freight","tiles":37,"trains":3,"costK":499,"trainsK":-14,"upkeepK":40,"netK":-54,"companyK":-208,"payback":null,"botPayback":2.7}
+{"region":"central-eu","start":1870,"what":"grain 20/0","kind":"freight","tiles":24,"trains":1,"costK":343,"trainsK":150,"upkeepK":28,"netK":122,"companyK":37,"payback":2.8,"botPayback":1.9}
+{"region":"central-eu","start":1870,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":875,"trainsK":261,"upkeepK":43,"netK":218,"companyK":211,"payback":4,"botPayback":1.4}
+{"region":"central-eu","start":1870,"what":"grain 19/0","kind":"freight","tiles":56,"trains":3,"costK":609,"trainsK":138,"upkeepK":59,"netK":79,"companyK":-8,"payback":7.7,"botPayback":3.5}
+{"region":"central-eu","start":1870,"what":"ironOre 0/2","kind":"freight","tiles":54,"trains":1,"costK":713,"trainsK":36,"upkeepK":57,"netK":-21,"companyK":-108,"payback":null,"botPayback":6.3}
+{"region":"central-eu","start":1870,"what":"grain 20/0","kind":"freight","tiles":24,"trains":3,"costK":415,"trainsK":150,"upkeepK":28,"netK":122,"companyK":-31,"payback":3.4,"botPayback":1.9}
+{"region":"central-eu","start":1870,"what":"coal 99/1","kind":"freight","tiles":50,"trains":1,"costK":482,"trainsK":15,"upkeepK":53,"netK":-38,"companyK":-124,"payback":null,"botPayback":3.3}
+{"region":"central-eu","start":1870,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":1120,"trainsK":268,"upkeepK":43,"netK":225,"companyK":7,"payback":5,"botPayback":1.4}
+{"region":"central-eu","start":1870,"what":"ironOre 0/2","kind":"freight","tiles":54,"trains":3,"costK":786,"trainsK":30,"upkeepK":57,"netK":-27,"companyK":-182,"payback":null,"botPayback":6.3}
+{"region":"central-eu","start":1870,"what":"coal 101/1","kind":"freight","tiles":19,"trains":1,"costK":410,"trainsK":-4,"upkeepK":23,"netK":-27,"companyK":-250,"payback":null,"botPayback":3.1}
+{"region":"central-eu","start":1870,"what":"livestock 36/1","kind":"freight","tiles":33,"trains":1,"costK":563,"trainsK":212,"upkeepK":37,"netK":176,"companyK":87,"payback":3.2,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"coal 99/1","kind":"freight","tiles":50,"trains":3,"costK":554,"trainsK":-14,"upkeepK":53,"netK":-67,"companyK":-221,"payback":null,"botPayback":3.3}
+{"region":"central-eu","start":1870,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":1,"costK":529,"trainsK":-6,"upkeepK":45,"netK":-51,"companyK":-137,"payback":null,"botPayback":4}
+{"region":"central-eu","start":1870,"what":"livestock 36/1","kind":"freight","tiles":32,"trains":3,"costK":727,"trainsK":196,"upkeepK":37,"netK":160,"companyK":85,"payback":4.5,"botPayback":1.7}
+{"region":"central-eu","start":1870,"what":"coal 101/1","kind":"freight","tiles":18,"trains":3,"costK":483,"trainsK":-13,"upkeepK":23,"netK":-36,"companyK":-112,"payback":null,"botPayback":3.1}
+{"region":"central-eu","start":1870,"what":"grain 21/0","kind":"freight","tiles":44,"trains":1,"costK":422,"trainsK":137,"upkeepK":47,"netK":90,"companyK":4,"payback":4.7,"botPayback":2.4}
+{"region":"central-eu","start":1870,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":3,"costK":602,"trainsK":-14,"upkeepK":45,"netK":-59,"companyK":-214,"payback":null,"botPayback":4}
+{"region":"central-eu","start":1900,"what":"Milan-Turin","kind":"pair","touches":1,"tiles":25,"trains":2,"costK":1492,"trainsK":532,"upkeepK":57,"netK":475,"companyK":261,"payback":3.1,"botPayback":1.1}
+{"region":"central-eu","start":1870,"what":"grain 21/0","kind":"freight","tiles":44,"trains":3,"costK":495,"trainsK":152,"upkeepK":47,"netK":105,"companyK":-50,"payback":4.7,"botPayback":2.4}
+{"region":"central-eu","start":1870,"what":"wood 118/0","kind":"freight","tiles":29,"trains":1,"costK":401,"trainsK":109,"upkeepK":33,"netK":77,"companyK":-9,"payback":5.2,"botPayback":3}
+{"region":"central-eu","start":1900,"what":"Milan-Turin","kind":"pair","touches":1,"tiles":25,"trains":4,"costK":2038,"trainsK":433,"upkeepK":57,"netK":375,"companyK":208,"payback":5.4,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Milan-Genoa","kind":"pair","touches":1,"tiles":25,"trains":2,"costK":1472,"trainsK":497,"upkeepK":57,"netK":440,"companyK":224,"payback":3.3,"botPayback":1}
+{"region":"central-eu","start":1870,"what":"ironOre 0/1","kind":"freight","tiles":22,"trains":1,"costK":421,"trainsK":-5,"upkeepK":26,"netK":-31,"companyK":-117,"payback":null,"botPayback":2.6}
+{"region":"central-eu","start":1900,"what":"Turin-Genoa","kind":"pair","touches":0,"tiles":19,"trains":2,"costK":1588,"trainsK":579,"upkeepK":49,"netK":530,"companyK":447,"payback":3,"botPayback":1.2}
+{"region":"central-eu","start":1870,"what":"wood 118/0","kind":"freight","tiles":29,"trains":3,"costK":474,"trainsK":132,"upkeepK":33,"netK":99,"companyK":-54,"payback":4.8,"botPayback":3}
+{"region":"central-eu","start":1900,"what":"Milan-Genoa","kind":"pair","touches":1,"tiles":25,"trains":4,"costK":2018,"trainsK":401,"upkeepK":57,"netK":344,"companyK":174,"payback":5.9,"botPayback":1}
+{"region":"central-eu","start":1900,"what":"Turin-Genoa","kind":"pair","touches":0,"tiles":19,"trains":4,"costK":2134,"trainsK":468,"upkeepK":49,"netK":419,"companyK":379,"payback":5.1,"botPayback":1.2}
+{"region":"central-eu","start":1870,"what":"ironOre 0/1","kind":"freight","tiles":22,"trains":3,"costK":494,"trainsK":-14,"upkeepK":26,"netK":-40,"companyK":-194,"payback":null,"botPayback":2.6}
+{"region":"central-eu","start":1870,"what":"extend to Venice","kind":"extend","tiles":64,"trains":0,"costK":385,"upkeepK":65,"netK":194,"companyK":194,"payback":2,"botPayback":0.1}
+{"region":"central-eu","start":1900,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":2,"costK":1531,"trainsK":639,"upkeepK":79,"netK":560,"companyK":477,"payback":2.7,"botPayback":1}
+{"region":"central-eu","start":1870,"what":"wood 4/1","kind":"freight","tiles":39,"trains":1,"costK":428,"trainsK":99,"upkeepK":42,"netK":57,"companyK":-28,"payback":7.5,"botPayback":3.5}
+{"region":"central-eu","start":1900,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":31,"trains":2,"costK":1594,"trainsK":567,"upkeepK":66,"netK":501,"companyK":416,"payback":3.2,"botPayback":1}
+{"region":"central-eu","start":1900,"what":"Berlin-Dresden","kind":"pair","touches":0,"tiles":40,"trains":4,"costK":2077,"trainsK":567,"upkeepK":79,"netK":488,"companyK":447,"payback":4.3,"botPayback":1}
+{"region":"central-eu","start":1870,"what":"wood 4/1","kind":"freight","tiles":39,"trains":3,"costK":501,"trainsK":138,"upkeepK":42,"netK":96,"companyK":-58,"payback":5.2,"botPayback":3.5}
+{"region":"central-eu","start":1870,"what":"extend to Venice","kind":"extend","tiles":65,"trains":2,"costK":667,"upkeepK":65,"netK":-397,"companyK":-397,"payback":null,"botPayback":0.1}
+{"region":"central-eu","start":1900,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":1252,"trainsK":325,"upkeepK":57,"netK":267,"companyK":190,"payback":4.7,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Berlin-Leipzig","kind":"pair","touches":0,"tiles":31,"trains":4,"costK":2140,"trainsK":488,"upkeepK":66,"netK":422,"companyK":379,"payback":5.1,"botPayback":1}
+{"region":"central-eu","start":1900,"what":"Vienna-Graz","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":1697,"trainsK":276,"upkeepK":57,"netK":219,"companyK":186,"payback":7.8,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":2,"costK":1788,"trainsK":830,"upkeepK":89,"netK":741,"companyK":656,"payback":2.4,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":2,"costK":1309,"trainsK":332,"upkeepK":64,"netK":268,"companyK":190,"payback":4.9,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":46,"trains":2,"costK":1698,"trainsK":477,"upkeepK":87,"netK":390,"companyK":303,"payback":4.4,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":2,"costK":1703,"trainsK":681,"upkeepK":94,"netK":586,"companyK":501,"payback":2.9,"botPayback":1}
+{"region":"central-eu","start":1900,"what":"Vienna-Budapest","kind":"pair","touches":0,"tiles":47,"trains":4,"costK":2334,"trainsK":755,"upkeepK":89,"netK":667,"companyK":623,"payback":3.5,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Frankfurt-Cologne","kind":"pair","touches":0,"tiles":30,"trains":4,"costK":1754,"trainsK":306,"upkeepK":64,"netK":242,"companyK":209,"payback":7.3,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Vienna-Prague","kind":"pair","touches":0,"tiles":51,"trains":4,"costK":2249,"trainsK":640,"upkeepK":94,"netK":546,"companyK":501,"payback":4.1,"botPayback":1}
+{"region":"central-eu","start":1900,"what":"Prague-Leipzig","kind":"pair","touches":0,"tiles":46,"trains":4,"costK":2244,"trainsK":403,"upkeepK":87,"netK":316,"companyK":270,"payback":7.1,"botPayback":1.1}
+{"region":"central-eu","start":1900,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":25,"trains":2,"costK":1600,"trainsK":596,"upkeepK":57,"netK":539,"companyK":455,"payback":3,"botPayback":1.2}
+{"region":"central-eu","start":1900,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":63,"trains":2,"costK":1669,"trainsK":454,"upkeepK":112,"netK":342,"companyK":157,"payback":4.9,"botPayback":0.9}
+{"region":"central-eu","start":1900,"what":"grain 19/0","kind":"freight","tiles":56,"trains":1,"costK":664,"trainsK":115,"upkeepK":88,"netK":28,"companyK":-38,"payback":23.8,"botPayback":6.6}
+{"region":"central-eu","start":1900,"what":"Prague-Dresden","kind":"pair","touches":0,"tiles":25,"trains":4,"costK":2146,"trainsK":522,"upkeepK":57,"netK":465,"companyK":424,"payback":4.6,"botPayback":1.2}
+{"region":"central-eu","start":1900,"what":"coal 97/0","kind":"freight","tiles":37,"trains":1,"costK":527,"trainsK":-8,"upkeepK":60,"netK":-68,"companyK":-133,"payback":null,"botPayback":4.5}
+{"region":"central-eu","start":1900,"what":"Venice-Genoa","kind":"pair","touches":1,"tiles":63,"trains":4,"costK":2215,"trainsK":348,"upkeepK":112,"netK":236,"companyK":4,"payback":9.4,"botPayback":0.9}
+{"region":"central-eu","start":1900,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":2,"costK":1583,"trainsK":311,"upkeepK":103,"netK":208,"companyK":124,"payback":7.6,"botPayback":0.9}
+{"region":"central-eu","start":1900,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":33,"trains":2,"costK":1429,"trainsK":435,"upkeepK":69,"netK":367,"companyK":286,"payback":3.9,"botPayback":1.3}
+{"region":"central-eu","start":1900,"what":"grain 19/0","kind":"freight","tiles":56,"trains":3,"costK":754,"trainsK":148,"upkeepK":88,"netK":60,"companyK":-32,"payback":12.6,"botPayback":6.6}
+{"region":"central-eu","start":1900,"what":"coal 97/0","kind":"freight","tiles":37,"trains":3,"costK":617,"trainsK":-23,"upkeepK":60,"netK":-83,"companyK":-174,"payback":null,"botPayback":4.5}
+{"region":"central-eu","start":1900,"what":"Munich-Nuremberg","kind":"pair","touches":0,"tiles":33,"trains":4,"costK":1874,"trainsK":407,"upkeepK":69,"netK":339,"companyK":303,"payback":5.5,"botPayback":1.3}
+{"region":"central-eu","start":1900,"what":"ironOre 0/2","kind":"freight","tiles":54,"trains":1,"costK":892,"trainsK":33,"upkeepK":85,"netK":-52,"companyK":-119,"payback":null,"botPayback":13.6}
+{"region":"central-eu","start":1900,"what":"Prague-Nuremberg","kind":"pair","touches":0,"tiles":57,"trains":4,"costK":2129,"trainsK":227,"upkeepK":103,"netK":124,"companyK":81,"payback":17.2,"botPayback":0.9}
+{"region":"central-eu","start":1900,"what":"coal 99/1","kind":"freight","tiles":50,"trains":1,"costK":607,"trainsK":11,"upkeepK":79,"netK":-68,"companyK":-134,"payback":null,"botPayback":6.4}
+{"region":"central-eu","start":1900,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":1,"costK":618,"trainsK":139,"upkeepK":68,"netK":72,"companyK":5,"payback":8.6,"botPayback":2.3}
+{"region":"central-eu","start":1900,"what":"ironOre 0/2","kind":"freight","tiles":54,"trains":3,"costK":982,"trainsK":-3,"upkeepK":85,"netK":-87,"companyK":-180,"payback":null,"botPayback":13.6}
+{"region":"central-eu","start":1900,"what":"livestock 36/1","kind":"freight","tiles":33,"trains":1,"costK":696,"trainsK":187,"upkeepK":55,"netK":132,"companyK":63,"payback":5.3,"botPayback":2.6}
+{"region":"central-eu","start":1900,"what":"livestock 35/0","kind":"freight","tiles":42,"trains":3,"costK":821,"trainsK":139,"upkeepK":68,"netK":71,"companyK":-22,"payback":11.5,"botPayback":2.3}
+{"region":"central-eu","start":1900,"what":"livestock 36/1","kind":"freight","tiles":33,"trains":3,"costK":899,"trainsK":206,"upkeepK":55,"netK":151,"companyK":55,"payback":6,"botPayback":2.6}
+{"region":"central-eu","start":1900,"what":"coal 99/1","kind":"freight","tiles":50,"trains":3,"costK":697,"trainsK":-23,"upkeepK":79,"netK":-102,"companyK":-194,"payback":null,"botPayback":6.4}
+{"region":"central-eu","start":1900,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":1,"costK":662,"trainsK":8,"upkeepK":68,"netK":-59,"companyK":-125,"payback":null,"botPayback":7.5}
+{"region":"central-eu","start":1900,"what":"grain 20/0","kind":"freight","tiles":24,"trains":1,"costK":424,"trainsK":148,"upkeepK":42,"netK":106,"companyK":42,"payback":4,"botPayback":3}
+{"region":"central-eu","start":1900,"what":"grain 21/0","kind":"freight","tiles":44,"trains":1,"costK":522,"trainsK":134,"upkeepK":70,"netK":63,"companyK":-2,"payback":8.2,"botPayback":4.1}
+{"region":"central-eu","start":1900,"what":"ironOre 1/1","kind":"freight","tiles":42,"trains":3,"costK":752,"trainsK":-23,"upkeepK":68,"netK":-90,"companyK":-182,"payback":null,"botPayback":7.5}
+{"region":"central-eu","start":1900,"what":"grain 20/0","kind":"freight","tiles":24,"trains":3,"costK":514,"trainsK":142,"upkeepK":42,"netK":101,"companyK":11,"payback":5.1,"botPayback":3}
+{"region":"central-eu","start":1900,"what":"grain 21/0","kind":"freight","tiles":44,"trains":3,"costK":612,"trainsK":139,"upkeepK":70,"netK":68,"companyK":-22,"payback":8.9,"botPayback":4.1}
+{"region":"central-eu","start":1900,"what":"coal 101/1","kind":"freight","tiles":19,"trains":1,"costK":508,"trainsK":-7,"upkeepK":35,"netK":-42,"companyK":-109,"payback":null,"botPayback":4.8}
+{"region":"central-eu","start":1900,"what":"wood 118/0","kind":"freight","tiles":29,"trains":1,"costK":493,"trainsK":113,"upkeepK":49,"netK":64,"companyK":-1,"payback":7.7,"botPayback":5.1}
+{"region":"central-eu","start":1900,"what":"coal 101/1","kind":"freight","tiles":19,"trains":3,"costK":598,"trainsK":-23,"upkeepK":35,"netK":-58,"companyK":-150,"payback":null,"botPayback":4.8}
+{"region":"central-eu","start":1900,"what":"wood 118/0","kind":"freight","tiles":29,"trains":3,"costK":583,"trainsK":114,"upkeepK":49,"netK":65,"companyK":-25,"payback":9,"botPayback":5.1}
+{"region":"central-eu","start":1900,"what":"ironOre 0/1","kind":"freight","tiles":34,"trains":1,"costK":627,"trainsK":-8,"upkeepK":56,"netK":-64,"companyK":-129,"payback":null,"botPayback":6.2}
+{"region":"central-eu","start":1900,"what":"ironOre 0/1","kind":"freight","tiles":34,"trains":3,"costK":717,"trainsK":-23,"upkeepK":56,"netK":-79,"companyK":-170,"payback":null,"botPayback":6.2}
+{"region":"central-eu","start":1900,"what":"wood 4/1","kind":"freight","tiles":39,"trains":1,"costK":530,"trainsK":128,"upkeepK":63,"netK":65,"companyK":0,"payback":8.2,"botPayback":6.7}
+{"region":"central-eu","start":1900,"what":"wood 4/1","kind":"freight","tiles":39,"trains":3,"costK":620,"trainsK":133,"upkeepK":63,"netK":70,"companyK":-21,"payback":8.9,"botPayback":6.7}
+{"region":"gb","start":1870,"what":"London-Birmingham","kind":"pair","touches":1,"tiles":43,"trains":2,"costK":1135,"trainsK":593,"upkeepK":55,"netK":538,"companyK":150,"payback":2.1,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Birmingham","kind":"pair","touches":1,"tiles":43,"trains":4,"costK":1381,"trainsK":924,"upkeepK":55,"netK":868,"companyK":624,"payback":1.6,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Bristol","kind":"pair","touches":0,"tiles":64,"trains":2,"costK":1094,"trainsK":588,"upkeepK":76,"netK":512,"companyK":468,"payback":2.1,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Bristol","kind":"pair","touches":0,"tiles":64,"trains":4,"costK":1340,"trainsK":816,"upkeepK":76,"netK":741,"companyK":737,"payback":1.8,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Glasgow-Edinburgh","kind":"pair","touches":0,"tiles":25,"trains":2,"costK":966,"trainsK":476,"upkeepK":38,"netK":438,"companyK":395,"payback":2.2,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Glasgow-Edinburgh","kind":"pair","touches":0,"tiles":25,"trains":4,"costK":1212,"trainsK":821,"upkeepK":38,"netK":782,"companyK":780,"payback":1.5,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Manchester-Liverpool","kind":"pair","touches":1,"tiles":16,"trains":2,"costK":889,"trainsK":398,"upkeepK":30,"netK":369,"companyK":349,"payback":2.4,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Manchester-Liverpool","kind":"pair","touches":1,"tiles":16,"trains":4,"costK":1135,"trainsK":528,"upkeepK":30,"netK":499,"companyK":506,"payback":2.3,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Norwich","kind":"pair","touches":0,"tiles":47,"trains":2,"costK":1069,"trainsK":513,"upkeepK":59,"netK":454,"companyK":410,"payback":2.4,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"London-Norwich","kind":"pair","touches":0,"tiles":47,"trains":4,"costK":1314,"trainsK":579,"upkeepK":59,"netK":519,"companyK":516,"payback":2.5,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Birmingham-Liverpool","kind":"pair","touches":1,"tiles":39,"trains":2,"costK":1027,"trainsK":551,"upkeepK":52,"netK":499,"companyK":113,"payback":2.1,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Birmingham-Liverpool","kind":"pair","touches":1,"tiles":39,"trains":4,"costK":1273,"trainsK":580,"upkeepK":52,"netK":528,"companyK":284,"payback":2.4,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Liverpool-Leeds","kind":"pair","touches":1,"tiles":34,"trains":2,"costK":1054,"trainsK":361,"upkeepK":47,"netK":314,"companyK":342,"payback":3.4,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Liverpool-Leeds","kind":"pair","touches":1,"tiles":34,"trains":4,"costK":1300,"trainsK":366,"upkeepK":47,"netK":319,"companyK":341,"payback":4.1,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Nottingham","kind":"pair","touches":0,"tiles":60,"trains":2,"costK":1091,"trainsK":433,"upkeepK":72,"netK":361,"companyK":317,"payback":3,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"London-Nottingham","kind":"pair","touches":0,"tiles":60,"trains":4,"costK":1336,"trainsK":452,"upkeepK":72,"netK":380,"companyK":377,"payback":3.5,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Liverpool-Sheffield","kind":"pair","touches":1,"tiles":39,"trains":2,"costK":1021,"trainsK":244,"upkeepK":52,"netK":192,"companyK":4,"payback":5.3,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Liverpool-Sheffield","kind":"pair","touches":1,"tiles":39,"trains":4,"costK":1267,"trainsK":154,"upkeepK":52,"netK":103,"companyK":-455,"payback":12.4,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"Birmingham-Bristol","kind":"pair","touches":1,"tiles":42,"trains":2,"costK":948,"trainsK":384,"upkeepK":55,"netK":330,"companyK":288,"payback":2.9,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"Birmingham-Bristol","kind":"pair","touches":1,"tiles":42,"trains":4,"costK":1194,"trainsK":362,"upkeepK":55,"netK":308,"companyK":-364,"payback":3.9,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"Birmingham-Nottingham","kind":"pair","touches":1,"tiles":18,"trains":2,"costK":890,"trainsK":421,"upkeepK":32,"netK":389,"companyK":4,"payback":2.3,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"Birmingham-Nottingham","kind":"pair","touches":1,"tiles":18,"trains":4,"costK":1136,"trainsK":422,"upkeepK":32,"netK":391,"companyK":147,"payback":2.9,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"London-Southampton","kind":"pair","touches":0,"tiles":31,"trains":2,"costK":861,"trainsK":380,"upkeepK":39,"netK":341,"companyK":222,"payback":2.5,"botPayback":1.3}
+{"region":"gb","start":1870,"what":"London-Southampton","kind":"pair","touches":0,"tiles":31,"trains":4,"costK":1107,"trainsK":376,"upkeepK":39,"netK":337,"companyK":369,"payback":3.3,"botPayback":1.3}
+{"region":"gb","start":1870,"what":"Manchester-Nottingham","kind":"pair","touches":1,"tiles":39,"trains":2,"costK":957,"trainsK":277,"upkeepK":52,"netK":225,"companyK":309,"payback":4.2,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Manchester-Nottingham","kind":"pair","touches":1,"tiles":39,"trains":4,"costK":1203,"trainsK":254,"upkeepK":52,"netK":202,"companyK":-141,"payback":5.9,"botPayback":1.6}
+{"region":"gb","start":1870,"what":"Liverpool-Nottingham","kind":"pair","touches":0,"tiles":44,"trains":2,"costK":988,"trainsK":320,"upkeepK":56,"netK":263,"companyK":187,"payback":3.8,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"Liverpool-Nottingham","kind":"pair","touches":0,"tiles":44,"trains":4,"costK":1233,"trainsK":341,"upkeepK":56,"netK":285,"companyK":311,"payback":4.3,"botPayback":1.5}
+{"region":"gb","start":1870,"what":"livestock 21/0","kind":"freight","tiles":38,"trains":1,"costK":496,"trainsK":137,"upkeepK":41,"netK":96,"companyK":83,"payback":5.2,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"livestock 21/0","kind":"freight","tiles":38,"trains":3,"costK":660,"trainsK":136,"upkeepK":41,"netK":94,"companyK":137,"payback":7,"botPayback":1.7}
+{"region":"gb","start":1870,"what":"grain 13/0","kind":"freight","tiles":48,"trains":1,"costK":479,"trainsK":142,"upkeepK":51,"netK":91,"companyK":78,"payback":5.3,"botPayback":2.8}
+{"region":"gb","start":1870,"what":"grain 13/0","kind":"freight","tiles":48,"trains":3,"costK":552,"trainsK":151,"upkeepK":51,"netK":101,"companyK":144,"payback":5.5,"botPayback":2.8}
+{"region":"gb","start":1870,"what":"grain 14/1","kind":"freight","tiles":52,"trains":1,"costK":480,"trainsK":121,"upkeepK":55,"netK":66,"companyK":53,"payback":7.3,"botPayback":2.9}
+{"region":"gb","start":1870,"what":"grain 14/1","kind":"freight","tiles":52,"trains":3,"costK":553,"trainsK":155,"upkeepK":55,"netK":101,"companyK":144,"payback":5.5,"botPayback":2.9}
+{"region":"gb","start":1870,"what":"grain 14/2","kind":"freight","tiles":52,"trains":1,"costK":483,"trainsK":123,"upkeepK":55,"netK":68,"companyK":55,"payback":7.1,"botPayback":2.9}
+{"region":"gb","start":1870,"what":"grain 14/2","kind":"freight","tiles":52,"trains":3,"costK":556,"trainsK":130,"upkeepK":55,"netK":75,"companyK":118,"payback":7.4,"botPayback":2.9}
+{"region":"gb","start":1870,"what":"coal 0/1","kind":"freight","tiles":20,"trains":1,"costK":342,"trainsK":-4,"upkeepK":24,"netK":-29,"companyK":-116,"payback":null,"botPayback":1.8}
+{"region":"gb","start":1870,"what":"coal 0/1","kind":"freight","tiles":20,"trains":3,"costK":415,"trainsK":-13,"upkeepK":24,"netK":-37,"companyK":-169,"payback":null,"botPayback":1.8}
+{"region":"gb","start":1870,"what":"coal 0/2","kind":"freight","tiles":40,"trains":1,"costK":485,"trainsK":31,"upkeepK":43,"netK":-12,"companyK":46,"payback":null,"botPayback":3.3}
+{"region":"gb","start":1870,"what":"coal 0/2","kind":"freight","tiles":40,"trains":3,"costK":558,"trainsK":12,"upkeepK":43,"netK":-31,"companyK":13,"payback":null,"botPayback":3.3}
+{"region":"gb","start":1870,"what":"coal 1/1","kind":"freight","tiles":19,"trains":1,"costK":439,"trainsK":-4,"upkeepK":23,"netK":-28,"companyK":-126,"payback":null,"botPayback":2.6}
+{"region":"gb","start":1870,"what":"coal 1/1","kind":"freight","tiles":19,"trains":3,"costK":511,"trainsK":-13,"upkeepK":23,"netK":-36,"companyK":5,"payback":null,"botPayback":2.6}
+{"region":"gb","start":1870,"what":"ironOre 3/1","kind":"freight","tiles":20,"trains":1,"costK":460,"trainsK":110,"upkeepK":24,"netK":85,"companyK":216,"payback":5.4,"botPayback":3}
+{"region":"gb","start":1870,"what":"ironOre 3/1","kind":"freight","tiles":20,"trains":3,"costK":533,"trainsK":140,"upkeepK":24,"netK":116,"companyK":256,"payback":4.6,"botPayback":3}
+{"region":"gb","start":1870,"what":"ironOre 3/2","kind":"freight","tiles":35,"trains":1,"costK":423,"trainsK":-5,"upkeepK":38,"netK":-43,"companyK":-20,"payback":null,"botPayback":3}
+{"region":"gb","start":1870,"what":"ironOre 3/2","kind":"freight","tiles":35,"trains":3,"costK":496,"trainsK":-14,"upkeepK":38,"netK":-52,"companyK":-67,"payback":null,"botPayback":3}
+{"region":"gb","start":1870,"what":"ironOre 4/1","kind":"freight","tiles":14,"trains":1,"costK":319,"trainsK":65,"upkeepK":18,"netK":46,"companyK":-234,"payback":6.9,"botPayback":4.2}
+{"region":"gb","start":1870,"what":"ironOre 4/1","kind":"freight","tiles":14,"trains":3,"costK":370,"trainsK":-9,"upkeepK":18,"netK":-28,"companyK":-1448,"payback":null,"botPayback":4.2}
+{"region":"gb","start":1870,"what":"wood 94/1","kind":"freight","tiles":22,"trains":1,"costK":353,"trainsK":117,"upkeepK":26,"netK":91,"companyK":79,"payback":3.9,"botPayback":2.5}
+{"region":"gb","start":1870,"what":"wood 94/1","kind":"freight","tiles":22,"trains":3,"costK":425,"trainsK":105,"upkeepK":26,"netK":79,"companyK":124,"payback":5.4,"botPayback":2.5}
+{"region":"gb","start":1870,"what":"wood 6/0","kind":"freight","tiles":48,"trains":1,"costK":627,"trainsK":95,"upkeepK":51,"netK":44,"companyK":30,"payback":14.2,"botPayback":6.1}
+{"region":"gb","start":1870,"what":"wood 6/0","kind":"freight","tiles":48,"trains":3,"costK":699,"trainsK":120,"upkeepK":51,"netK":69,"companyK":112,"payback":10.1,"botPayback":6.1}
+{"region":"gb","start":1870,"what":"wood 7/1","kind":"freight","tiles":36,"trains":1,"costK":422,"trainsK":115,"upkeepK":39,"netK":76,"companyK":64,"payback":5.6,"botPayback":3.3}
+{"region":"gb","start":1870,"what":"wood 7/1","kind":"freight","tiles":36,"trains":3,"costK":495,"trainsK":124,"upkeepK":39,"netK":84,"companyK":128,"payback":5.9,"botPayback":3.3}
+{"region":"us-east","start":1870,"what":"New York-Philadelphia","kind":"pair","touches":1,"tiles":11,"trains":2,"costK":882,"trainsK":397,"upkeepK":25,"netK":372,"companyK":400,"payback":2.4,"botPayback":1.7}
+{"region":"us-east","start":1870,"what":"New York-Philadelphia","kind":"pair","touches":1,"tiles":11,"trains":4,"costK":1127,"trainsK":549,"upkeepK":25,"netK":524,"companyK":587,"payback":2.2,"botPayback":1.7}
+{"region":"us-east","start":1870,"what":"New York-Baltimore","kind":"pair","touches":1,"tiles":29,"trains":2,"costK":981,"trainsK":483,"upkeepK":42,"netK":441,"companyK":618,"payback":2.2,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"New York-Baltimore","kind":"pair","touches":1,"tiles":29,"trains":4,"costK":1227,"trainsK":525,"upkeepK":42,"netK":483,"companyK":554,"payback":2.5,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"New York-Boston","kind":"pair","touches":0,"tiles":45,"trains":2,"costK":968,"trainsK":377,"upkeepK":57,"netK":320,"companyK":287,"payback":3,"botPayback":1.5}
+{"region":"us-east","start":1870,"what":"New York-Boston","kind":"pair","touches":0,"tiles":45,"trains":4,"costK":1213,"trainsK":382,"upkeepK":57,"netK":324,"companyK":298,"payback":3.7,"botPayback":1.5}
+{"region":"us-east","start":1870,"what":"New York-Albany","kind":"pair","touches":0,"tiles":29,"trains":2,"costK":746,"trainsK":195,"upkeepK":37,"netK":157,"companyK":127,"payback":4.7,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"New York-Albany","kind":"pair","touches":0,"tiles":29,"trains":4,"costK":992,"trainsK":192,"upkeepK":37,"netK":154,"companyK":130,"payback":6.4,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"Philadelphia-Albany","kind":"pair","touches":1,"tiles":43,"trains":2,"costK":808,"trainsK":177,"upkeepK":51,"netK":126,"companyK":169,"payback":6.4,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"Philadelphia-Albany","kind":"pair","touches":1,"tiles":43,"trains":4,"costK":1053,"trainsK":152,"upkeepK":51,"netK":102,"companyK":155,"payback":10.4,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"New York-Washington","kind":"pair","touches":1,"tiles":46,"trains":2,"costK":885,"trainsK":192,"upkeepK":54,"netK":139,"companyK":152,"payback":6.4,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"New York-Washington","kind":"pair","touches":1,"tiles":46,"trains":4,"costK":1131,"trainsK":181,"upkeepK":54,"netK":127,"companyK":87,"payback":8.9,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"Baltimore-Albany","kind":"pair","touches":1,"tiles":53,"trains":2,"costK":875,"trainsK":156,"upkeepK":60,"netK":96,"companyK":82,"payback":9.1,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Baltimore-Albany","kind":"pair","touches":1,"tiles":53,"trains":4,"costK":1120,"trainsK":142,"upkeepK":60,"netK":82,"companyK":78,"payback":13.7,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Boston-Albany","kind":"pair","touches":0,"tiles":34,"trains":2,"costK":827,"trainsK":207,"upkeepK":42,"netK":164,"companyK":133,"payback":5,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Boston-Albany","kind":"pair","touches":0,"tiles":34,"trains":4,"costK":1073,"trainsK":206,"upkeepK":42,"netK":164,"companyK":139,"payback":6.5,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Philadelphia-Pittsburgh","kind":"pair","touches":1,"tiles":62,"trains":2,"costK":1079,"trainsK":166,"upkeepK":69,"netK":97,"companyK":81,"payback":11.1,"botPayback":1.8}
+{"region":"us-east","start":1870,"what":"Philadelphia-Pittsburgh","kind":"pair","touches":1,"tiles":62,"trains":4,"costK":1306,"trainsK":152,"upkeepK":69,"netK":83,"companyK":95,"payback":15.8,"botPayback":1.8}
+{"region":"us-east","start":1870,"what":"Boston-Montreal","kind":"pair","touches":0,"tiles":47,"trains":2,"costK":946,"trainsK":129,"upkeepK":55,"netK":75,"companyK":42,"payback":12.7,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"Boston-Montreal","kind":"pair","touches":0,"tiles":47,"trains":4,"costK":1191,"trainsK":121,"upkeepK":55,"netK":67,"companyK":41,"payback":17.9,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"Philadelphia-Norfolk","kind":"pair","touches":1,"tiles":46,"trains":2,"costK":820,"trainsK":135,"upkeepK":54,"netK":81,"companyK":91,"payback":10.1,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Philadelphia-Norfolk","kind":"pair","touches":1,"tiles":46,"trains":4,"costK":1047,"trainsK":135,"upkeepK":54,"netK":81,"companyK":184,"payback":12.9,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Baltimore-Pittsburgh","kind":"pair","touches":1,"tiles":43,"trains":2,"costK":960,"trainsK":126,"upkeepK":51,"netK":75,"companyK":159,"payback":12.8,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"Baltimore-Pittsburgh","kind":"pair","touches":1,"tiles":43,"trains":4,"costK":1187,"trainsK":111,"upkeepK":51,"netK":61,"companyK":43,"payback":19.6,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"Baltimore-Norfolk","kind":"pair","touches":1,"tiles":37,"trains":2,"costK":757,"trainsK":151,"upkeepK":45,"netK":106,"companyK":273,"payback":7.1,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Baltimore-Norfolk","kind":"pair","touches":1,"tiles":37,"trains":4,"costK":984,"trainsK":118,"upkeepK":45,"netK":73,"companyK":178,"payback":13.6,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Albany-Montreal","kind":"pair","touches":0,"tiles":44,"trains":2,"costK":748,"trainsK":72,"upkeepK":47,"netK":25,"companyK":-6,"payback":29.9,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"Albany-Montreal","kind":"pair","touches":0,"tiles":44,"trains":4,"costK":994,"trainsK":48,"upkeepK":47,"netK":1,"companyK":-24,"payback":1443.3,"botPayback":1.3}
+{"region":"us-east","start":1870,"what":"livestock 38/1","kind":"freight","tiles":38,"trains":1,"costK":478,"trainsK":166,"upkeepK":41,"netK":125,"companyK":122,"payback":3.8,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"livestock 38/1","kind":"freight","tiles":38,"trains":3,"costK":642,"trainsK":169,"upkeepK":41,"netK":128,"companyK":88,"payback":5,"botPayback":1.6}
+{"region":"us-east","start":1870,"what":"livestock 38/2","kind":"freight","tiles":46,"trains":1,"costK":504,"trainsK":185,"upkeepK":49,"netK":136,"companyK":106,"payback":3.7,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"livestock 38/2","kind":"freight","tiles":46,"trains":3,"costK":668,"trainsK":178,"upkeepK":49,"netK":129,"companyK":80,"payback":5.2,"botPayback":1.4}
+{"region":"us-east","start":1870,"what":"livestock 39/2","kind":"freight","tiles":41,"trains":1,"costK":531,"trainsK":78,"upkeepK":44,"netK":34,"companyK":132,"payback":15.6,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"livestock 39/2","kind":"freight","tiles":41,"trains":3,"costK":695,"trainsK":88,"upkeepK":44,"netK":44,"companyK":187,"payback":15.7,"botPayback":1.2}
+{"region":"us-east","start":1870,"what":"grain 23/0","kind":"freight","tiles":60,"trains":1,"costK":488,"trainsK":150,"upkeepK":62,"netK":87,"companyK":47,"payback":5.6,"botPayback":3.2}
+{"region":"us-east","start":1870,"what":"grain 23/0","kind":"freight","tiles":60,"trains":3,"costK":561,"trainsK":161,"upkeepK":62,"netK":98,"companyK":29,"payback":5.7,"botPayback":3.2}
+{"region":"us-east","start":1870,"what":"coal 2/3","kind":"freight","tiles":36,"trains":1,"costK":510,"trainsK":24,"upkeepK":39,"netK":-15,"companyK":-55,"payback":null,"botPayback":3.3}
+{"region":"us-east","start":1870,"what":"coal 2/3","kind":"freight","tiles":36,"trains":3,"costK":583,"trainsK":6,"upkeepK":39,"netK":-34,"companyK":-103,"payback":null,"botPayback":3.3}
+{"region":"us-east","start":1870,"what":"coal 2/6","kind":"freight","tiles":60,"trains":1,"costK":611,"trainsK":55,"upkeepK":62,"netK":-8,"companyK":-49,"payback":null,"botPayback":4.8}
+{"region":"us-east","start":1870,"what":"coal 2/6","kind":"freight","tiles":60,"trains":3,"costK":684,"trainsK":52,"upkeepK":62,"netK":-10,"companyK":-80,"payback":null,"botPayback":4.8}
+{"region":"us-east","start":1870,"what":"coal 0/3","kind":"freight","tiles":26,"trains":1,"costK":401,"trainsK":-4,"upkeepK":30,"netK":-34,"companyK":107,"payback":null,"botPayback":2.3}
+{"region":"us-east","start":1870,"what":"coal 0/3","kind":"freight","tiles":26,"trains":3,"costK":474,"trainsK":-14,"upkeepK":30,"netK":-44,"companyK":212,"payback":null,"botPayback":2.3}
+{"region":"us-east","start":1870,"what":"ironOre 5/2","kind":"freight","tiles":38,"trains":1,"costK":564,"trainsK":-5,"upkeepK":41,"netK":-46,"companyK":-87,"payback":null,"botPayback":4.3}
+{"region":"us-east","start":1870,"what":"ironOre 5/2","kind":"freight","tiles":38,"trains":3,"costK":637,"trainsK":-15,"upkeepK":41,"netK":-56,"companyK":-125,"payback":null,"botPayback":4.3}
+{"region":"us-east","start":1870,"what":"ironOre 5/3","kind":"freight","tiles":37,"trains":1,"costK":561,"trainsK":-5,"upkeepK":40,"netK":-45,"companyK":-61,"payback":null,"botPayback":4.2}
+{"region":"us-east","start":1870,"what":"ironOre 5/3","kind":"freight","tiles":37,"trains":3,"costK":634,"trainsK":-14,"upkeepK":40,"netK":-55,"companyK":35,"payback":null,"botPayback":4.2}
+{"region":"us-east","start":1870,"what":"ironOre 84/3","kind":"freight","tiles":48,"trains":1,"costK":501,"trainsK":10,"upkeepK":51,"netK":-41,"companyK":-82,"payback":null,"botPayback":4.1}
+{"region":"us-east","start":1870,"what":"ironOre 84/3","kind":"freight","tiles":48,"trains":3,"costK":574,"trainsK":-15,"upkeepK":51,"netK":-66,"companyK":-135,"payback":null,"botPayback":4.1}
+{"region":"us-east","start":1870,"what":"wood 6/0","kind":"freight","tiles":48,"trains":1,"costK":506,"trainsK":106,"upkeepK":51,"netK":56,"companyK":15,"payback":9.1,"botPayback":4.6}
+{"region":"us-east","start":1870,"what":"wood 6/0","kind":"freight","tiles":48,"trains":3,"costK":579,"trainsK":102,"upkeepK":51,"netK":51,"companyK":-18,"payback":11.3,"botPayback":4.6}
+{"region":"us-east","start":1870,"what":"wood 7/0","kind":"freight","tiles":28,"trains":1,"costK":400,"trainsK":118,"upkeepK":32,"netK":86,"companyK":46,"payback":4.7,"botPayback":3}
+{"region":"us-east","start":1870,"what":"wood 7/0","kind":"freight","tiles":28,"trains":3,"costK":473,"trainsK":122,"upkeepK":32,"netK":90,"companyK":22,"payback":5.2,"botPayback":3}
+{"region":"us-west","start":1870,"what":"wood 66/0","kind":"freight","tiles":13,"trains":1,"costK":335,"trainsK":7,"upkeepK":17,"netK":-10,"companyK":-77,"payback":null,"botPayback":2}
+{"region":"us-west","start":1870,"what":"wood 66/0","kind":"freight","tiles":13,"trains":3,"costK":407,"trainsK":5,"upkeepK":17,"netK":-13,"companyK":-69,"payback":null,"botPayback":2}
+{"region":"us-west","start":1870,"what":"wood 28/0","kind":"freight","tiles":64,"trains":1,"costK":471,"trainsK":97,"upkeepK":66,"netK":31,"companyK":4,"payback":15.1,"botPayback":5}
+{"region":"us-west","start":1870,"what":"wood 28/0","kind":"freight","tiles":64,"trains":3,"costK":544,"trainsK":122,"upkeepK":66,"netK":55,"companyK":18,"payback":9.8,"botPayback":5}
+{"region":"us-west","start":1870,"what":"wood 29/0","kind":"freight","tiles":12,"trains":1,"costK":287,"trainsK":51,"upkeepK":16,"netK":35,"companyK":9,"payback":8.3,"botPayback":4.8}
+{"region":"us-west","start":1870,"what":"wood 29/0","kind":"freight","tiles":12,"trains":3,"costK":339,"trainsK":46,"upkeepK":16,"netK":29,"companyK":4,"payback":11.5,"botPayback":4.8}

@@ -515,6 +515,9 @@ export const strings = {
       stopCount: (n: number) => `${n} / 8 stops`,
       /** What the company should gain from the new train (Phase 93, 94): people it only takes from your other trains don't count. */
       estimate: (gain: string) => `Adds about ${gain} a year`,
+      /** A works that needs a second input nobody brings: its store fills and it stops taking the first (Phase 95). */
+      estimateNeeds: (industry: string, cargo: string) =>
+        `${industry} stops buying without ${cargo.toLowerCase()}`,
       estimateLoss: (loss: string) => `Loses about ${loss} a year`,
       estimateTitle: (revenue: string, costs: string) =>
         `The train itself: fares ${revenue}, running costs ${costs}. People it only takes from your other trains add nothing.`,

@@ -36,7 +36,7 @@ import { carriedLastMonth } from "../stations/routeCarried";
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, MONTHS_PER_YEAR, calendarFromTicks } from "../time";
 import { carCapacity, newCar } from "./capacity";
 import { AVERAGE_SPEED_SHARE, estimateRoundTripDays } from "./headway";
-import { computeRevenue } from "./loading";
+import { computeRevenue, missingPartner } from "./loading";
 import type { Train, TrainOrder } from "./types";
 
 export interface TrainEstimate {
@@ -47,6 +47,9 @@ export interface TrainEstimate {
   /** What the company's yearly profit would change by: people and goods this train would only take from trains already running
    * there don't count (Phase 94). The same as `profit` on a new line, below zero on a full one. */
   gain: number;
+  /** A works on the route that takes this train's cargo only until its store is full, for want of `cargo` (Phase 95): what
+   * is brought there earns nothing in the long run, and isn't counted. */
+  needs?: { industryId: number; cargo: CargoType };
 }
 
 /** A load on board while the estimate walks the stops: units picked up at one stop for another (people name their stop). */
@@ -107,6 +110,23 @@ export function estimateNewTrain(
     const ta = stationOf(a)?.tile ?? 0;
     const tb = stationOf(b)?.tile ?? 0;
     return Math.hypot((ta % w) - (tb % w), Math.floor(ta / w) - Math.floor(tb / w));
+  };
+  let needs: TrainEstimate["needs"];
+  /** Whether a stop takes `cargo` year after year. */
+  const takesAt = new Map<string, boolean>();
+  const takes = (id: number, cargo: CargoType): boolean => {
+    const key = `${id}-${cargo}`;
+    let ok = takesAt.get(key);
+    if (ok === undefined) {
+      ok = view.stationEconomy.get(id)?.accepts.includes(cargo) ?? false;
+      const partner = ok ? missingPartner(view, id, cargo) : undefined;
+      if (partner) {
+        ok = false;
+        needs ??= partner;
+      }
+      takesAt.set(key, ok);
+    }
+    return ok;
   };
   const seats = (t: Train, cargo: CargoType): number =>
     t.cars.reduce((n, c) => n + (c.cargoType === cargo ? carCapacity(c) : 0), 0);
@@ -189,7 +209,7 @@ export function estimateNewTrain(
       const interval = roundDays / visits;
       for (const cargo of cargos) {
         let lots = aboard.get(cargo) as Lot[];
-        const accepted = eco?.accepts.includes(cargo) ?? false;
+        const accepted = takes(here, cargo);
         const people = cargo === "passengers";
         const keep: Lot[] = [];
         for (const lot of lots) {
@@ -246,10 +266,7 @@ export function estimateNewTrain(
             lots.push({ from: here, to: r.destination, units, boardedDay: i, fresh });
           });
         } else {
-          const sold = stops.some(
-            (o) =>
-              o.stationId !== here && view.stationEconomy.get(o.stationId)?.accepts.includes(cargo),
-          );
+          const sold = stops.some((o) => o.stationId !== here && takes(o.stationId, cargo));
           if (!sold || (accepted && cargo !== "mail")) continue;
           const service = serviceOf(cargo, here, undefined);
           const perDay =
@@ -326,5 +343,6 @@ export function estimateNewTrain(
     costs,
     profit: revenue - costs,
     gain: round.freshRevenue * rounds - freshCosts,
+    ...(needs ? { needs } : {}),
   };
 }

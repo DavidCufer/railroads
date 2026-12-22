@@ -1,6 +1,6 @@
 /** Phase 94: what each payback lever does to a whole company, not to one train. Bench only: data tables are changed in this
  * process, nothing in src/data.
- *   npx tsx tools/bench/phase94.ts <region> <startYear> <seed> <years> [exp=0.5] [engine=1] [track=1] [variant=cautious]
+ *   npx tsx tools/bench/phase94.ts <region> <startYear> <seed> <years> [exp=0.5] [engine=1] [track=1] [variant=cautious] [smart=1] [separate=1]
  * exp: distance exponent of route demand; engine: locomotive price x; track: land-track price x (not bridges). Prints one JSON line. */
 import { ROUTE_DEMAND } from "../../src/data/economy";
 import { TERRAIN_COST_MULTIPLIER } from "../../src/data/track";
@@ -70,6 +70,7 @@ const r = playCompany(
     years: Number(years),
     quick: true,
     smartTrains: opt("smart", "") !== "",
+    separateLines: opt("separate", "") !== "",
     ...(opt("books", "") ? { onYear: books } : {}),
   },
 );
@@ -81,7 +82,8 @@ console.log(
     exp,
     engine,
     track,
-    variant: r.variant + (opt("smart", "") ? "+smart" : ""),
+    variant:
+      r.variant + (opt("smart", "") ? "+smart" : "") + (opt("separate", "") ? "+separate" : ""),
     profitK: r.profit.map((p) => Math.round(p / 1000)),
     netWorthK: Math.round(r.netWorth / 1000),
     bankrupt: r.bankruptYear,

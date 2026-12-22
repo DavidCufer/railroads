@@ -101,14 +101,55 @@ function refusedByFullProcessors(state: GameState, stationId: number, cargo: Car
     const industry = state.industries[id];
     if (industry && !inputFull(state, industry, cargo)) return false;
   }
+  return !townTakes(state, station, cargo);
+}
+
+/** Whether a town in the station's catchment takes `cargo` itself. */
+function townTakes(state: GameState, station: Station, cargo: CargoType): boolean {
   const radius = STATION_TYPE_DEFS[station.type].catchmentRadius;
   const year = calendarFromTicks(state.startYear, state.ticks).year;
   for (const tile of stationCatchmentTiles(state.map, station.tile, radius)) {
     const cityId = state.map.cityId[tile] as number;
     const city = cityId >= 0 ? state.cities[cityId] : undefined;
-    if (city && cityTileAcceptance(city.tier, year)[cargo] !== undefined) return false;
+    if (city && cityTileAcceptance(city.tier, year)[cargo] !== undefined) return true;
   }
-  return true;
+  return false;
+}
+
+/** The input that `cargo` waits for at a station (Phase 95): its only takers are works that need every input (Steel Mill), and no
+ * train of the company brings this one there. Such works take `cargo` until their store is full, then refuse it. */
+export function missingPartner(
+  state: GameState,
+  stationId: number,
+  cargo: CargoType,
+): { industryId: number; cargo: CargoType } | undefined {
+  const station = state.stations.find((s) => s.id === stationId);
+  if (!station) return undefined;
+  const consumers = industriesConsuming(state, station, cargo);
+  if (consumers.length === 0) return undefined;
+  const brought = (industryId: number, input: CargoType): boolean =>
+    state.trains.some(
+      (t) =>
+        !t.laidUp &&
+        t.cars.some((c) => c.cargoType === input) &&
+        t.orders.some((o) => {
+          const st = state.stations.find((s) => s.id === o.stationId);
+          return st !== undefined && industriesConsuming(state, st, input).includes(industryId);
+        }),
+    );
+  let missing: { industryId: number; cargo: CargoType } | undefined;
+  for (const id of consumers) {
+    const industry = state.industries[id];
+    if (!industry) continue;
+    const def = INDUSTRIES[industry.type];
+    const other =
+      def.recipeMode === "all"
+        ? (Object.keys(def.consumes) as CargoType[]).find((c) => c !== cargo && !brought(id, c))
+        : undefined;
+    if (!other) return undefined; // this one can use the cargo for good
+    missing ??= { industryId: id, cargo: other };
+  }
+  return townTakes(state, station, cargo) ? undefined : missing;
 }
 
 /** Whether `cargo` is accepted at some *other* stop in the train's order list — the "Auto"/"Wait

@@ -3436,4 +3436,10 @@ route before a train runs [x] first stop filled in, yearly profit estimate
 
 Owner (2026-12-22): "start on the balance". Branch `claude/balance`; details in `docs/explore/balance-94.md`.
 Status: [x] payback with track and stations [x] price and distance levers on whole companies [x] cause of the growth stall, part 1
-[x] buy estimate counts the company's gain [ ] do good second lines exist? [ ] owner picks the levers
+[x] buy estimate counts the company's gain [x] do good second lines exist? (Phase 95: yes) [ ] owner picks the levers
+
+## Phase 95 — Second lines
+
+Owner (2026-12-22): "look into the second lines". Branch `claude/second-lines`; details in `docs/explore/second-lines-95.md`.
+Status: [x] every promising next line measured on copies of a company [x] bench player that sees them (off by default)
+[x] buy estimate: a mill that lacks its other input [ ] owner: tone down 1870?

@@ -6,7 +6,8 @@ import { estimateNewTrain } from "../../../src/sim/trains/estimate";
 import { booksProfit } from "../../../src/sim/trains/profit";
 import { buildRoute, tickDays, type RouteSpec } from "../balanceRoutes";
 
-const freight = { producer: "coalMine", acceptor: "steelMill" } as const;
+// a sawmill lives on wood alone; a steel mill would need ore as well (tested below)
+const freight = { producer: "loggingCamp", acceptor: "sawmill" } as const;
 const LINES: Array<RouteSpec & { cars: number }> = [
   {
     cargo: "passengers",
@@ -25,8 +26,8 @@ const LINES: Array<RouteSpec & { cars: number }> = [
     population: 100_000,
     cars: 8,
   },
-  { cargo: "coal", km: 50, loco: "grasshopper-0-4-0", year: 1832, cars: 3, ...freight },
-  { cargo: "coal", km: 200, loco: "american-4-4-0", year: 1870, cars: 6, ...freight },
+  { cargo: "wood", km: 50, loco: "grasshopper-0-4-0", year: 1832, cars: 3, ...freight },
+  { cargo: "wood", km: 200, loco: "american-4-4-0", year: 1870, cars: 6, ...freight },
 ];
 
 describe("estimateNewTrain", () => {
@@ -82,5 +83,27 @@ describe("estimateNewTrain", () => {
     const coal = estimateNewTrain(state, "norris-4-2-0", ["coal"], orders)!;
     expect(coal.revenue).toBe(0);
     expect(coal.profit).toBeLessThan(0);
+  });
+
+  it("coal to a steel mill nobody brings ore to earns nothing in the long run, and says why (Phase 95)", () => {
+    const { state } = buildRoute({
+      cargo: "coal",
+      km: 100,
+      loco: "norris-4-2-0",
+      year: 1840,
+      cars: 4,
+      producer: "coalMine",
+      acceptor: "steelMill",
+    });
+    const train = state.trains[0]!;
+    const coal: CargoType[] = ["coal", "coal"];
+    const alone = estimateNewTrain(state, train.locoModelId, coal, train.orders)!;
+    expect(alone.revenue).toBe(0);
+    expect(alone.gain).toBeLessThan(0);
+    expect(alone.needs).toEqual({ industryId: 1, cargo: "ironOre" });
+    train.cars.push({ cargoType: "ironOre", loadedUnits: 0 }); // a train that brings the ore
+    const paired = estimateNewTrain(state, train.locoModelId, coal, train.orders)!;
+    expect(paired.revenue).toBeGreaterThan(0);
+    expect(paired.needs).toBeUndefined();
   });
 });
