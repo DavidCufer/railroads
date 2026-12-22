@@ -8048,3 +8048,10 @@ No balance number and no test bound changed.
 - **Tests:** `estimate.test.ts` used coal to a lone steel mill as its freight example; its sims stop before the mill is full. It now uses wood to a sawmill (same bounds), and a new test covers the mill with and without ore.
 - **Bench:** `setSeparateLines` (off by default), `projectFor`, `phase95.ts`, `phase95Coal.ts`; `onYear` also passes the bot.
 - Checks: typecheck and lint clean; unit tests 994 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed; screenshots reverted.
+
+
+## Phase 96: toning down 1870, measured (branch `claude/tone-down-1870`)
+No game number and no test bound changed; the owner picks an option.
+- **Finding:** `docs/explore/tone-down-96.md`. Starts from 1860 to 1880 are all too rich, because trips per head triple in 1850-60. Option D (trips grow until 1880) is recommended; it moves three test limits.
+- **Bench:** with `setSeparateLines` the player holds a line to three trains while it saves for the next one, and to three towns. `phase94.ts` takes `separate`, `difficulty`, `trips`, `fare` and `label`.
+- Checks: typecheck and lint clean; unit tests 994 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed.
