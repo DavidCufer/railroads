@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { strings } from "../src/ui/strings";
 import "./gameWindow";
 
 /**
@@ -181,11 +182,20 @@ test("first-game hints and the new-engine card", async ({ page }) => {
   await page.getByRole("button", { name: "Start Game" }).click();
   await expect(page.locator(".hint-card")).toBeVisible();
   let total = 0;
-  for (let i = 0; i < 8 && (await page.locator(".hint-card").count()) > 0; i++) {
+  await page.screenshot({ path: "docs/screenshots/phase-49b-hint.png" });
+  while ((await page.locator(".hint-card-btn-next").count()) > 0) {
     total += await words(page, ".hint-card");
-    if (i === 0) await page.screenshot({ path: "docs/screenshots/phase-49b-hint.png" });
     await page.locator(".hint-card-btn-next").click();
   }
+  // Phase 93: the other tips wait for the player to build (hints.spec.ts plays them), so the first is counted on screen and
+  // the rest from their texts, each with its one button.
+  const t = strings.hints;
+  await expect(page.locator(".hint-card")).toContainText(t.track);
+  total += await words(page, ".hint-card");
+  const count = (text: string): number =>
+    text.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+  for (const text of [t.station, t.buy, t.run]) total += count(`${text} ${t.skip}`);
+  total += count(`${t.earned} ${t.done}`);
   MEASURED["hints-all-steps"] = total;
   console.log(`WORDS hints-all-steps ${total}`);
   const before = BEFORE["hints-all-steps"];

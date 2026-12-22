@@ -25,6 +25,8 @@ import {
   MINIMAP_STATION_COLOR,
   MINIMAP_TRACK_COLOR,
   MINIMAP_VIEWPORT_BORDER,
+  GHOST_CASING_COLOR,
+  GOAL_FLAG_COLOR,
 } from "./palette";
 
 const WATER_ID = terrainId("water");
@@ -249,6 +251,7 @@ export class MiniMapRenderer {
     trackVersion: number,
     mapContentVersion: number,
     sizePx: number = MINIMAP_SIZE_PX,
+    targets: ReadonlyArray<{ x: number; y: number }> = [],
   ): void {
     const rect = this.screenRect(viewportH, sizePx);
     const key = `${sizePx}|${trackVersion}|${mapContentVersion}`;
@@ -270,6 +273,23 @@ export class MiniMapRenderer {
       const px = rect.x + (x / this.map.width) * rect.width;
       const py = rect.y + (y / this.map.height) * rect.height;
       ctx.fillRect(px - 1, py - 1, 2, 2);
+    }
+
+    // The places a scenario is about (Phase 93).
+    ctx.fillStyle = GOAL_FLAG_COLOR;
+    ctx.strokeStyle = GHOST_CASING_COLOR;
+    ctx.lineWidth = 1.5;
+    for (const t of targets) {
+      ctx.beginPath();
+      ctx.arc(
+        rect.x + ((t.x + 0.5) / this.map.width) * rect.width,
+        rect.y + ((t.y + 0.5) / this.map.height) * rect.height,
+        4,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+      ctx.stroke();
     }
 
     // Viewport rectangle.

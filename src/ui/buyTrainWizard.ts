@@ -31,11 +31,12 @@ import { emptyState } from "./components/emptyState";
 import { footerButton } from "./components/footer";
 import { cargoUsableOnMap } from "../sim/economy/longHaulPay";
 import { consistBuilder, suggestConsists } from "./consistBuilder";
-import { formatMoney } from "./format";
+import { aboutMoney, formatMoney } from "./format";
 import { flashLast, h } from "./h";
 import { icon, type IconName } from "./icons";
 import { bestOf, engineStats } from "./locoStats";
 import { closePanel, openPanel } from "./panel";
+import { estimateNewTrain } from "../sim/trains/estimate";
 import { cargoGaps } from "../sim/trains/cargoGaps";
 import { cargoGapLine } from "./cargoGapNote";
 import { setPickMarks } from "./pickMarks";
@@ -93,7 +94,16 @@ export function openBuyTrainPanel(
   );
   let filter: Filter = "all";
   const cars: CargoType[] = [];
-  const orders: TrainOrder[] = [];
+  /** Phase 93: the train starts here, so this station is its first stop (it can be removed like any other). */
+  const orders: TrainOrder[] = [{ stationId, rule: "auto" }];
+  /** The orders without a last stop that only repeats the first: the route starts over by itself, so tapping the start again to
+   * "come home" would stop the train there twice in a row. A repeat with another loading rule is meant, and stays. */
+  const route = (): TrainOrder[] => {
+    const first = orders[0];
+    const last = orders[orders.length - 1];
+    const repeat = orders.length > 2 && first?.stationId === last?.stationId;
+    return repeat && first?.rule === last?.rule ? orders.slice(0, -1) : orders;
+  };
   let picking = false;
   let sheet: SheetHandle | null = null;
   /** True while we swap sheet <-> panel ourselves, so onClose callbacks don't tear the wizard down. */
@@ -481,6 +491,8 @@ export function openBuyTrainPanel(
 
     function addStop(id: number): void {
       confirmGaps = false;
+      // The same stop twice in a row means nothing (tapping the first station again to start the route).
+      if (orders[orders.length - 1]?.stationId === id) return;
       if (orders.length < 8) orders.push({ stationId: id, rule: "auto" });
     }
 
@@ -687,6 +699,22 @@ export function openBuyTrainPanel(
       ];
     }
 
+    /** "About $29k a year": what this train would earn on these stops, once there are two. */
+    function estimateLine(): HTMLElement | null {
+      const e = selected ? estimateNewTrain(state, selected.id, cars, route()) : undefined;
+      if (!e) return null;
+      return h(
+        "div",
+        {
+          className: `rs-estimate ${e.profit >= 0 ? "tone-go" : "tone-signal"}`,
+          "data-testid": "train-estimate",
+          title: w.estimateTitle(aboutMoney(e.revenue), aboutMoney(e.costs)),
+        },
+        icon("coin", "icon-xs"),
+        h("span", null, w.estimate(aboutMoney(e.profit))),
+      );
+    }
+
     function mainBody(): Node[] {
       const plan = planNow();
       if (confirmGaps) {
@@ -763,6 +791,7 @@ export function openBuyTrainPanel(
             "div",
             { className: "rs-right" },
             h("div", { className: "rs-add-row" }, pickBtn, listBtn),
+            estimateLine(),
             ...(bridgeWarningEl ? [bridgeWarningEl] : []),
             ...(plan.cost > state.cash ? [shortStrip(plan.cost)] : []),
             h("div", { className: "rs-buy-row" }, backButton(), buyBtn),
@@ -781,7 +810,7 @@ export function openBuyTrainPanel(
       playSound("whistle");
       const train = state.trains[state.trains.length - 1];
       if (train) {
-        const result = setOrders(state, train.id, orders);
+        const result = setOrders(state, train.id, route());
         if (!result.ok) showToast(container, strings.build.reasons[result.reason], "warn");
         handlers.onBought?.(train.id);
       }

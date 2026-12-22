@@ -246,6 +246,9 @@ export const strings = {
     reachMore: (n: number) => `+${n} more`,
     supplies: "Supplies",
     perMonthNote: "/mo",
+    /** Passengers a month to each town if a train runs there (Phase 93): shown until a passenger train calls. */
+    previewRoute: (town: string, n: number) => `${town} ${n}`,
+    previewRoutesTitle: "Passengers a month to each town, once a train runs there",
     /** PLAN Phase 35: the "Where passengers go" detail sheet (tap the passenger supply tile). */
     destinations: {
       title: "Routes from here",
@@ -510,6 +513,10 @@ export const strings = {
       longerRoutesHintSlow:
         "Slow engines lose the speed bonus on long routes — keep this one to short lines.",
       stopCount: (n: number) => `${n} / 8 stops`,
+      /** What the new train should earn (Phase 93): its own books, without the line's shared track and stations. */
+      estimate: (profit: string) => `About ${profit} a year`,
+      estimateTitle: (revenue: string, costs: string) =>
+        `Fares ${revenue}, running costs ${costs}. Track and stations are shared by all trains and not counted.`,
       yourTrain: "Your train",
     },
     list: {
@@ -964,6 +971,13 @@ export const strings = {
     rewardReceived: "Land grant received",
     byYear: (year: number) => `By ${year}`,
     none: "This map has no goals.",
+    /** Short lines for the first steps (Phase 93). */
+    stepNames: {
+      firstLine: "Run a train",
+      profit50k: "$50k yearly profit",
+      trains10: "Own 10 trains",
+      profit150k: "$150k yearly profit",
+    } as Record<string, string>,
     doneCount: (done: number, total: number) => `${done}/${total}`,
     types: {
       connect: (cities: string) => `Connect ${cities} by rail`,
@@ -1090,6 +1104,7 @@ export const strings = {
       bridges10: { name: "Bridge builder", desc: "Own 10 bridge spans." },
       electrified: { name: "Electrified", desc: "Electrify a stretch of track." },
       metropolisServed: { name: "Metropolis served", desc: "Serve a metropolis with a station." },
+      profit50k: { name: "$50k a year", desc: "Earn $50k operating profit in a year." },
       profit150k: { name: "$0.15M a year", desc: "Earn $0.15M operating profit in a year." },
       profit1m: { name: "$1M a year", desc: "Earn $1M operating profit in a year." },
       profit3m: { name: "$3M a year", desc: "Earn $3M operating profit in a year." },
@@ -1149,6 +1164,8 @@ export const strings = {
         `${base}, finished by ${year} and yearly profit ${profit}`,
       survive: (base: string, profit: string) => `${base} and yearly profit ${profit}`,
     },
+    /** The card a scenario opens with (Phase 93). */
+    begin: "Begin",
     panelTitle: "Scenario",
     won: "Complete",
     lost: "Failed",
@@ -1214,19 +1231,19 @@ export const strings = {
     nameDefault: "My Game",
   },
   hints: {
-    steps: [
-      "Drag with the Track tool to lay a line.",
-      "Tap Station on a straight track or dead end.",
-      "Open your first station, tap Buy Train (free Engine Shed).",
-      "Set orders: tap stations, then watch cash roll in.",
-    ] as string[],
+    /** Each waits for the player to do it (Phase 93). */
+    track: "Pick Track, then drag between two towns.",
+    station: "Pick Station, then tap both ends.",
+    buy: "Tap your first station, then Buy Train.",
+    run: "Watch your train earn its first fare.",
+    earned: "First fare earned! Goals shows what's next.",
     hardMoney: "Hard: save cash for the engine before laying track. Short? Borrow in Finance.",
     earlyEngines: (loco: { name: string; introYear: number }): string =>
       `Early engines are slow: keep lines short. ${loco.name} arrives in ${loco.introYear}.`,
     next: "OK",
     nextLabel: "Got it",
-    done: "Start",
-    doneLabel: "Start playing",
+    done: "Done",
+    doneLabel: "Finish tips",
     skip: "Skip",
     skipLabel: "Skip tips",
   },

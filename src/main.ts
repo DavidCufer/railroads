@@ -3,7 +3,7 @@ import { GameLoop, type GameSpeed } from "./render/loop";
 import { carCapacity } from "./sim/trains/capacity";
 import { routesAt } from "./sim/track/routes";
 import { FpsCounter } from "./render/fps";
-import { Camera, TILE_SIZE } from "./render/camera";
+import { Camera, MIN_ZOOM, TILE_SIZE } from "./render/camera";
 import { TerrainRenderer } from "./render/terrain";
 import { TrackRenderer } from "./render/track";
 import { drawBuildPreview, type BuildMode, type GhostPreview } from "./render/buildPreview";
@@ -50,6 +50,8 @@ import {
 } from "./ui/toolbar";
 import { openCityPanel, openIndustryPanel, stationsServingList } from "./ui/infoPanels";
 import { closeChooser, showChooser } from "./ui/chooser";
+import { openScenarioStart } from "./ui/scenarioStart";
+import { drawGoalMarkers } from "./render/goalMarkers";
 import {
   resolveInfoPick,
   resolveStationPick,
@@ -176,7 +178,7 @@ import { openHistoryScreen } from "./ui/historyScreen";
 import { openAchievementsScreen } from "./ui/achievementsScreen";
 import { achievementName } from "./ui/historyStrings";
 import { recordAchievement, recordScenarioStars, todayIso } from "./save/profile";
-import { scenarioDefOf } from "./sim/scenario";
+import { scenarioDefOf, scenarioTargets } from "./sim/scenario";
 import { scenarioById, scenarioNewGameOptions } from "./data/scenarios";
 import { setStaleReservationReporter } from "./sim/trains";
 import { App } from "@capacitor/app";
@@ -184,7 +186,7 @@ import { loadSettings, type Settings } from "./ui/settings";
 import { renderSettingsScreen } from "./ui/settingsScreen";
 import { renderSaveLoadScreen } from "./ui/saveLoadScreen";
 import { drawGridOverlay } from "./render/overlays";
-import { showFirstGameHints, showHintCard } from "./ui/hints";
+import { getTipStationId, showFirstGameHints, showHintCard } from "./ui/hints";
 import { finishIntro, startIntro, withIntro } from "./ui/intro";
 import { initSound, playSound } from "./ui/sound";
 
@@ -470,8 +472,12 @@ function main(): void {
         if (c.foundingYear !== undefined && c.foundingYear > year) continue;
         if (!biggest || c.population > biggest.population) biggest = c;
       }
-      if (biggest) focusTile({ x: biggest.anchorX, y: biggest.anchorY });
-      showFirstGameHints(ui, state);
+      const targets = scenarioTargets(state);
+      if (targets.length > 0) frameTiles(targets);
+      else if (biggest) focusTile({ x: biggest.anchorX, y: biggest.anchorY });
+      // A scenario first says what it wants; the tips follow.
+      if (state.scenario) openScenarioStart(ui, state, () => showFirstGameHints(ui, state));
+      else showFirstGameHints(ui, state);
       // The clock waits while the player reads the tips and lays the first line (scenarios have a deadline); it starts
       // with the first train that has a route, or when the player picks a speed.
       loop.setSpeed(0);
@@ -489,6 +495,7 @@ function main(): void {
 
   function loadGameNow(loaded: GameState): void {
     startsWithTrains = null;
+    ui.querySelector(".hint-card")?.remove(); // tips are about the game that was open
     const loadedScenario = scenarioDefOf(loaded);
     currentOptions = loadedScenario
       ? scenarioNewGameOptions(loadedScenario)
@@ -1391,6 +1398,20 @@ function main(): void {
           now,
         );
       }
+      const tipStation = getTipStationId();
+      if (tipStation !== null && !stationPickHandler) {
+        const world = stationWorldOf(state);
+        const only = world.stations.filter((x) => x.id === tipStation);
+        drawPickHighlights(
+          ctx,
+          camera,
+          viewportW,
+          viewportH,
+          { ...world, stations: only },
+          [],
+          now,
+        );
+      }
       drawStationSupplyBubbles(ctx, camera, viewportW, viewportH, state);
       drawZoomMarkers(
         ctx,
@@ -1428,6 +1449,7 @@ function main(): void {
         calendarFromTicks(state.startYear, state.ticks).year,
       );
       emitIndustrySmoke(camera, viewportW, viewportH, state.industries, state.industryEconomy);
+      drawGoalMarkers(ctx, camera, viewportW, viewportH, scenarioTargets(state));
       if (ghost) drawBuildPreview(ctx, camera, viewportW, viewportH, state.map.width, ghost);
       if (stationPreview) {
         drawStationCatchment(ctx, camera, viewportW, viewportH, state.map.width, stationPreview);
@@ -1490,6 +1512,8 @@ function main(): void {
           state.industries,
           state.trackVersion,
           state.mapContentVersion,
+          undefined,
+          scenarioTargets(state),
         );
       }
       fps.sampleRenderDuration(performance.now() - renderStart);
@@ -1510,6 +1534,24 @@ function main(): void {
     },
   });
 
+  /** Shows all of `tiles` at once if the zoom allows (a scenario's target towns), else the first of them. */
+  function frameTiles(tiles: ReadonlyArray<{ x: number; y: number }>): void {
+    const xs = tiles.map((t) => t.x);
+    const ys = tiles.map((t) => t.y);
+    const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    const pad = 8; // tiles of country around them, so the toolbars don't cover a town
+    const fit = Math.min(
+      window.innerWidth / ((x1 - x0 + 2 * pad) * TILE_SIZE),
+      window.innerHeight / ((y1 - y0 + 2 * pad) * TILE_SIZE),
+    );
+    if (fit < MIN_ZOOM) {
+      focusTile(tiles[0]!); // the mini-map marks the others
+      return;
+    }
+    camera.zoom = Math.min(1, fit);
+    focusTile({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
+  }
   /** Centres the camera on a tile (news that is about a place). */
   function focusTile(at: { x: number; y: number }): void {
     camera.x = (at.x + 0.5) * TILE_SIZE;

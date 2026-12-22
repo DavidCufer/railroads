@@ -8019,3 +8019,15 @@ No number in `src/data` and no test bound changed; the canary passes unchanged.
 - **E2E text and steps updated (no limit changed):** `phase41` expects the new loan figure; `phase17` and `phase49Words` add a car before the route step, which they used to skip.
 - **Double charge fixed (owner 2026-12-22):** two car edits before the next stop charged twice. An edit now replaces the queued one and costs the difference (undoing it gives the money back); the Edit cars sheet opens on the queued cars. Selling or replacing the engine meanwhile counts the queued cars too (removing cars and then selling used to pay for them twice). Tests in `consist.test.ts`.
 - Checks on the final code: typecheck and lint clean; unit tests 983 passed, 1 skipped; e2e both shards 155 + 155 passed; screenshots reverted.
+
+
+## Phase 93: the first ten minutes (branch `claude/first-ten-minutes`)
+No balance number, game rule or test bound changed.
+- **Tips (item 7):** `src/ui/hints.ts` is now a list of tips with an optional `done` check, polled 4x a second. The card steps aside for panels, sheets and the build bar; the button to press is ringed, and the station to tap is ringed on the map. "Seen" is stored when the tips are finished or skipped.
+- **Scenarios (item 9):** `scenarioTargets` (sim, pure), `src/ui/scenarioStart.ts`, `src/render/goalMarkers.ts`. The camera frames all targets if they fit at the smallest zoom, else it opens on the first (Vienna - Trieste is 78 tiles); the mini-map marks all of them. Survive scenarios have no target. `?debug=1` pages skip the card, as they skip the tips.
+- **First steps (item 10):** reward-free, from achievements (`FIRST_STEPS`), so no goal grant and no `state.goals` change. One new achievement, `profit50k`; `phase46.spec` counts 26 rows. The panel shows one step at a time: two did not fit the 27-word ceiling. Goals at 0 % show an empty bar without the figure.
+- **First stop:** the wizard starts with the station itself; a last stop that only repeats the first (tapping home again) is dropped when buying.
+- **Passengers (item 11):** display only. The old number was the town's whole wish to travel.
+- **Estimate (item 12):** `estimateNewTrain` puts the train on a copy of the network and uses the game's own supply, fare and cost formulas. Against ten simulated single-train lines (1832-1870, passengers, mail, coal) profit came out at 0.58-1.45x of the second year's books; `estimate.test.ts` holds five of them within 0.6-1.6x. It leaves out breakdowns, queues behind other trains and growth.
+- **E2E steps updated (no limit changed):** `phase30b`, `phase46`, `phase49bWords` (action tips have no OK button: the later ones are counted from their texts, 53 words of 60), `phase81`, `regions`, `trains` and `phase28b` follow the new flow; `hints.spec.ts` plays the tips through the purchase.
+- Checks on the final code: typecheck and lint clean; unit tests 992 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed (`phase28b` rerun on its own after its step was updated).

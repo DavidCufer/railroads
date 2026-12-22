@@ -47,6 +47,8 @@ export const BRIDGE_COLORS = {
 
 /** Cream, not green: a green line had 1.01:1 contrast on grass. */
 export const GHOST_BUILDABLE_COLOR = "#FFF6DC";
+/** Pennant over a scenario's target towns: the brass of the UI. */
+export const GOAL_FLAG_COLOR = "#F2C14E";
 export const GHOST_CASING_COLOR = "rgba(20, 16, 10, 0.9)";
 export const GHOST_BLOCKED_COLOR = "#E05A4F";
 export const GHOST_BULLDOZE_COLOR = "#E05A4F";

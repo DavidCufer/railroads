@@ -89,6 +89,29 @@ export function historyStats(state: GameState): HistoryStats {
   };
 }
 
+/** How far the company is towards one of the `FIRST_STEPS` (0..1), and whether it is done. A year's profit counts as it is earned. */
+export function firstStepProgress(
+  state: GameState,
+  id: AchievementId,
+): { done: boolean; progress: number } {
+  const done =
+    state.history.achievements[id] !== undefined || ACHIEVEMENT_CHECKS[id](historyStats(state));
+  if (done) return { done, progress: 1 };
+  const profit = Math.max(
+    ledgerOperatingProfit(state.finance.lastYear),
+    ledgerOperatingProfit(state.finance.thisYear),
+  );
+  const part =
+    id === "profit50k"
+      ? profit / T.profit50k
+      : id === "profit150k"
+        ? profit / T.profit150k
+        : id === "trains10"
+          ? state.trains.length / T.trains10
+          : 0;
+  return { done, progress: Math.max(0, Math.min(1, part)) };
+}
+
 export const ACHIEVEMENT_CHECKS: Record<AchievementId, (s: HistoryStats) => boolean> = {
   firstTrain: (s) => s.trains >= 1,
   firstLine: (s) => s.runningLine,
@@ -107,6 +130,7 @@ export const ACHIEVEMENT_CHECKS: Record<AchievementId, (s: HistoryStats) => bool
   bridges10: (s) => s.bridges >= T.bridges10,
   electrified: (s) => s.electrifiedTiles > 0,
   metropolisServed: (s) => s.metropolisServed,
+  profit50k: (s) => s.yearlyProfit >= T.profit50k,
   profit150k: (s) => s.yearlyProfit >= T.profit150k,
   profit1m: (s) => s.yearlyProfit >= T.profit1m,
   profit3m: (s) => s.yearlyProfit >= T.profit3m,

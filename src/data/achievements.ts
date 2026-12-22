@@ -20,6 +20,7 @@ export const ACHIEVEMENT_IDS = [
   "bridges10",
   "electrified",
   "metropolisServed",
+  "profit50k",
   "profit150k",
   "profit1m",
   "profit3m",
@@ -31,6 +32,15 @@ export const ACHIEVEMENT_IDS = [
 ] as const;
 
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
+
+/** Phase 93: the first steps of a company, in order. The Goals panel shows the next ones until all are done, because the first
+ * bronze goal can be decades away. They pay nothing: only the bronze, silver and gold goals grant land. */
+export const FIRST_STEPS: readonly AchievementId[] = [
+  "firstLine",
+  "profit50k",
+  "trains10",
+  "profit150k",
+];
 
 /** The figures the thresholds above name. */
 export const ACHIEVEMENT_TARGETS = {
@@ -48,6 +58,8 @@ export const ACHIEVEMENT_TARGETS = {
    * 1.0M = the middle of the five eras' year-16 medians (1.06M), 3.0M = just above the best one (1950: 2.9M). Year 5 for the first
    * rung because a first line pays back in about that time, year 16 for the others because those are what a mature company
    * earns. (Phases 67-84: $0.25M / $2.5M / $7.5M, ids `profit250k` / `profit2500k` / `profit7500k`, see `RENAMED_ACHIEVEMENTS`.) */
+  /** Phase 93: an early rung, a first line or two in its second year. */
+  profit50k: 50_000,
   profit150k: 150_000,
   profit1m: 1_000_000,
   profit3m: 3_000_000,

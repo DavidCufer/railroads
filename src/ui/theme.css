@@ -5747,3 +5747,59 @@ select {
   text-align: center;
   line-height: 1.1;
 }
+
+/* Phase 93: the control the current first-game tip is about. */
+.tip-target {
+  position: relative;
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+  animation: tip-pulse 1.2s ease-in-out infinite;
+}
+@keyframes tip-pulse {
+  50% {
+    outline-color: transparent;
+    box-shadow: 0 0 0 5px var(--brass-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip-target {
+    animation: none;
+  }
+}
+.hint-card.tip-aside {
+  display: none;
+}
+/* One short line: text and buttons side by side keep the card low over the map. */
+.hint-card.first-tips {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--gap-4);
+  width: max-content;
+}
+.game-over-card .scenario-start-goal {
+  margin-bottom: var(--gap-1);
+  font: 600 var(--fs-l) var(--font-display);
+  color: var(--brass);
+}
+.game-over-card .scenario-start-goal ~ .game-over-buttons {
+  margin-top: var(--gap-3);
+}
+/* Passengers each route would bring, before any train runs. */
+.route-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--gap-3);
+  margin-bottom: var(--gap-2);
+  color: var(--muted);
+  font: 500 var(--fs-s) var(--font-ui);
+}
+.route-preview .served {
+  color: var(--text);
+}
+.rs-estimate {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+  font: 600 var(--fs-s) var(--font-ui);
+}

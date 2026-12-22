@@ -1,0 +1,68 @@
+/** Phase 93: the wizard's "About $X a year" against what the same train earns in the simulation. */
+import { describe, expect, it } from "vitest";
+import type { CargoType } from "../../../src/data/cargo";
+import { estimateNewTrain } from "../../../src/sim/trains/estimate";
+import { booksProfit } from "../../../src/sim/trains/profit";
+import { buildRoute, tickDays, type RouteSpec } from "../balanceRoutes";
+
+const freight = { producer: "coalMine", acceptor: "steelMill" } as const;
+const LINES: Array<RouteSpec & { cars: number }> = [
+  {
+    cargo: "passengers",
+    km: 60,
+    loco: "grasshopper-0-4-0",
+    year: 1832,
+    population: 20_000,
+    cars: 3,
+  },
+  { cargo: "passengers", km: 200, loco: "norris-4-2-0", year: 1840, population: 30_000, cars: 4 },
+  {
+    cargo: "passengers",
+    km: 400,
+    loco: "american-4-4-0",
+    year: 1870,
+    population: 100_000,
+    cars: 8,
+  },
+  { cargo: "coal", km: 50, loco: "grasshopper-0-4-0", year: 1832, cars: 3, ...freight },
+  { cargo: "coal", km: 200, loco: "american-4-4-0", year: 1870, cars: 6, ...freight },
+];
+
+describe("estimateNewTrain", () => {
+  for (const spec of LINES)
+    it(`${spec.cargo}, ${spec.km} km, ${spec.year}: within 0.6-1.6x of the second year's books`, () => {
+      const { state } = buildRoute(spec);
+      const train = state.trains[0]!;
+      const cars = train.cars.map((c) => c.cargoType);
+      const e = estimateNewTrain({ ...state, trains: [] }, spec.loco, cars, train.orders)!;
+      tickDays(state, 720);
+      const ratio = e.profit / booksProfit(train.profit.lastYear);
+      expect(ratio).toBeGreaterThan(0.6);
+      expect(ratio).toBeLessThan(1.6);
+    });
+
+  const small = (): ReturnType<typeof buildRoute>["state"] => buildRoute(LINES[1]!).state;
+
+  it("says nothing without cars or a second stop, and changes nothing", () => {
+    const state = small();
+    const orders = state.trains[0]!.orders;
+    const economy = state.stationEconomy;
+    expect(estimateNewTrain(state, "norris-4-2-0", [], orders)).toBeUndefined();
+    expect(estimateNewTrain(state, "norris-4-2-0", ["passengers"], [orders[0]!])).toBeUndefined();
+    estimateNewTrain(state, "norris-4-2-0", ["passengers"], orders);
+    expect(state.trains).toHaveLength(1);
+    expect(state.stationEconomy).toBe(economy);
+  });
+
+  it("a second train on the same route earns less than the first, and useless cars lose money", () => {
+    const state = small();
+    const orders = state.trains[0]!.orders;
+    const four: CargoType[] = ["passengers", "passengers", "passengers", "passengers"];
+    const first = estimateNewTrain({ ...state, trains: [] }, "norris-4-2-0", four, orders)!;
+    const second = estimateNewTrain(state, "norris-4-2-0", four, orders)!;
+    expect(second.revenue).toBeLessThan(first.revenue * 0.8);
+    const coal = estimateNewTrain(state, "norris-4-2-0", ["coal"], orders)!;
+    expect(coal.revenue).toBe(0);
+    expect(coal.profit).toBeLessThan(0);
+  });
+});
