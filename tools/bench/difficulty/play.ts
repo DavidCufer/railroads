@@ -42,8 +42,12 @@ export interface PlayOptions {
   smartTrains?: boolean;
   /** Phase 95: see `setSeparateLines` in strongBot.ts. */
   separateLines?: boolean;
+  /** Phase 98: see `setReadsDemand` in strongBot.ts. */
+  readsDemand?: boolean;
   /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
   onYear?: (state: GameState, bot: StrongBot) => void;
+  /** Phase 98: asked after every completed year: true ends the game there. */
+  stopAfterYear?: () => boolean;
 }
 
 export interface Panic1 {
@@ -118,6 +122,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   const bot = createStrongBot(state);
   if (o.smartTrains) bot.setSmartTrains(true);
   if (o.separateLines) bot.setSeparateLines(true);
+  if (o.readsDemand) bot.setReadsDemand(true);
   const startCash = state.cash;
   const startCredit = commands.creditLimit(state);
   if (variant === "strong")
@@ -184,6 +189,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
     if (months % 12 === 0) {
       profit.push(ledgerOperatingProfit(state.finance.lastYear));
       o.onYear?.(state, bot);
+      if (o.stopAfterYear?.()) break;
     }
     if (state.finance.bankrupt) {
       bankruptYear = bot.year();

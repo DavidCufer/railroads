@@ -136,8 +136,10 @@ function crossingLimit(state: GameState, train: Train, runtime: TrainRuntime): n
     const i = train.route.indexOf(target.tile, train.routeIndex + 1);
     if (i >= 0) endIndex = i;
   }
-  const found = nearestLeader(train, state.trains);
-  const leaderHeadDist = found ? found.gap + trainLengthTiles(found.leader) : Infinity;
+  const leaderHeadDist = (): number => {
+    const found = nearestLeader(train, state.trains);
+    return found ? found.gap + trainLengthTiles(found.leader) : Infinity;
+  };
   return updateCrossing(state, train, runtime.stationTiles, endIndex, leaderHeadDist, (blockers) =>
     inWaitCycle(state, train, blockers),
   ).limit;

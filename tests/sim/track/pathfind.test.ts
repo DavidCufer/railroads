@@ -127,4 +127,19 @@ describe("findBuildPath", () => {
       ].map(([x, y]) => tileAt(map, x as number, y as number)),
     );
   });
+
+  it("carries nothing over from one search to the next (the working memory is kept between calls, Phase 98)", () => {
+    const small = makeTestMap(["pwww", "wppw", "pwwp", "wppw"]);
+    const big = makeTestMap(Array.from({ length: 12 }, () => "pppphhhppmpp"));
+    const inSmall = (): number[] | null =>
+      findBuildPath(small, tileAt(small, 0, 0), tileAt(small, 2, 3), 1830);
+    const inBig = (): number[] | null =>
+      findBuildPath(big, tileAt(big, 0, 0), tileAt(big, 11, 7), 1830);
+    const back = (): number[] | null =>
+      findBuildPath(big, tileAt(big, 11, 7), tileAt(big, 0, 0), 1830);
+    const first = [inSmall(), inBig(), back()];
+    expect(first.every((p) => p !== null)).toBe(true);
+    expect([inSmall(), inBig(), back()]).toEqual(first);
+    expect([back(), inBig(), inSmall()]).toEqual([...first].reverse());
+  });
 });

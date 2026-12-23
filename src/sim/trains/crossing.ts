@@ -92,6 +92,17 @@ export function isAheadOnSharedBlock(front: Train, back: Train): boolean {
  * stall `train`: the queue is `train`'s own wait-for cycle (long trains make the queues long, a 40-car train claims
  * junctions its short leaders have yet to pass). */
 function queuedBehindWaiterOf(train: Train, other: Train, all: readonly Train[]): boolean {
+  // nobody (but `other` itself, which does not count) waits for `train`: no queue can lead to one who does
+  if (
+    !all.some(
+      (t) =>
+        t.crossingWait !== undefined &&
+        t.id !== train.id &&
+        t.id !== other.id &&
+        t.crossingWait.trainIds.includes(train.id),
+    )
+  )
+    return false;
   const seen = new Set<number>([other.id]);
   const stack = [other];
   while (stack.length > 0) {
@@ -138,14 +149,14 @@ export function releaseClaims(train: Train): void {
 
 /** Called once per tick for a moving train that already holds its section reservation. Claims the
  * next junction cluster if free; otherwise returns the stopping limit and records `crossingWait`.
- * `leaderHeadDist` is the distance from this train's nose to the nose of the nearest same-way
+ * `leaderHeadDist` (asked only when there is a junction to claim) is the distance from this train's nose to the nose of the nearest same-way
  * leader ahead on its line (a train that is in the way must not be overtaken for a claim). */
 export function updateCrossing(
   state: GameState,
   train: Train,
   stationTiles: ReadonlySet<number>,
   endIndex: number,
-  leaderHeadDist: number,
+  leaderHeadDist: () => number,
   breaksDeadlock: (blockers: readonly number[]) => boolean,
 ): CrossingResult {
   releaseClaims(train);
@@ -256,15 +267,18 @@ export function updateCrossing(
       // us, so its claims must not stall us — otherwise the two would wait for each other (e.g.
       // two trains leaving a station in the same tick, or one running back over its own tail
       // after reversing at a dead end).
-      if (isAheadOnSharedBlock(train, other)) continue;
-      if (queuedBehindWaiterOf(train, other, state.trains)) continue;
-      for (const oc of other.nodeClaims) {
-        for (const mc of mine)
-          if (oc.node === mc.node && !compatible(state, mc.node, mc, oc)) blockers.add(other.id);
-      }
+      // (The claims are compared first: that is cheap, and rules out nearly every train.)
+      if (
+        other.nodeClaims.some((oc) =>
+          mine.some((mc) => oc.node === mc.node && !compatible(state, mc.node, mc, oc)),
+        ) &&
+        !isAheadOnSharedBlock(train, other) &&
+        !queuedBehindWaiterOf(train, other, state.trains)
+      )
+        blockers.add(other.id);
     }
     const stopAt = first.dist - first.clearance;
-    const leaderInTheWay = leaderHeadDist < first.dist;
+    const leaderInTheWay = leaderHeadDist() < first.dist;
     const since = previousWait?.node === first.node ? previousWait.since : state.ticks;
     if (blockers.size === 0 && !leaderInTheWay) {
       // First come, first served (PLAN 28A, Bug 4): a junction that has just come free goes to the train

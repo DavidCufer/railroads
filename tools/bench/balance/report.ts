@@ -1,0 +1,272 @@
+/** Phase 98: turns the rows of the balance games into docs/BALANCE_REPORT.md. `npx tsx tools/bench/balance/report.ts` rewrites it from the rows. */
+import { readFileSync, writeFileSync } from "node:fs";
+import { priceIndex } from "../../../src/data/economy";
+import {
+  ERA_YEARS,
+  JUDGED_STARTS,
+  RANDOM_GOAL_STARTS,
+  RANDOM_GOAL_YEARS,
+  REAL_MAPS,
+  STARTS,
+  TARGETS,
+  isMoney,
+  type Player,
+  type RealMap,
+  type Row,
+} from "./targets";
+
+const NAMES: Record<RealMap, string> = {
+  "central-eu": "Central Europe",
+  gb: "Great Britain",
+  "us-east": "US East",
+  "us-west": "US West",
+};
+/** Every game a person can start: the real maps at their own year, then random maps by start year. */
+const CASES: Array<{ name: string; map: Row["map"]; start: number }> = [
+  ...(Object.entries(REAL_MAPS) as Array<[RealMap, number]>).map(([map, start]) => ({
+    name: `${NAMES[map]} ${start}`,
+    map,
+    start,
+  })),
+  ...STARTS.map((start) => ({ name: `Random ${start}`, map: "random" as const, start })),
+];
+const median = (xs: readonly number[]): number => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length === 0 ? NaN : s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+};
+/** A year's money in 1830 dollars; a company that went bankrupt earns nothing afterwards. */
+const real = (r: Row, y: number): number => (r.profit[y - 1] ?? 0) / priceIndex(r.start + y - 1);
+const mean = (r: Row, from: number, to: number): number => {
+  let sum = 0;
+  for (let y = from; y <= to; y++) sum += real(r, y);
+  return sum / (to - from + 1);
+};
+const k = (n: number): string =>
+  Number.isFinite(n) ? `$${Math.round(n / 1000).toLocaleString("en-US")}k` : "-";
+const mark = (ok: boolean): string => (ok ? "ok" : "**off**");
+const within = (x: number, [lo, hi]: readonly [number, number]): boolean => x >= lo && x <= hi;
+
+export interface Verdict {
+  target: string;
+  ok: number;
+  of: number;
+}
+
+export function buildReport(rows: readonly Row[]): { text: string; verdicts: Verdict[] } {
+  const pick = (map: string, start: number, difficulty: string, player: Player): Row[] =>
+    rows.filter(
+      (r) =>
+        r.kind === "era" &&
+        r.map === map &&
+        r.start === start &&
+        r.difficulty === difficulty &&
+        r.player === player,
+    );
+  const verdicts: Verdict[] = [];
+  const out: string[] = [];
+  const table = (head: string[], body: string[][]): void => {
+    out.push(`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`);
+    for (const b of body) out.push(`| ${b.join(" | ")} |`);
+    out.push("");
+  };
+  const judge = (target: string, results: boolean[]): void => {
+    verdicts.push({ target, ok: results.filter(Boolean).length, of: results.length });
+  };
+
+  // 1-3. one row per game a person can start
+  {
+    const payback: boolean[] = [];
+    const share: boolean[] = [];
+    out.push(
+      "## 1. Every start",
+      "",
+      `Good player: plays every game twice, towns first and freight first, and the better one counts. First line: years until it has earned back track, stations and trains (Normal, median; target ${TARGETS.firstLinePayback.join("-")}). Profit: median a year in 1830 dollars, Normal.`,
+      `Hard: its profit of ${ERA_YEARS} years as a share of Normal's (target ${TARGETS.hardShare.map((x) => `${x * 100} %`).join("-")}).`,
+      "",
+    );
+    const body = CASES.flatMap(({ name, map, start }) => {
+      const n = pick(map, start, "normal", "good");
+      const h = pick(map, start, "hard", "good");
+      if (!n.length) return [];
+      const pb = median(n.map((r) => r.paybackYears ?? Infinity));
+      const pbOk = within(pb, TARGETS.firstLinePayback);
+      payback.push(pbOk);
+      const total = (rs: Row[]): number => median(rs.map((r) => mean(r, 1, ERA_YEARS)));
+      const s = total(n) > 0 ? total(h) / total(n) : NaN;
+      const sOk = within(s, TARGETS.hardShare);
+      if (h.length) share.push(sOk);
+      const broke = (rs: Row[]): string =>
+        `${rs.filter((r) => r.bankruptYear !== null).length} of ${rs.length}`;
+      return [
+        [
+          name,
+          `${Number.isFinite(pb) ? pb.toFixed(1) : "never"} ${mark(pbOk)}`,
+          k(median(n.map((r) => mean(r, 4, 5)))),
+          k(median(n.map((r) => mean(r, 9, 10)))),
+          [...new Set(n.map((r) => r.style))].join(" / "),
+          h.length
+            ? `${Number.isFinite(s) ? `${Math.round(s * 100)} %` : "Normal loses money"} ${mark(sOk)}`
+            : "-",
+          `${broke(n)} / ${broke(h)}`,
+        ],
+      ];
+    });
+    table(
+      [
+        "Game",
+        "First line",
+        "Profit, years 4-5",
+        "Years 9-10",
+        "Best played",
+        "Hard / Normal",
+        "Bankrupt, Normal / Hard",
+      ],
+      body,
+    );
+    judge(`First line pays back in ${TARGETS.firstLinePayback.join("-")} years`, payback);
+    judge(`Hard earns ${TARGETS.hardShare.map((x) => x * 100).join("-")} % of Normal`, share);
+  }
+
+  // 2. start years against each other
+  {
+    const res: boolean[] = [];
+    out.push(
+      "## 2. Start years against each other",
+      "",
+      `Random maps (the only ones where a person picks the year), good player, Normal, profit in 1830 dollars. Target: the richest start earns at most ${TARGETS.eraRatio}x the poorest. Starts the New Game screen calls expert are left out.`,
+      "",
+    );
+    const body = (
+      [
+        [4, 5],
+        [9, 10],
+      ] as const
+    ).map(([from, to]) => {
+      const v = JUDGED_STARTS.map((s) =>
+        median(pick("random", s, "normal", "good").map((r) => mean(r, from, to))),
+      );
+      if (!v.every(Number.isFinite)) return [`${from}-${to}`, ...v.map(k), "-"];
+      const lo = Math.min(...v);
+      const ratio = lo > 0 ? Math.max(...v) / lo : Infinity;
+      res.push(ratio <= TARGETS.eraRatio);
+      return [
+        `${from}-${to}`,
+        ...v.map(k),
+        `${Number.isFinite(ratio) ? `${ratio.toFixed(1)}x` : "a start loses money"} ${mark(ratio <= TARGETS.eraRatio)}`,
+      ];
+    });
+    table(["Years", ...JUDGED_STARTS.map(String), "Richest / poorest"], body);
+    judge(`Start years within ${TARGETS.eraRatio}x of each other`, res);
+  }
+
+  // 3. goals
+  {
+    const res: boolean[] = [];
+    out.push(
+      "## 3. Goals",
+      "",
+      `Good player, Normal, to the end of the gold goal's year (random maps: ${RANDOM_GOAL_YEARS} years) or until the money goals are reached. Target: gold in a third to two thirds of the games. Only gold goals that ask for money are judged, and bronze and silver are shown: the bots earn, they do not aim for towns or deliveries.`,
+      "",
+    );
+    const cases = CASES.filter(
+      (c) => c.map !== "random" || (RANDOM_GOAL_STARTS as readonly number[]).includes(c.start),
+    );
+    const body = cases.flatMap(({ name, map, start }) => {
+      const games = rows.filter((r) => r.kind === "goal" && r.map === map && r.start === start);
+      if (!games.length) return [];
+      const cell = (tier: string): string => {
+        const all = games.flatMap((r) => r.goals.find((g) => g.tier === tier) ?? []);
+        const money = all.filter((g) => isMoney(g.type));
+        const gs = tier === "gold" && money.length > 0 ? money : all;
+        const first = gs[0];
+        if (!first) return "-";
+        const years = gs.flatMap((g) =>
+          g.reached !== null && g.reached <= g.byYear ? [g.reached] : [],
+        );
+        const kinds = new Set(
+          gs.map((g) => `${g.type}${g.amount ? ` ${g.amount.toLocaleString("en-US")}` : ""}`),
+        );
+        const what = `${kinds.size === 1 ? [...kinds][0] : "varies"} by ${first.byYear}`;
+        const text = `${what}: ${years.length} of ${gs.length}${years.length ? ` (median ${Math.round(median(years))})` : ""}`;
+        if (tier !== "gold") return text;
+        if (!isMoney(first.type)) return `${what}: not judged`;
+        const ok = within(years.length / gs.length, TARGETS.goldShare);
+        res.push(ok);
+        return `${text} ${mark(ok)}`;
+      };
+      return [
+        [
+          name,
+          cell("bronze"),
+          cell("silver"),
+          cell("gold"),
+          `${games.filter((r) => r.bankruptYear !== null).length} of ${games.length}`,
+        ],
+      ];
+    });
+    table(["Game", "Bronze", "Silver", "Gold", "Bankrupt"], body);
+    judge("Gold reached in about half of games", res);
+  }
+
+  // 4. simple player
+  {
+    out.push(
+      "## 4. The simple player (no target yet)",
+      "",
+      "The same starts by a player who keeps to one network and at most 8 trains a line. Median yearly profit in 1830 dollars.",
+      "",
+    );
+    const body = CASES.flatMap(({ name, map, start }) => {
+      const n = pick(map, start, "normal", "simple");
+      const h = pick(map, start, "hard", "simple");
+      if (!n.length) return [];
+      const broke = (rs: Row[]): string =>
+        `${rs.filter((r) => r.bankruptYear !== null).length} of ${rs.length}`;
+      const at = (rs: Row[], a: number, b: number): string =>
+        k(median(rs.map((r) => mean(r, a, b))));
+      return [
+        [name, at(n, 4, 5), at(n, 9, 10), at(h, 4, 5), at(h, 9, 10), `${broke(n)} / ${broke(h)}`],
+      ];
+    });
+    table(
+      [
+        "Game",
+        "Normal, years 4-5",
+        "Years 9-10",
+        "Hard, years 4-5",
+        "Years 9-10",
+        "Bankrupt, Normal / Hard",
+      ],
+      body,
+    );
+  }
+
+  const head = [
+    "# Balance report",
+    "",
+    "Written by `npm run balance` (Phase 98): test players play whole games on every map and the results are held against the targets the owner set",
+    "(`tools/bench/balance/targets.ts`). Do not edit by hand.",
+    "",
+    `Code ${rows[0]?.code ?? "-"}, ${rows.length} games. On random maps every seed is another map; on the real maps the seeds differ only in events and prices.`,
+    "The players are bots: where they and a person's own games disagree, the person is right.",
+    "",
+    "| Target | Met |",
+    "|---|---|",
+    ...verdicts.map((v) => `| ${v.target} | ${v.ok} of ${v.of} |`),
+    "",
+  ];
+  return { text: [...head, ...out].join("\n"), verdicts };
+}
+
+export function writeReport(rows: readonly Row[]): void {
+  writeFileSync("docs/BALANCE_REPORT.md", buildReport(rows).text);
+}
+
+if (process.argv[1]?.endsWith("balance/report.ts"))
+  writeReport(
+    readFileSync("docs/bench/balance.jsonl", "utf8")
+      .split("\n")
+      .filter((l) => l.trim())
+      .map((l) => JSON.parse(l) as Row),
+  );

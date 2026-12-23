@@ -3449,3 +3449,9 @@ Status: [x] every promising next line measured on copies of a company [x] bench 
 Owner (2026-12-22): OK to start on toning down 1870. Branch `claude/tone-down-1870`; details in `docs/explore/tone-down-96.md`.
 Status: [x] a bench player that plays every era alike [x] cause: trips per head triple in 1850-60 [x] five options measured
 [x] owner picked D and OK'd its three test limits (2026-12-23) [x] D applied [x] goals re-benched and checked for reach (unchanged) [ ] owner: lower the US West money goals?
+
+## Phase 98 — One balance report
+
+Owner (2026-12-23): OK to the four steps. Branch `claude/balance-report`; details in `docs/explore/balance-98.md`.
+Status: [x] targets as data [x] one report for every map, start and difficulty (`npm run balance`) [x] good player corrected [x] first full run
+[x] mixes tried [ ] owner: OK the proposed mix [ ] apply it and confirm with the full report [ ] set each map's goals from the report and replace the circular goal test

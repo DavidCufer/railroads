@@ -38,8 +38,11 @@ import {
 import { KMH_PER_TILE_PER_DAY } from "../../src/data/trains";
 import { computeRevenue } from "../../src/sim/trains/loading";
 import { AVERAGE_SPEED_SHARE } from "../../src/sim/trains/headway";
-import { PARTY_SIZE } from "../../src/data/economy";
+import { PARTY_SIZE, ROUTE_DEMAND, tripsPerHeadPerMonth } from "../../src/data/economy";
+import { previewStationEconomy } from "../../src/sim/stations/economy";
 import {
+  DIFFICULTY,
+  eraInflation,
   ledgerOperatingCosts,
   ledgerOperatingProfit,
   ledgerRevenue,
@@ -60,7 +63,7 @@ import { estimateFreightPayback, estimatePayback } from "./paybackEstimate";
 import { routeDemandPerMonth } from "../../src/sim/stations/passengerFlows";
 import type { City, Industry } from "../../src/sim/economy/types";
 import type { Station } from "../../src/sim/stations/types";
-import type { StationType } from "../../src/data/stations";
+import { ENGINE_SHED_COST, STATION_IMPROVEMENTS, type StationType } from "../../src/data/stations";
 
 // the head office's share of running costs exists from Phase 59's cost proposal on (branch phase-59-costs); 0 before
 const GENERAL_ADMIN_MARKUP =
@@ -255,6 +258,59 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     return best ?? { id: paxLocos()[0]!.id, payback: Infinity, profit: 0, revenue: 0, costs: 0 };
   }
 
+  /** Phase 98 (`setReadsDemand`, the balance report's good player): the people a month a new passenger leg can carry both ways, as the
+   * station preview and the route sheet show them: only the part of a town in the station's reach travels, and a town sends at
+   * most `townCap` times its own people. */
+  function legDemandPerMonth(
+    ends: ReadonlyArray<{ city: City; tile: number; type: StationType }>,
+    d: number,
+  ): number {
+    const [a, b] = ends as [(typeof ends)[number], (typeof ends)[number]];
+    const demand = routeDemandPerMonth(a.city.population, b.city.population, d, year());
+    return ends.reduce((sum, { city, tile, type }) => {
+      const total = city.population * (tripsPerHeadPerMonth(year()) / PARTY_SIZE);
+      const seen = previewStationEconomy(
+        state.map,
+        state.cities,
+        state.industries,
+        state.stations.filter((x) => x.tile !== tile),
+        tile,
+        type,
+        year(),
+      );
+      const reach = Math.min(total, (seen.supply.passengers ?? 0) / PARTY_SIZE);
+      return sum + Math.min((demand * reach) / total, ROUTE_DEMAND.townCap * reach);
+    }, 0);
+  }
+
+  /** Income of a leg over its people's fares: about 85 % of them board (as in paybackEstimate.ts), and the mail adds as much again. */
+  const CAUGHT = 1;
+  /** The engine and number of trains (at most `maxTrains`) with the shortest payback of `fixed` and the trains: trains of one line share its people. */
+  function planPaxTrains(
+    demand: number,
+    d: number,
+    cars: number,
+    fixed: number,
+    upkeep: number,
+    maxTrains: number,
+  ): { trains: number; total: number; payback: number; locoId: string } {
+    let best = { trains: 1, total: fixed, payback: Infinity, locoId: paxLocos()[0]!.id };
+    for (const l of paxLocos()) {
+      const consist = paxConsist(l.id, cars);
+      const price = commands.computeBuyTrainPlan(state, l.id, consist).cost;
+      const one = estimatePayback(state, l, consist.length, d); // as many people as it has seats for
+      const all =
+        CAUGHT * demand * 12 * PARTY_SIZE * (one.fullCarFare! / CARGO.passengers.capacity); // everybody
+      for (let n = 1; n <= maxTrains; n++) {
+        const profit = Math.min(n * one.revenue, all) - n * one.costs - upkeep;
+        const total = fixed + n * price;
+        const payback = profit > 0 ? total / profit : Infinity;
+        if (payback < best.payback) best = { trains: n, total, payback, locoId: l.id };
+      }
+    }
+    return best;
+  }
+
   interface FreightPick {
     id: string;
     cars: number;
@@ -274,7 +330,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       // one train should carry about what the source puts out, no more than the engine hauls
       const want = cars ?? Math.max(3, Math.ceil(carloadsPerYear / 12 / 2));
       const n = Math.min(l.maxCars, want);
-      const e = estimateFreightPayback(state, l, n, d, cargo, carloadsPerYear);
+      const e = estimateFreightPayback(state, l, n, d, cargo, carloadsPerYear, readsDemand);
       if (!best || e.payback < best.payback)
         best = {
           id: l.id,
@@ -365,6 +421,16 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
 
   function stationCost(tile: number, type: StationType): number {
     return commands.computeStationBuildPlan(state, tile, type).cost;
+  }
+
+  /** What else the build buys at a new source station: an engine shed, and pens for livestock (0 for the older players, who forget it). */
+  function yardCost(cargo: CargoType): number {
+    if (!readsDemand) return 0;
+    const inflation = eraInflation(year());
+    return (
+      ENGINE_SHED_COST * inflation * DIFFICULTY[state.difficulty].buildCostMult +
+      (cargo === "livestock" ? STATION_IMPROVEMENTS.livestockPens.cost * inflation : 0)
+    );
   }
 
   const sheds = new Set<number>();
@@ -474,7 +540,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     const loco = bestPaxLoco([city, hub], d);
     const cars = paxConsist(loco.id, paxCars([city, hub]));
     const trainCost = commands.computeBuyTrainPlan(state, loco.id, cars).cost;
-    const fixed = leg.trackCost + stationCost(leg.ta, ta) + stationCost(leg.tb, tb);
+    const fixed =
+      leg.trackCost + stationCost(leg.ta, ta) + stationCost(leg.tb, tb) + yardCost("passengers");
     // two trains to start; a poor start (Hard) that cannot pay for two buys one and the second when cash allows
     const nTrains =
       (lines.length === 0 && state.cash + borrowRoom() < fixed + 2 * trainCost + reserve()) ||
@@ -483,7 +550,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         isGoalMove(`pax ${city.name}-${hub.name}`))
         ? 1
         : 2;
-    const total = fixed + nTrains * trainCost;
+    let trainsNow = nTrains;
+    let total = fixed + nTrains * trainCost;
     const profit =
       nTrains * loco.profit -
       lineUpkeepPerYear(
@@ -491,7 +559,21 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         [ta, tb],
         leg.trackCost + stationCost(leg.ta, ta) + stationCost(leg.tb, tb),
       );
-    const payback = profit > 0 ? total / profit : Infinity;
+    let payback = profit > 0 ? total / profit : Infinity;
+    if (readsDemand) {
+      const demand = legDemandPerMonth(
+        [
+          { city, tile: leg.ta, type: ta },
+          { city: hub, tile: leg.tb, type: tb },
+        ],
+        d,
+      );
+      const upkeep = lineUpkeepPerYear(leg.edges, [ta, tb], fixed);
+      const plan = planPaxTrains(demand, d, paxCars([city, hub]), fixed, upkeep, nTrains);
+      trainsNow = plan.trains;
+      total = plan.total;
+      payback = plan.payback;
+    }
     return {
       label: `pax ${city.name}-${hub.name}`,
       crowds: true,
@@ -523,7 +605,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         lines.push(line);
         connected.add(city.id);
         connected.add(hub.id);
-        for (let i = 0; i < nTrains; i++) addTrain(line);
+        for (let i = 0; i < trainsNow; i++) addTrain(line);
         return true;
       },
     };
@@ -565,8 +647,33 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       [city, line.cities[front ? 0 : line.cities.length - 1]!],
       dist(leg.ta, leg.tb),
     );
-    const profit =
+    let profit =
       loco.profit * Math.max(1, line.trains.length) - lineUpkeepPerYear(leg.edges, [type], total);
+    if (readsDemand) {
+      // the people between the new town and every town of the line, as far as the line's trains have seats for them
+      let people = 0;
+      line.stops.forEach((st, i) => {
+        const other = line.cities[i]!;
+        const d = dist(st.tile, leg.tb);
+        const fare = estimatePayback(state, locomotiveById(loco.id)!, 4, d).fullCarFare!;
+        people +=
+          CAUGHT *
+          12 *
+          PARTY_SIZE *
+          (fare / CARGO.passengers.capacity) *
+          legDemandPerMonth(
+            [
+              { city, tile: leg.tb, type },
+              { city: other, tile: st.tile, type: st.type },
+            ],
+            d,
+          );
+      });
+      const seats =
+        Math.max(1, line.trains.length) *
+        estimatePayback(state, locomotiveById(loco.id)!, 5, dist(leg.ta, leg.tb)).revenue;
+      profit = Math.min(people, seats) - lineUpkeepPerYear(leg.edges, [type], total);
+    }
     const payback = profit > 0 ? total / profit : Infinity;
     return {
       label: `extend ${city.name}`,
@@ -622,7 +729,18 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     const total = fixed + trainCost;
     const supply = Math.min(1, city.population / 8_000);
     const profit = loco.revenue * supply - loco.costs - lineUpkeepPerYear(leg.edges, [type], fixed);
-    const payback = profit > 0 ? total / profit : Infinity;
+    let payback = profit > 0 ? total / profit : Infinity;
+    if (readsDemand) {
+      const demand = legDemandPerMonth(
+        [
+          { city: hubCity, tile: hubSt.tile, type: hubSt.type },
+          { city, tile: leg.tb, type },
+        ],
+        d,
+      );
+      const upkeep = lineUpkeepPerYear(leg.edges, [type], fixed);
+      payback = planPaxTrains(demand, d, cars, fixed, upkeep, 1).payback;
+    }
     return {
       label: `feeder ${city.name}-${hubCity.name}`,
       crowds: true,
@@ -1033,7 +1151,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
    * grows with distance while the loading and the train's fixed costs do not). */
   function freightProject(prod: Industry, cargo: CargoType, output: number): Project | null {
     const bias = Number(process.env["FREIGHT_BIAS"] ?? 0.35); // Phase 90 bench: <1 ranks freight ahead, as a player who wants it would
-    if (bias !== 1) {
+    if (bias !== 1 && !readsDemand) {
       const p = freightProjectBest(prod, cargo, output);
       return p ? { ...p, payback: p.payback * bias } : null;
     }
@@ -1095,7 +1213,11 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     const consist = Array(loco.cars).fill(cargo) as CargoType[];
     const trainCost = commands.computeBuyTrainPlan(state, loco.id, consist).cost;
     const total =
-      leg.trackCost + stationCost(leg.ta, srcType) + stationCost(leg.tb, dstType) + trainCost;
+      leg.trackCost +
+      stationCost(leg.ta, srcType) +
+      stationCost(leg.tb, dstType) +
+      yardCost(cargo) +
+      trainCost;
     const profit =
       loco.profit - lineUpkeepPerYear(leg.edges, [srcType, dstType], total - trainCost);
     const payback = profit > 0 ? total / profit : Infinity;
@@ -1128,6 +1250,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         };
         lines.push(line);
         servedIndustries.add(prod.id);
+        // livestock only loads where there are pens; a player reads that on the station
+        if (readsDemand && cargo === "livestock")
+          commands.buildImprovement(state, a.id, "livestockPens");
         addTrain(line);
         return true;
       },
@@ -1149,6 +1274,34 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       .sort((p, q) => q.score - p.score)
       .slice(0, 8)
       .flatMap((x) => paxProject(x.a, x.b) ?? []);
+  }
+
+  /** The producers with the most to carry that no line serves yet. */
+  function freightProjects(): Project[] {
+    const producers = state.industries
+      .filter((i) => !servedIndustries.has(i.id) && INDUSTRY_TYPES.includes(i.type))
+      .flatMap((i) => {
+        const econ = state.industryEconomy.get(i.id);
+        return (Object.keys(INDUSTRIES[i.type].produces) as CargoType[]).map((c) => ({
+          i,
+          c,
+          // works without their inputs make nothing yet: the good player reads that on the industry
+          out: econ?.monthlyOutput[c] ?? (readsDemand ? 0 : (INDUSTRIES[i.type].produces[c] ?? 0)),
+        }));
+      })
+      .filter((p) => p.c !== "goods" || p.i.type !== "port")
+      .filter((p) => CARGO[p.c].era <= year() && !CARGO[p.c].chainLeg)
+      .sort((p, q) => q.out / CARGO[q.c].capacity - p.out / CARGO[p.c].capacity)
+      // the good player looks at three sources of every cargo somebody buys: coal and ore mines alone would fill the list
+      .filter((p, k, all) =>
+        readsDemand
+          ? all
+              .filter((q) => q.c === p.c && q.out > 0 && sinksFor(q.c, q.i).length > 0)
+              .slice(0, 3)
+              .includes(p)
+          : k < 4,
+      );
+    return producers.flatMap((p) => freightProject(p.i, p.c, p.out) ?? []);
   }
 
   function bootstrapProjects(): Project[] {
@@ -1182,6 +1335,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     const hubs = state.cities.filter((c) => connected.has(c.id) && c.tiles.length > 0);
     if (hubs.length === 0) {
       projects.push(...bootstrapProjects());
+      if (readsDemand) projects.push(...freightProjects());
     } else {
       const towns = state.cities
         .filter((c) => c.tiles.length > 0 && c.population >= 6_000 && !connected.has(c.id))
@@ -1215,24 +1369,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       }
       const ch = goalLabels.includes("chain") ? chainOneStation() : chainProject();
       if (ch) projects.push(ch);
-      const producers = state.industries
-        .filter((i) => !servedIndustries.has(i.id) && INDUSTRY_TYPES.includes(i.type))
-        .flatMap((i) => {
-          const econ = state.industryEconomy.get(i.id);
-          return (Object.keys(INDUSTRIES[i.type].produces) as CargoType[]).map((c) => ({
-            i,
-            c,
-            out: econ?.monthlyOutput[c] ?? INDUSTRIES[i.type].produces[c] ?? 0,
-          }));
-        })
-        .filter((p) => p.c !== "goods" || p.i.type !== "port")
-        .filter((p) => CARGO[p.c].era <= year() && !CARGO[p.c].chainLeg)
-        .sort((p, q) => q.out / CARGO[q.c].capacity - p.out / CARGO[p.c].capacity)
-        .slice(0, 4);
-      for (const p of producers) {
-        const f = freightProject(p.i, p.c, p.out);
-        if (f) projects.push(f);
-      }
+      projects.push(...freightProjects());
       // Phase 82b: the delivery goal's cargo: the nearest sources to its sink are always projects
       if (goalDeliver) {
         const g = goalDeliver;
@@ -1474,6 +1611,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   function buildBest(): boolean {
     // a project costs at least a station pair and a train: do not plan (the bot's main cost) before that is in reach
     if (state.cash + borrowRoom() < 150_000) return false;
+    if (readsDemand && lines.some((l) => l.trains.length === 0)) return false;
     const list = candidates().filter((p) => p.payback <= MAX_PAYBACK_YEARS);
     // the first line: any the company can pay for (a poor start, Hard, may afford only the cheaper ones)
     // Phase 82: projects that serve a scenario's goal are always moves, whatever their payback rank
@@ -1540,13 +1678,17 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   let smartTrains = false;
   /** Phase 95: also look at pairs of big towns away from the network (off by default: the canary's player keeps to its lines). */
   let separateLines = false;
+  /** Phase 98: plans passenger lines with the people the station preview and route sheet show, one crowd per line and not per
+   * train, ranks freight by its real payback and may start with it (off by default: the canary's player and older benches). */
+  let readsDemand = false;
   const SMART_PAYBACK = 3;
   function addTrainsThatPay(): boolean {
     let did = false;
-    const saving = separateLines && savingFor() !== null; // Phase 96: three trains a line until the next line is paid for
+    const next = separateLines ? savingFor() : null;
+    const saving = next !== null; // Phase 96: three trains a line until the next line is paid for
     for (const line of lines) {
       if (line.kind !== "pax" || line.trains.length === 0) continue;
-      if (saving && line.trains.length >= 3) continue;
+      if (saving && !readsDemand && line.trains.length >= 3) continue;
       if (state.ticks - (line.lastAddTick ?? -1e9) < 2 * MONTH) continue;
       const t = state.trains.find((x) => x.id === line.trains[0]);
       if (!t || t.orders.length < 2) continue;
@@ -1555,6 +1697,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       const gain = estimateNewTrain(state, locoId, cars, t.orders)?.gain ?? 0;
       const cost = commands.computeBuyTrainPlan(state, locoId, cars).cost;
       if (gain <= 0 || cost / gain > SMART_PAYBACK) continue;
+      // Phase 98: a train waits for the next line only if that line pays back sooner
+      if (readsDemand && next && cost / gain > next.payback) continue;
       if (addTrain(line)) {
         did = true;
         line.lastAddTick = state.ticks;
@@ -1564,6 +1708,12 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   }
 
   function addTrainsWhereWaiting(): boolean {
+    // Phase 98: a line without a train earns nothing: it comes before everything else
+    if (readsDemand) {
+      const empty = lines.filter((l) => l.trains.length === 0);
+      for (const line of empty) addTrain(line);
+      if (empty.some((l) => l.trains.length === 0)) return false;
+    }
     let did = smartTrains && addTrainsThatPay();
     const saving = savingFor();
     for (const line of lines) {
@@ -1917,6 +2067,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     /** Phase 94: passenger trains by the estimate instead of the 8-a-line limit. */
     setSeparateLines: (on: boolean): void => {
       separateLines = on;
+    },
+    setReadsDemand: (on: boolean): void => {
+      readsDemand = on;
     },
     setSmartTrains: (on: boolean): void => {
       smartTrains = on;

@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "balance": "tsx tools/bench/balance/run.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
     "mapgen": "tsx tools/mapgen/index.ts"
   },
