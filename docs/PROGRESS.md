@@ -8048,3 +8048,14 @@ No balance number and no test bound changed.
 - **Tests:** `estimate.test.ts` used coal to a lone steel mill as its freight example; its sims stop before the mill is full. It now uses wood to a sawmill (same bounds), and a new test covers the mill with and without ore.
 - **Bench:** `setSeparateLines` (off by default), `projectFor`, `phase95.ts`, `phase95Coal.ts`; `onYear` also passes the bot.
 - Checks: typecheck and lint clean; unit tests 994 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed; screenshots reverted.
+
+
+## Phase 96: toning down 1870, measured (branch `claude/tone-down-1870`)
+No game number and no test bound changed; the owner picks an option.
+- **Finding:** `docs/explore/tone-down-96.md`. Starts from 1860 to 1880 are all too rich, because trips per head triple in 1850-60. Option D (trips grow until 1880) is recommended; it moves three test limits.
+- **Bench:** with `setSeparateLines` the player holds a line to three trains while it saves for the next one, and to three towns. `phase94.ts` takes `separate`, `difficulty`, `trips`, `fare` and `label`.
+- Checks: typecheck and lint clean; unit tests 994 passed, 1 skipped (canary unchanged); e2e 156 + 155 passed.
+- **Applied (owner's OK, 2026-12-23): option D.** `TRIPS_PER_HEAD_ANCHORS` grows from 1850 to 1880. Three test limits moved with it: 1860s passengers/coal > 0.8 (was 1.2, measured 0.82); canary row 1870 Hard re-recorded (the other five rows are inside their bands and kept); the 1870 "Hard is harder" check per dollar now runs in `canaryHard.test.ts` on Central Europe and Great Britain over five years (2.98 against 1.96, 2.70 against 1.92), about 3 minutes beside the other tests. 1870 Hard must still end with less net worth than Normal on the small map.
+- **Goals not changed.** Re-benched the Phase 90 way (`docs/explore/data/goals96.jsonl`: V2 seeds 1-3 for 1840 and 1870, two Hard, one Strategist). The old bench player stalls after year 10 and earns more on Hard than on Normal in 1870 (year-16 profit $0.59M against $0.25M), so its medians would make the gold goals trivial (Central Europe $1.1M -> $0.22M).
+- **Reach:** with the player that builds second lines, Central Europe gold comes in 1853 (limit 1875), Great Britain gold in 1864 (limit 1865; 1852 before D) and US East silver in 1854 (limit 1880). US West silver and gold are out of reach, silver before D too.
+- Checks with option D: typecheck and lint clean; unit tests 995 passed, 1 skipped; e2e 156 + 155 passed.

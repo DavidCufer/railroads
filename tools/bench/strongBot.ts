@@ -531,18 +531,19 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
 
   /** A new town on the way: extend the line whose far end is nearest (the owner's multi-stop lines). */
   function extendProject(city: City): Project | null {
+    const maxStops = separateLines ? 3 : 5; // Phase 96: a second line instead of one ever longer one
     let best: { line: Line; d: number; front: boolean } | undefined;
     for (const line of lines) {
       if (line.kind !== "pax" || line.feeder) continue;
       const end = line.cities[line.cities.length - 1]!;
       const d = dist(cityCentre(end), cityCentre(city));
-      if (d <= extendReach && line.stops.length < 5 && (!best || d < best.d))
+      if (d <= extendReach && line.stops.length < maxStops && (!best || d < best.d))
         best = { line, d, front: false };
       // Phase 87 (connect goals, off by default): a line can also grow from its first stop
       if (extendFront) {
         const first = line.cities[0]!;
         const d0 = dist(cityCentre(first), cityCentre(city));
-        if (d0 <= extendReach && line.stops.length < 5 && (!best || d0 < best.d))
+        if (d0 <= extendReach && line.stops.length < maxStops && (!best || d0 < best.d))
           best = { line, d: d0, front: true };
       }
     }
@@ -1542,8 +1543,10 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   const SMART_PAYBACK = 3;
   function addTrainsThatPay(): boolean {
     let did = false;
+    const saving = separateLines && savingFor() !== null; // Phase 96: three trains a line until the next line is paid for
     for (const line of lines) {
       if (line.kind !== "pax" || line.trains.length === 0) continue;
+      if (saving && line.trains.length >= 3) continue;
       if (state.ticks - (line.lastAddTick ?? -1e9) < 2 * MONTH) continue;
       const t = state.trains.find((x) => x.id === line.trains[0]);
       if (!t || t.orders.length < 2) continue;
@@ -1686,7 +1689,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
             0.8 * (line.kind === "pax" ? (40 / PARTY_SIZE) * n : CARGO[line.cargo].capacity * n)
         )
           target = Math.min(loco.maxCars, 8, n + 2);
-        if (target === n || (target > n && saving && !smartTrains)) continue;
+        if (target === n || (target > n && saving && (!smartTrains || separateLines))) continue;
         const cars =
           line.kind === "pax"
             ? paxConsist(loco.id, target)

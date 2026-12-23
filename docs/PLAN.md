@@ -3443,3 +3443,9 @@ Status: [x] payback with track and stations [x] price and distance levers on who
 Owner (2026-12-22): "look into the second lines". Branch `claude/second-lines`; details in `docs/explore/second-lines-95.md`.
 Status: [x] every promising next line measured on copies of a company [x] bench player that sees them (off by default)
 [x] buy estimate: a mill that lacks its other input [ ] owner: tone down 1870?
+
+## Phase 96 — Tone down 1870
+
+Owner (2026-12-22): OK to start on toning down 1870. Branch `claude/tone-down-1870`; details in `docs/explore/tone-down-96.md`.
+Status: [x] a bench player that plays every era alike [x] cause: trips per head triple in 1850-60 [x] five options measured
+[x] owner picked D and OK'd its three test limits (2026-12-23) [x] D applied [x] goals re-benched and checked for reach (unchanged) [ ] owner: lower the US West money goals?

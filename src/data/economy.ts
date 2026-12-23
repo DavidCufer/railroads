@@ -606,11 +606,16 @@ export function goalLandGrant(tier: "bronze" | "silver" | "gold", year: number):
  * 1900 (1.1 billion, 37 million; Mitchell, British Historical Statistics). The game table is 0.14 / 0.41 / 0.39 a year,
  * the same income per head as Phase 53's party-times-trips product (0.0113 / 0.0338 / 0.0327 a month), so it is
  * compressed about 11x in 1845, 14x in 1860 and 70x in 1900: game towns are small and demand-bound, and from 1860 the
- * longer and faster trains carry each head further instead of the head travelling more often. */
+ * longer and faster trains carry each head further instead of the head travelling more often.
+ * Phase 96 (owner's OK, 2026-12-23): the level of 1860 (0.0338) is reached by 1880 instead, growing step by step. Real journeys
+ * rose steadily from 1845 to 1900 (above), they did not triple in the 1850s; with fares still high and wages low that jump made
+ * 1860-80 starts two to three times as rich as 1840 or 1900 (docs/explore/tone-down-96.md). 1880 on is as before. */
 export const TRIPS_PER_HEAD_ANCHORS: Anchors = [
   [1830, 0.0113],
   [1850, 0.0113],
-  [1860, 0.0338],
+  [1860, 0.0165],
+  [1870, 0.022],
+  [1880, 0.0332],
   [1900, 0.0327],
   [1950, 0.0327],
 ];

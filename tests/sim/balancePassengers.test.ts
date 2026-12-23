@@ -48,12 +48,12 @@ describe("Phase 26A passenger & mail balance", () => {
     expect(ratio).toBeLessThan(1.6);
   });
 
-  it("1860s: with the American and 1840s-60s fares passengers lead coal by 1.2-3.5x", () => {
-    // Measured 2.97x; the era where passengers lead the most.
+  it("1860s: with the American and 1840s-60s fares passengers earn 0.8-3.5x a coal train", () => {
     const ratio = paxVsCoal(1860, "american-4-4-0");
     // Phase 69 (owner OK 2026-10-24): was > 2, measured 1.78 with travellers at 0.8x (TRIPS_GAME_SCALE); coal is unchanged.
     // Phase 90 (owner OK 2026-11-08, freight rates x2, route demand): was > 1.6, measured 1.52.
-    expect(ratio).toBeGreaterThan(1.2);
+    // Phase 96 (owner OK 2026-12-23, trips per head grow until 1880 instead of tripling by 1860): was > 1.2, measured 0.82.
+    expect(ratio).toBeGreaterThan(0.8);
     expect(ratio).toBeLessThan(3.5);
   });
 

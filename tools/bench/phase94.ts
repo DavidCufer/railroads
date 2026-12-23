@@ -2,7 +2,11 @@
  * process, nothing in src/data.
  *   npx tsx tools/bench/phase94.ts <region> <startYear> <seed> <years> [exp=0.5] [engine=1] [track=1] [variant=cautious] [smart=1] [separate=1]
  * exp: distance exponent of route demand; engine: locomotive price x; track: land-track price x (not bridges). Prints one JSON line. */
-import { ROUTE_DEMAND } from "../../src/data/economy";
+import {
+  PASSENGER_REAL_FARE_ANCHORS,
+  ROUTE_DEMAND,
+  TRIPS_PER_HEAD_ANCHORS,
+} from "../../src/data/economy";
 import { TERRAIN_COST_MULTIPLIER } from "../../src/data/track";
 import { LOCOMOTIVES } from "../../src/data/trains";
 import { booksProfit } from "../../src/sim/trains/profit";
@@ -16,6 +20,15 @@ const exp = Number(opt("exp", "0.5"));
 const engine = Number(opt("engine", "1"));
 const track = Number(opt("track", "1"));
 ROUTE_DEMAND.distExponent = exp;
+/** Phase 96: `trips=1830:0.0113,1860:0.02,...` / `fare=...` replace a whole table. */
+function anchors(name: string, table: ReadonlyArray<readonly [number, number]>): void {
+  const text = opt(name, "");
+  if (text === "") return;
+  const rows = text.split(",").map((p) => p.split(":").map(Number) as [number, number]);
+  (table as Array<readonly [number, number]>).splice(0, table.length, ...rows);
+}
+anchors("trips", TRIPS_PER_HEAD_ANCHORS);
+anchors("fare", PASSENGER_REAL_FARE_ANCHORS);
 for (const l of LOCOMOTIVES as Array<{ cost: number }>) l.cost *= engine;
 for (const k of Object.keys(TERRAIN_COST_MULTIPLIER) as Array<keyof typeof TERRAIN_COST_MULTIPLIER>)
   TERRAIN_COST_MULTIPLIER[k] = (TERRAIN_COST_MULTIPLIER[k] ?? 1) * track;
@@ -62,7 +75,7 @@ const r = playCompany(
     kind: region === "random" ? "random" : "region",
     id: region,
     startYear: Number(year),
-    difficulty: "normal",
+    difficulty: opt("difficulty", "normal") as "normal",
   },
   opt("variant", "cautious") as Variant,
   {
@@ -79,6 +92,10 @@ console.log(
     region,
     year: Number(year),
     seed: Number(seed),
+    label: opt("label", ""),
+    difficulty: opt("difficulty", "normal"),
+    trips: opt("trips", ""),
+    fare: opt("fare", ""),
     exp,
     engine,
     track,
