@@ -51,3 +51,17 @@ The 1870 goal amounts come from an older bench player's medians and have not bee
 
 ## Limits
 One or two seeds; five years; the two seeds share the map. A single run moves by several hundred thousand dollars (E, Britain).
+
+## 4. After D: are the money goals still reachable?
+
+Player that builds second lines (`smart=1 separate=1`), Normal, seed 1; rows in `data/goalreach96.jsonl`. Goal amounts are unchanged.
+
+| Goal | With D | Before D |
+|---|---|---|
+| Central Europe gold, profit $1.1M by 1875 (start 1840) | 1853 | not run |
+| Great Britain gold, profit $1.0M by 1865 (start 1830) | 1864, the last year | 1852 |
+| US East silver, revenue $1.9M by 1880 (start 1830) | 1854 | not run |
+| US West silver, revenue $1.9M by 1880 (start 1860) | no: $0.72M in 1879 (seed 2: $0.36M) | no: $0.85M (seed 2: $0.35M) |
+| US West gold, revenue $2.3M by 1900 (start 1860) | no: $1.36M at best | not run |
+
+US West was out of reach before D: few towns lie near enough to each other, and its goals come from Central Europe medians.
