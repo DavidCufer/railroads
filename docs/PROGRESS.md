@@ -8059,3 +8059,10 @@ No game number and no test bound changed; the owner picks an option.
 - **Goals not changed.** Re-benched the Phase 90 way (`docs/explore/data/goals96.jsonl`: V2 seeds 1-3 for 1840 and 1870, two Hard, one Strategist). The old bench player stalls after year 10 and earns more on Hard than on Normal in 1870 (year-16 profit $0.59M against $0.25M), so its medians would make the gold goals trivial (Central Europe $1.1M -> $0.22M).
 - **Reach:** with the player that builds second lines, Central Europe gold comes in 1853 (limit 1875), Great Britain gold in 1864 (limit 1865; 1852 before D) and US East silver in 1854 (limit 1880). US West silver and gold are out of reach, silver before D too.
 - Checks with option D: typecheck and lint clean; unit tests 995 passed, 1 skipped; e2e 156 + 155 passed.
+
+
+## Phase 97: US West money goals (branch `claude/us-west-goals`)
+- **Silver:** annual revenue $620k by 1880 (was $1.9M). $600k was just under `goalCalibration`'s lower bound (0.3x the reference = $609k). No test bound changed.
+- **Gold not changed yet:** $1.2M by 1900 is 0.51x the reference operator and the bound is 0.8x. That reference is Central Europe's; US West's bench player reaches $0.84-1.36M (`docs/explore/tone-down-96.md`, section 4). Waiting for the owner.
+- Games already saved keep the goals they started with.
+- Checks: typecheck and lint clean; unit tests 995 passed, 1 skipped; e2e 156 + 155 passed.

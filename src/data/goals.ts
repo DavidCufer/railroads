@@ -123,6 +123,11 @@ export interface RegionGoalDef {
   def: GoalDefByName;
 }
 
+/** Phase 97 (owner's OK, 2026-12-23): US West's silver goal is set by hand, not from the medians above. Those are Central Europe's; the
+ * American West has few towns near each other, and the bench player that builds second lines earned $0.36-0.72M a year by 1879
+ * (docs/explore/tone-down-96.md, section 4) against a goal of $1.9M. */
+const US_WEST_SILVER_REVENUE = 620_000;
+
 export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
   "us-east": [
     { tier: "bronze", def: { type: "connect", cities: ["New York", "Chicago"], byYear: 1860 } },
@@ -179,7 +184,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: strongPlayerAmount("revenue", 12, 1880, 1860),
+        amount: US_WEST_SILVER_REVENUE,
         byYear: 1880,
       },
     },

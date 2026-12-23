@@ -65,3 +65,6 @@ Player that builds second lines (`smart=1 separate=1`), Normal, seed 1; rows in 
 | US West gold, revenue $2.3M by 1900 (start 1860) | no: $1.36M at best | not run |
 
 US West was out of reach before D: few towns lie near enough to each other, and its goals come from Central Europe medians.
+
+**US West, four games of 40 years** (Phase 97; seeds 1-4, start 1860). Best yearly revenue: by 1879 $0.72M, $0.36M, $0.68M and a
+bankruptcy in 1879; by 1900 $1.36M, $0.84M, $1.23M. Silver at $0.62M is reached in two of four games; so would gold at $1.2M be.
