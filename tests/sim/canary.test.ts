@@ -24,13 +24,18 @@
  *   1930 hard    NW   551,461  profit +134,471   no bankruptcy in 1931 (was 371,029 / -166,381, bankrupt 1931)
  * The first two years are richer than before (a route's people are all there from the first train; the old model's 30-day piles
  * and shares took years to fill); the long run is about half of the old passenger income (docs/explore/freight-90.md).
+ *
+ * Re-recorded 2026-12-23 (Phase 96: trips per head grow until 1880 instead of tripling by 1860; owner's OK), one row, same bands:
+ *   1870 hard    NW   511,602  profit +222,551   (was 357,942 / +39,189): the bot now picks another first line on this map, which
+ *                                                does better; over six small maps the 1870 Hard player got poorer (profit 41k -> 20k)
  * Bands are wide on purpose: net worth within 0.6x..1.6x of the record, profit within 0.15 x start cash of the record,
  * bankruptcy year must match. A band is never to be widened to make a test pass: a failure means an era moved, and the
  * owner decides whether that is wanted (then re-record here, with the date).
  *
  * Phase 87: Hard is harder than Normal (it pays 20 % less, `DIFFICULTY.hard.revenueMult` 0.8). The test below asserts, for
  * 1870 and 1930, that the Hard company ends the two years with less net worth than the Normal one, and with less net
- * worth per dollar of start cash.
+ * worth per dollar of start cash. Phase 96 (owner's OK, 2026-12-23): per dollar, 1870 is checked in `canaryHard.test.ts`, on two real
+ * maps over five years; on this one small map a lucky first line decides it.
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -85,8 +90,8 @@ const RECORD: Row[] = [
     start: 1870,
     difficulty: "hard",
     era: "1870 Hard",
-    netWorth: 357_942,
-    profit: 39_189,
+    netWorth: 511_602,
+    profit: 222_551,
     bankruptYear: null,
   },
   {
@@ -167,7 +172,11 @@ describe("balance canary (Phase 84)", () => {
           problems.push(
             `${h.start}: Hard ends with ${money(hard.netWorth)}, not less than Normal's ${money(normal.netWorth)}`,
           );
-        if (hard.netWorth / hard.startCash >= normal.netWorth / normal.startCash)
+        // 1870 per dollar: canaryHard.test.ts
+        if (
+          h.start !== 1870 &&
+          hard.netWorth / hard.startCash >= normal.netWorth / normal.startCash
+        )
           problems.push(`${h.start}: Hard is not poorer than Normal per dollar of start cash`);
       });
       expect(problems, "Hard is not harder than Normal:\n" + problems.join("\n")).toEqual([]);

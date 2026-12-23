@@ -1,6 +1,6 @@
 # Toning down 1870 (Phase 96)
 
-Measured only; **no game number was changed**. The owner picks.
+**Option D was chosen (owner, 2026-12-23) and applied.** The text below is the measurement it was picked from; "today" means before.
 
 ## 1. It is 1860-1880, not only 1870
 
