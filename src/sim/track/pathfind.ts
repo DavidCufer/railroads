@@ -147,60 +147,110 @@ function candidateNeighbors(
   return out;
 }
 
-interface HeapItem {
-  f: number;
-  tile: number;
-  dir: number;
-}
+/** Direction slots of a search state: the 8 compass directions plus "no direction yet" (the start). */
+const DIR_SLOTS = 9;
 
+/**
+ * Working memory of a search, kept between calls so that a search allocates nothing (drag previews and the bench players run
+ * thousands). A search state is `tile * DIR_SLOTS + dir + 1`; an entry counts only while its stamp is the current search's, so nothing
+ * carries over from one search to the next.
+ */
+class Scratch {
+  readonly states: number;
+  stamp = 0;
+  readonly seen: Int32Array;
+  readonly closed: Int32Array;
+  readonly g: Float64Array;
+  /** The state each state was reached from (-1 = the start). */
+  readonly from: Int32Array;
+  /** Per tile: the steps out of it, worked out once per search and not once per direction it is entered from. */
+  readonly expanded: Int32Array;
+  readonly stepCount: Uint8Array;
+  readonly stepTile: Int32Array;
+  readonly stepCost: Float64Array;
+  readonly stepDir: Uint8Array;
+  /** 1 = there is track on this step already. */
+  readonly stepBuilt: Uint8Array;
+  readonly heap = new MinHeap();
+
+  constructor(readonly tiles: number) {
+    this.states = tiles * DIR_SLOTS;
+    this.seen = new Int32Array(this.states);
+    this.closed = new Int32Array(this.states);
+    this.g = new Float64Array(this.states);
+    this.from = new Int32Array(this.states);
+    this.expanded = new Int32Array(tiles);
+    this.stepCount = new Uint8Array(tiles);
+    this.stepTile = new Int32Array(tiles * 8);
+    this.stepCost = new Float64Array(tiles * 8);
+    this.stepDir = new Uint8Array(tiles * 8);
+    this.stepBuilt = new Uint8Array(tiles * 8);
+  }
+}
+let scratch: Scratch | undefined;
+
+/** Binary min-heap of search states ordered by `f`. */
 class MinHeap {
-  private items: HeapItem[] = [];
+  private f: number[] = [];
+  private state: number[] = [];
 
   get size(): number {
-    return this.items.length;
+    return this.f.length;
   }
 
-  push(item: HeapItem): void {
-    this.items.push(item);
-    let i = this.items.length - 1;
+  clear(): void {
+    this.f.length = 0;
+    this.state.length = 0;
+  }
+
+  push(f: number, state: number): void {
+    const fs = this.f;
+    const ss = this.state;
+    let i = fs.length;
+    fs.push(f);
+    ss.push(state);
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if ((this.items[parent] as HeapItem).f <= (this.items[i] as HeapItem).f) break;
-      [this.items[parent], this.items[i]] = [
-        this.items[i] as HeapItem,
-        this.items[parent] as HeapItem,
-      ];
+      const pf = fs[parent] as number;
+      if (pf <= f) break;
+      fs[i] = pf;
+      ss[i] = ss[parent] as number;
       i = parent;
     }
+    fs[i] = f;
+    ss[i] = state;
   }
 
-  pop(): HeapItem | undefined {
-    const top = this.items[0];
-    const last = this.items.pop();
-    if (this.items.length > 0 && last !== undefined) {
-      this.items[0] = last;
+  /** Removes the state with the smallest `f` (call only when `size` > 0). */
+  pop(): number {
+    const fs = this.f;
+    const ss = this.state;
+    const top = ss[0] as number;
+    const f = fs.pop() as number;
+    const state = ss.pop() as number;
+    const n = fs.length;
+    if (n > 0) {
       let i = 0;
       for (;;) {
         const l = i * 2 + 1;
-        const r = i * 2 + 2;
+        const r = l + 1;
         let smallest = i;
-        if (
-          l < this.items.length &&
-          (this.items[l] as HeapItem).f < (this.items[smallest] as HeapItem).f
-        )
+        let sf = f;
+        if (l < n && (fs[l] as number) < sf) {
           smallest = l;
-        if (
-          r < this.items.length &&
-          (this.items[r] as HeapItem).f < (this.items[smallest] as HeapItem).f
-        )
+          sf = fs[l] as number;
+        }
+        if (r < n && (fs[r] as number) < sf) {
           smallest = r;
+          sf = fs[r] as number;
+        }
         if (smallest === i) break;
-        [this.items[i], this.items[smallest]] = [
-          this.items[smallest] as HeapItem,
-          this.items[i] as HeapItem,
-        ];
+        fs[i] = sf;
+        ss[i] = ss[smallest] as number;
         i = smallest;
       }
+      fs[i] = f;
+      ss[i] = state;
     }
     return top;
   }
@@ -216,10 +266,6 @@ function octileHeuristic(map: GameMap, a: number, b: number): number {
   const straight = Math.abs(dx - dy);
   const diag = Math.min(dx, dy);
   return (straight + diag * 1.41) * 3_000; // ~cheapest plausible per-tile cost, keeps it near-admissible
-}
-
-function stateKey(tile: number, dir: number): string {
-  return `${tile}|${dir}`;
 }
 
 /** Can a new edge leaving `node` in direction `dir` connect to what is already there? */
@@ -263,82 +309,88 @@ export function findBuildPath(
     buildCostMult: 1,
     ...(options.land ? { land: options.land } : {}),
   };
-  const gScore = new Map<string, number>();
-  const cameFrom = new Map<string, { tile: number; dir: number } | null>();
+  const tiles = map.width * map.height;
+  if (!scratch || scratch.tiles !== tiles) scratch = new Scratch(tiles);
+  const w = scratch;
+  const stamp = ++w.stamp;
+  const { seen, closed, g, from, heap } = w;
+  heap.clear();
 
-  const heap = new MinHeap();
-  gScore.set(stateKey(start, -1), 0);
-  cameFrom.set(stateKey(start, -1), null);
-  heap.push({ f: octileHeuristic(map, start, goal), tile: start, dir: -1 });
+  const startState = start * DIR_SLOTS;
+  seen[startState] = stamp;
+  g[startState] = 0;
+  from[startState] = -1;
+  heap.push(octileHeuristic(map, start, goal), startState);
 
   let expansions = 0;
-  let goalKey: string | null = null;
-  const closed = new Set<string>();
+  let goalState = -1;
 
   while (heap.size > 0) {
     const current = heap.pop();
-    if (!current) break;
-    const key = stateKey(current.tile, current.dir);
-    if (closed.has(key)) continue; // stale heap entry, already expanded with a better g
-    closed.add(key);
+    if (closed[current] === stamp) continue; // stale heap entry, already expanded with a better g
+    closed[current] = stamp;
     if (expansions++ > MAX_EXPANSIONS) break;
-    if (current.tile === goal) {
-      goalKey = key;
+    const tile = Math.floor(current / DIR_SLOTS);
+    const dirIn = (current % DIR_SLOTS) - 1;
+    if (tile === goal) {
+      goalState = current;
       break;
     }
 
-    const x = current.tile % map.width;
-    const y = Math.floor(current.tile / map.width);
-    const currentG = gScore.get(key) ?? Infinity;
+    const x = tile % map.width;
+    const y = Math.floor(tile / map.width);
+    const currentG = g[current] as number;
     // Whether the step that brought the search to `current` was itself a 45° turn (i.e. not
     // straight-through) — used to detect and penalize a second consecutive turn (a zig-zag).
-    const cameIntoCurrent = cameFrom.get(key);
-    const priorDir = cameIntoCurrent ? cameIntoCurrent.dir : -1;
-    const arrivedViaTurn =
-      current.dir >= 0 && priorDir >= 0 && directionSteps(priorDir, current.dir) === 1;
-    for (const neighbor of candidateNeighbors(map, current.tile, ctx, options)) {
-      const nx = neighbor.tile % map.width;
-      const ny = Math.floor(neighbor.tile / map.width);
-      if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
-      const dir = directionIndex(Math.sign(nx - x), Math.sign(ny - y));
-      const turnSteps = current.dir < 0 ? 0 : directionSteps(current.dir, dir);
+    const cameFrom = from[current] as number;
+    const priorDir = cameFrom >= 0 ? (cameFrom % DIR_SLOTS) - 1 : -1;
+    const arrivedViaTurn = dirIn >= 0 && priorDir >= 0 && directionSteps(priorDir, dirIn) === 1;
+
+    if (w.expanded[tile] !== stamp) {
+      w.expanded[tile] = stamp;
+      let n = 0;
+      for (const step of candidateNeighbors(map, tile, ctx, options)) {
+        const nx = step.tile % map.width;
+        const ny = Math.floor(step.tile / map.width);
+        if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+        w.stepTile[tile * 8 + n] = step.tile;
+        w.stepCost[tile * 8 + n] = step.cost;
+        w.stepDir[tile * 8 + n] = directionIndex(Math.sign(nx - x), Math.sign(ny - y));
+        w.stepBuilt[tile * 8 + n] = options.respectTurns?.graph.hasEdge(tile, step.tile) ? 1 : 0;
+        n++;
+      }
+      w.stepCount[tile] = n;
+    }
+    const end = tile * 8 + (w.stepCount[tile] as number);
+    for (let k = tile * 8; k < end; k++) {
+      const next = w.stepTile[k] as number;
+      const dir = w.stepDir[k] as number;
+      const turnSteps = dirIn < 0 ? 0 : directionSteps(dirIn, dir);
       if (options.respectTurns) {
         if (turnSteps > 1) continue;
-        const { graph, stationTiles } = options.respectTurns;
-        if (!graph.hasEdge(current.tile, neighbor.tile)) {
-          if (current.dir < 0 && !endAccepts(graph, stationTiles, current.tile, dir)) continue;
-          if (neighbor.tile === goal && !endAccepts(graph, stationTiles, goal, (dir + 4) % 8)) {
-            continue;
-          }
+        if (w.stepBuilt[k] === 0) {
+          const { graph, stationTiles } = options.respectTurns;
+          if (dirIn < 0 && !endAccepts(graph, stationTiles, tile, dir)) continue;
+          if (next === goal && !endAccepts(graph, stationTiles, goal, (dir + 4) % 8)) continue;
         }
       }
       const turnPenalty = turnSteps * TURN_PENALTY_PER_STEP;
       const zigzagPenalty = turnSteps === 1 && arrivedViaTurn ? CONSECUTIVE_TURN_PENALTY : 0;
-      const tentativeG = currentG + neighbor.cost + turnPenalty + zigzagPenalty;
-      const nKey = stateKey(neighbor.tile, dir);
-      if (tentativeG < (gScore.get(nKey) ?? Infinity)) {
-        gScore.set(nKey, tentativeG);
-        cameFrom.set(nKey, { tile: current.tile, dir: current.dir });
-        heap.push({
-          f: tentativeG + octileHeuristic(map, neighbor.tile, goal),
-          tile: neighbor.tile,
-          dir,
-        });
+      const tentativeG = currentG + (w.stepCost[k] as number) + turnPenalty + zigzagPenalty;
+      const nextState = next * DIR_SLOTS + dir + 1;
+      if (seen[nextState] !== stamp || tentativeG < (g[nextState] as number)) {
+        seen[nextState] = stamp;
+        g[nextState] = tentativeG;
+        from[nextState] = current;
+        heap.push(tentativeG + octileHeuristic(map, next, goal), nextState);
       }
     }
   }
 
-  if (!goalKey) return null;
+  if (goalState < 0) return null;
 
   const path: number[] = [];
-  let cursor: string | null = goalKey;
-  while (cursor) {
-    const entry = cameFrom.get(cursor);
-    const tileStr = cursor.split("|")[0] as string;
-    path.push(Number(tileStr));
-    if (!entry) break;
-    cursor = stateKey(entry.tile, entry.dir);
-  }
+  for (let at = goalState; at >= 0; at = from[at] as number) path.push(Math.floor(at / DIR_SLOTS));
   path.reverse();
   return path;
 }

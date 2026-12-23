@@ -61,13 +61,13 @@ export function computeDensityField(map: GameMap, cities: readonly City[]): Floa
   return field;
 }
 
+function multiplier(density: number, premium: number): number {
+  return 1 + premium * Math.pow(density / LAND_DENSITY_REF, LAND_DENSITY_EXPONENT);
+}
+
 /** Land price multiplier (≥ 1) for a density. */
 export function landMultiplier(density: number, year = 1900): number {
-  return (
-    1 +
-    interpolateYear(URBAN_LAND_PREMIUM_ANCHORS, year) *
-      Math.pow(density / LAND_DENSITY_REF, LAND_DENSITY_EXPONENT)
-  );
+  return multiplier(density, interpolateYear(URBAN_LAND_PREMIUM_ANCHORS, year));
 }
 
 export interface LandPrices {
@@ -104,10 +104,9 @@ export function landPrices(state: GameState): LandPrices {
   const density = cache.density;
   const year = calendarFromTicks(state.startYear, state.ticks).year;
   const rate = LAND_BASE_PER_TILE * landYearIndex(year) * DIFFICULTY[state.difficulty].landMult;
-  return {
-    priceAt: (tile) => rate * landMultiplier(density[tile] ?? 0, year),
-    multiplierAt: (tile) => landMultiplier(density[tile] ?? 0, year),
-  };
+  const premium = interpolateYear(URBAN_LAND_PREMIUM_ANCHORS, year); // the same for every tile
+  const multiplierAt = (tile: number): number => multiplier(density[tile] ?? 0, premium);
+  return { priceAt: (tile) => rate * multiplierAt(tile), multiplierAt };
 }
 
 /** Land bought for a station of `type` at `tile`. */
