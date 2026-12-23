@@ -116,8 +116,8 @@ Algorithm (deterministic from seed):
    swamp (low + wet), dry → desert (rare, only if moisture very low), else plain.
 3. Rivers: 4–12 sources at high elevation; follow steepest descent to water, carving through local
    minima (lake if stuck > N steps). Mark tiles as `river`.
-4. Cities: place by score (flat, near river/coast, spaced ≥ 8 tiles apart). Initial sizes: mostly villages,
-   a few towns, 1–2 cities. Names from a generated list (combine syllable tables; avoid duplicates).
+4. Cities: place by score (flat, near river/coast, spaced ≥ 8 tiles apart). Initial sizes: a fifth cities,
+   two fifths towns, the rest villages (Phase 99). Names from a generated list (combine syllable tables; avoid duplicates).
 5. Industries: place raw producers by terrain affinity (§8.2), then processors near cities.
 6. Ensure playability: at least 3 pairs of towns/cities within 15–30 tiles of each other over land.
 
@@ -156,7 +156,7 @@ positions and relative sizes for the start year) but are allowed to be stylized.
 
 Tabs: **Real World** (card per region, with a small preview thumbnail rendered from the map data,
 default start year, difficulty hint) and **Random** (seed field with 🎲 button, size, water level,
-roughness, cities, resources, start year 1830/1850/1870/1900/1930/1950). Common options:
+roughness, cities, resources, start year 1830/1850/1870/1900/1930/1950, 1850 preselected; 1830 and from 1930 are marked expert). Common options:
 difficulty (Easy/Normal/Hard, §9.6), starting cash shown.
 
 ---
@@ -525,7 +525,7 @@ passengers (Phase 53): timeFactor = passengerSpeedFactor = clamp(sqrt(distanceTi
 revenue       = base × (distanceTiles / 10) × timeFactor × stationBonuses × eraInflation × difficultyRevenueMult
                 (passengers: × PARTY_SIZE, below)
 ```
-**Freight rates x2 (Phase 90, owner OK 2026-11-08).** `FREIGHT_RATE_FACTOR` = 2 in `src/data/economy.ts` multiplies the real-terms freight rate (`fareIndex`) of every ordinary freight cargo; the long-haul chain's legs (silver, uranium) keep their own rates (Phase 40). With route demand halving passenger income, a freight line (one source = about one train, the same track bill as a passenger line) paid back in 10-150 years against 1-1.5; the bench (docs/explore/freight-90.md) found the rate the lever that moved the freight share (x2: 27 % of passenger + freight income at year 10; industry output hardly moved it).
+**Freight rates x1.4 (Phase 99, owner OK 2026-12-23; x2 from Phase 90).** `FREIGHT_RATE_FACTOR` = 1.4 in `src/data/economy.ts` multiplies the real-terms freight rate (`fareIndex`) of every ordinary freight cargo; the long-haul chain's legs (silver, uranium) keep their own rates (Phase 40). With route demand halving passenger income, a freight line (one source = about one train, the same track bill as a passenger line) paid back in 10-150 years against 1-1.5; the bench (docs/explore/freight-90.md) found the rate the lever that moved the freight share (x2: 27 % of passenger + freight income at year 10; industry output hardly moved it).
 
 **Passenger fares per distance (Phase 53, 54).** Real fares were per mile or per km: Britain's 1844 Act set 1d a mile on the
 "Parliamentary" trains, the continental railways charged per-km tariffs; the old lateness collapse (20 % of the fare once a
@@ -833,7 +833,7 @@ Owner decision (2026-11-07, after the exploration `docs/explore/passengers-2.md`
 1. **Every pair of towns your trains connect is one route with its own number.** People a month each way
    `routeDemandPerMonth = pairShare x sqrt(popA x popB) x trips per head / PARTY_SIZE x (refTiles / d) ^ exponent` (the last factor
    only beyond `refTiles` = 20 tiles; d = tiles between the two stations; `pairShare` 0.33, exponent 0.5). Trips per head is the
-   Phase 35C/69 table (`tripsPerHeadPerMonth`, x `TRIPS_GAME_SCALE`). The number is symmetric and **does not depend on any other
+   Phase 35C/69 table (`tripsPerHeadPerMonth`). The number is symmetric and **does not depend on any other
    route**: another train, or another line to the same town, never takes a route's people; and it is the most the route can ever
    carry. A town with several stations splits its people by covered tiles (§8.3); a station sends its part.
 2. **Direct service only.** A town is a route of a station only if a train of that station **calls at it** (a stop of one of its
@@ -1289,3 +1289,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 94] §7 the buy wizard's estimate shows what the company would gain (`TrainEstimate.gain`), not the new train's own books: people it would only take from trains already running there add nothing, and its part of the head office is counted. On a line with trains to spare it goes towards or below zero.
 - [Phase 95] §7 the estimate counts nothing for cargo whose only takers at the stop need another input that no train of the company brings (Steel Mill: coal and iron ore), and names that input. §8.2 is unchanged: such works still take the first cargo until their store is full.
 - [Phase 96] §9.5d trips per head (`TRIPS_PER_HEAD_ANCHORS`) grow from 1850 to 1880 (0.0113, 0.0165 in 1860, 0.0220 in 1870, 0.0332 in 1880) instead of tripling by 1860; unchanged before 1850 and practically from 1880 on.
+- [Phase 99] Balance tuned together against `docs/BALANCE_REPORT.md` (owner OK 2026-12-23): §8 `TRIPS_GAME_SCALE` (0.8) and §9.5 `PASSENGER_FARE_FACTOR` (0.92) removed, `FREIGHT_RATE_FACTOR` 2 -> 1.4; §4.2 random maps start with a fifth cities and two fifths towns; Hard pays 10 % less (was 20 %); §4.4 random maps preselect 1850 and mark 1830 as expert.

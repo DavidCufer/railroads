@@ -76,7 +76,7 @@ export const DIFFICULTY: Record<Difficulty, DifficultyDef> = {
   },
   hard: {
     startingCash: 600_000,
-    revenueMult: 0.8,
+    revenueMult: 0.9, // Phase 99 (owner's OK, 2026-12-23): was 0.8
     buildCostMult: 1.2,
     landMult: 1.5,
     breakdownMult: 1.5,
@@ -107,6 +107,11 @@ export const ERA_START_CASH_MULT: ReadonlyArray<readonly [number, number]> = [
 
 /** From this start year the New Game screen calls the start an expert one. */
 export const EXPERT_START_YEAR = 1930;
+/** Phase 99 (owner's OK): so are random maps up to this year: weak engines, and no big towns near each other as on the real maps. */
+export const EXPERT_RANDOM_UNTIL = 1830;
+export function isExpertStart(startYear: number, randomMap: boolean): boolean {
+  return startYear >= EXPERT_START_YEAR || (randomMap && startYear <= EXPERT_RANDOM_UNTIL);
+}
 
 /** The cash a company starts with: the difficulty's figure times the era's multiple. */
 export function startingCashFor(difficulty: Difficulty, startYear: number): number {
