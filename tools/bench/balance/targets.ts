@@ -32,7 +32,7 @@ export const ERA_YEARS = 10;
 /** Random maps: every seed is another map. Real maps: only events and prices differ. */
 export const RANDOM_SEEDS = [1, 2, 3, 4, 5, 6] as const;
 export const REAL_SEEDS = [1, 2, 3] as const;
-/** Goal games run to the end of the gold goal's year. Random maps: gold is due 50 years after the start. */
+/** Goal games run to the end of the gold goal's year. */
 export const REAL_GOLD_YEAR: Record<RealMap, number> = {
   "central-eu": 1875,
   gb: 1865,
@@ -40,9 +40,14 @@ export const REAL_GOLD_YEAR: Record<RealMap, number> = {
   "us-west": 1900,
 };
 export const RANDOM_GOAL_STARTS = [1830, 1870, 1900] as const;
-export const RANDOM_GOAL_YEARS = 50;
+/** Their gold is due after 50 years; games stop at 30 (late years with hundreds of trains take the longest to play and add the least). */
+export const RANDOM_GOAL_YEARS = 30;
+/** Only money goals are judged: the bots earn, they do not try to grow a town, reach a city or deliver a cargo. */
+export const isMoney = (type: string): boolean =>
+  type === "annualProfit" || type === "annualRevenue";
 
-/** `simple` = the canary's player (Phase 83 "cautious"); `good` = the same, but buys trains by the game's estimate and starts second lines. */
+/** `simple` = the canary's player (Phase 83 "cautious"): one network, at most 8 trains a line. `good` = buys trains by the game's estimate,
+ * starts second lines, and plays every game twice, towns first and freight first; the better game counts. */
 export type Player = "simple" | "good";
 export interface Job {
   kind: "era" | "goal";
@@ -57,6 +62,8 @@ export interface Row extends Job {
   id: string;
   /** Fingerprint of the game and player code the row was made with. */
   code: string;
+  /** How the better of the good player's two games was played. */
+  style: "simple" | "passengers" | "freight";
   startCash: number;
   /** Operating profit and revenue per completed year, $ of that year. */
   profit: number[];
@@ -91,7 +98,7 @@ export function allJobs(quick: boolean): Job[] {
       out.push({ ...goal, map, start, seed, years: REAL_GOLD_YEAR[map] - start + 1 });
   for (const seed of randomSeeds)
     for (const start of RANDOM_GOAL_STARTS)
-      out.push({ ...goal, map: "random", start, seed, years: RANDOM_GOAL_YEARS + 1 });
+      out.push({ ...goal, map: "random", start, seed, years: RANDOM_GOAL_YEARS });
   for (const player of ["good", "simple"] as const)
     for (const difficulty of ["normal", "hard"] as const) {
       const era = { kind: "era", difficulty, player, years: ERA_YEARS } as const;

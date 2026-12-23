@@ -49,6 +49,8 @@ export interface Estimate {
   costs: number;
   profit: number;
   payback: number;
+  /** Passenger estimates: what one full car-load pays for the trip. */
+  fullCarFare?: number;
 }
 
 export function estimatePayback(
@@ -100,7 +102,14 @@ export function estimatePayback(
         repairUnitsPerTile(loco) * repairCostPerUnit(loco, 0, year) +
         wearUnitsPerTile(loco, cars, kmh * AVERAGE_SPEED_SHARE) * wearCostPerUnit(year));
   const profit = revenue - costs;
-  return { price, revenue, costs, profit, payback: profit > 0 ? price / profit : Infinity };
+  return {
+    price,
+    revenue,
+    costs,
+    profit,
+    payback: profit > 0 ? price / profit : Infinity,
+    fullCarFare,
+  };
 }
 
 /** The same payback for a freight train: one loaded leg a year-fraction at a time, the other way empty, limited by what the
@@ -112,6 +121,8 @@ export function estimateFreightPayback(
   distanceTiles: number,
   cargo: CargoType,
   carloadsPerYear: number,
+  /** Phase 98: count on slower trips and on some of the output spoiling or missing the train (what built lines showed). */
+  careful = false,
 ): Estimate {
   const year = calendarFromTicks(state.startYear, state.ticks).year;
   const cars = Array.from({ length: nCars }, () => {
@@ -131,12 +142,12 @@ export function estimateFreightPayback(
   const dwellDays = Math.max(MIN_LOADING_TICKS, nCars * 2 * TICKS_PER_CAR_HANDLED) / 24;
   const cycleDays = (2 * distanceTiles) / tilesPerDay + 2 * dwellDays + turnaroundTicks(loco) / 24;
   const tripsPerYear = DAYS_PER_YEAR / cycleDays;
-  const carloads = Math.min(tripsPerYear * nCars, carloadsPerYear);
+  const carloads = Math.min(tripsPerYear * nCars, carloadsPerYear) * (careful ? 0.95 : 1);
   const fare = computeRevenue(
     state,
     cargo,
     distanceTiles,
-    distanceTiles / tilesPerDay,
+    (distanceTiles / tilesPerDay) * (careful ? 1.1 : 1),
     loco.maxSpeedKmh,
   );
   const revenue = carloads * fare;

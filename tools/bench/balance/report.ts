@@ -5,9 +5,11 @@ import {
   ERA_YEARS,
   JUDGED_STARTS,
   RANDOM_GOAL_STARTS,
+  RANDOM_GOAL_YEARS,
   REAL_MAPS,
   STARTS,
   TARGETS,
+  isMoney,
   type Player,
   type RealMap,
   type Row,
@@ -79,7 +81,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
     out.push(
       "## 1. Every start",
       "",
-      `Good player. First line: years until it has earned back track, stations and trains (Normal, median; target ${TARGETS.firstLinePayback.join("-")}). Profit: median a year in 1830 dollars, Normal.`,
+      `Good player: plays every game twice, towns first and freight first, and the better one counts. First line: years until it has earned back track, stations and trains (Normal, median; target ${TARGETS.firstLinePayback.join("-")}). Profit: median a year in 1830 dollars, Normal.`,
       `Hard: its profit of ${ERA_YEARS} years as a share of Normal's (target ${TARGETS.hardShare.map((x) => `${x * 100} %`).join("-")}).`,
       "",
     );
@@ -102,6 +104,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
           `${Number.isFinite(pb) ? pb.toFixed(1) : "never"} ${mark(pbOk)}`,
           k(median(n.map((r) => mean(r, 4, 5)))),
           k(median(n.map((r) => mean(r, 9, 10)))),
+          [...new Set(n.map((r) => r.style))].join(" / "),
           h.length
             ? `${Number.isFinite(s) ? `${Math.round(s * 100)} %` : "Normal loses money"} ${mark(sOk)}`
             : "-",
@@ -115,6 +118,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
         "First line",
         "Profit, years 4-5",
         "Years 9-10",
+        "Best played",
         "Hard / Normal",
         "Bankrupt, Normal / Hard",
       ],
@@ -162,7 +166,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
     out.push(
       "## 3. Goals",
       "",
-      "Games to the end of the gold goal's year, good player, Normal. Target: gold in a third to two thirds of them. Bronze and silver are shown, not judged. The bot does not aim for goals: it only earns.",
+      `Good player, Normal, to the end of the gold goal's year (random maps: ${RANDOM_GOAL_YEARS} years) or until the money goals are reached. Target: gold in a third to two thirds of the games. Only gold goals that ask for money are judged, and bronze and silver are shown: the bots earn, they do not aim for towns or deliveries.`,
       "",
     );
     const cases = CASES.filter(
@@ -172,7 +176,9 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
       const games = rows.filter((r) => r.kind === "goal" && r.map === map && r.start === start);
       if (!games.length) return [];
       const cell = (tier: string): string => {
-        const gs = games.flatMap((r) => r.goals.find((g) => g.tier === tier) ?? []);
+        const all = games.flatMap((r) => r.goals.find((g) => g.tier === tier) ?? []);
+        const money = all.filter((g) => isMoney(g.type));
+        const gs = tier === "gold" && money.length > 0 ? money : all;
         const first = gs[0];
         if (!first) return "-";
         const years = gs.flatMap((g) =>
@@ -182,9 +188,10 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
           gs.map((g) => `${g.type}${g.amount ? ` ${g.amount.toLocaleString("en-US")}` : ""}`),
         );
         const what = `${kinds.size === 1 ? [...kinds][0] : "varies"} by ${first.byYear}`;
-        const text = `${what}: ${years.length} of ${games.length}${years.length ? ` (median ${Math.round(median(years))})` : ""}`;
+        const text = `${what}: ${years.length} of ${gs.length}${years.length ? ` (median ${Math.round(median(years))})` : ""}`;
         if (tier !== "gold") return text;
-        const ok = within(years.length / games.length, TARGETS.goldShare);
+        if (!isMoney(first.type)) return `${what}: not judged`;
+        const ok = within(years.length / gs.length, TARGETS.goldShare);
         res.push(ok);
         return `${text} ${mark(ok)}`;
       };
