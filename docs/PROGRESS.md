@@ -8059,3 +8059,11 @@ No game number and no test bound changed; the owner picks an option.
 - **Goals not changed.** Re-benched the Phase 90 way (`docs/explore/data/goals96.jsonl`: V2 seeds 1-3 for 1840 and 1870, two Hard, one Strategist). The old bench player stalls after year 10 and earns more on Hard than on Normal in 1870 (year-16 profit $0.59M against $0.25M), so its medians would make the gold goals trivial (Central Europe $1.1M -> $0.22M).
 - **Reach:** with the player that builds second lines, Central Europe gold comes in 1853 (limit 1875), Great Britain gold in 1864 (limit 1865; 1852 before D) and US East silver in 1854 (limit 1880). US West silver and gold are out of reach, silver before D too.
 - Checks with option D: typecheck and lint clean; unit tests 995 passed, 1 skipped; e2e 156 + 155 passed.
+
+
+## Phase 98: one balance report (branch `claude/balance-report`)
+No balance number, goal or test bound changed.
+- **Report:** `npm run balance` plays 222 games (every start the menu offers, Normal and Hard, two players) and writes `docs/BALANCE_REPORT.md`, judged against `tools/bench/balance/targets.ts`. Resumable; rows in `docs/bench/balance.jsonl` count only for the code they were played with. About an hour on four cores.
+- **Good player:** it counted the same travellers once per train, never looked at freight for a first line, and forgot the engine shed and livestock pens. `setReadsDemand` (off by default, older players unchanged) corrects that; the report plays each good game towns first and freight first and keeps the better.
+- **Speed, same results:** the route search keeps its working memory in typed arrays (900 random routes on real saves identical, about 6 times faster); junction checks compare claims before following queues. Whole games give the same yearly profits (Central Europe 1840 and 1870, Great Britain 1830, US East 1830).
+- **Finding:** `docs/explore/balance-98.md`. Freight x2 makes Central Europe about five times richer than other maps; random maps from 1830 have no good first line.
