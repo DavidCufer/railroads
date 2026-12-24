@@ -8107,3 +8107,4 @@ No balance number, goal or test bound changed.
 - Quiet until the first tap, while the page is hidden, and for engines while paused or zoomed out below 0.7x. At most three engines at once; coins, news and
   whistles have a shortest gap, so 8x speed does not rattle.
 - Levels were set from measured loudness (A-weighted) and checked on spectrograms, not by ear.
+- Checks: typecheck and lint clean; unit tests 1012 passed, 1 skipped; e2e 159 + 159 passed (eight unit and five e2e tests new).
