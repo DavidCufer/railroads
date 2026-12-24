@@ -71,6 +71,8 @@ export interface ConfirmBarOptions {
   /** Replaces the default button label / adds a lead-in line (station removal: "Remove Ashtown"). */
   title?: string;
   confirmLabel?: string;
+  /** One line over the bar, shown before the money is spent (Phase 101). */
+  note?: HTMLElement;
   onConfirm: () => void;
   onCancel: () => void;
   onCycleBridge?: () => void;
@@ -126,6 +128,7 @@ export function showConfirmBar(container: HTMLElement, options: ConfirmBarOption
     ),
   );
 
+  if (options.note) children.push(h("div", { className: "confirm-bar-note" }, options.note));
   confirmBarEl = h("div", { className: "confirm-bar" }, ...children);
   container.appendChild(confirmBarEl);
 }

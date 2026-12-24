@@ -3469,4 +3469,9 @@ Status: [x] freight x1.4, no passenger multipliers, larger towns, Hard 10 % less
 Owner (2026-12-23): start on the first lines; then "just fix those balances, no need for me to approve everything". Branch `claude/first-lines`;
 details in `docs/explore/balance-100.md`.
 Status: [x] first lines measured on their own [x] US West works [x] grown mines and farms after 1900 [x] 1950 no longer expert [x] goals re-measured
-[x] full report [ ] Hard: GB and US East too mild, random 1850 too hard [ ] tell the player about a missing input before the track is built
+[x] full report [ ] Hard: GB and US East too mild, random 1850 too hard [x] tell the player about a missing input before the track is built (Phase 101)
+
+## Phase 101 — Steelworks warning before the track is built
+
+Owner (2026-12-24): yes, add it. Branch `claude/steelworks-warning`.
+Status: [x] track bar [x] mine panel, "Nearest buyers" [x] new-station sheet

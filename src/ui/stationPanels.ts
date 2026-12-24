@@ -38,12 +38,14 @@ import { chainPayEstimate } from "../sim/economy/longHaulPay";
 import { processorStatus } from "../sim/economy/processing";
 import { stationCatchmentTiles } from "../sim/stations/placement";
 import { previewStationEconomy, stationStorageCap, type StationEconomy } from "../sim/stations";
+import type { Industry } from "../sim/economy/types";
 import type { Station } from "../sim/stations/types";
 import type { GameState } from "../sim/state";
 import { calendarFromTicks } from "../sim/time";
 import { SMALL_TOWN_ROAD_SINCE, STATION_STAFF, smallTownRoadLoss } from "../data/economy";
 import { stationMonthlyCost } from "../sim/finance/costs";
-import { cargoChip, cargoDemandTile } from "./infoPanels";
+import { missingInputs } from "../sim/trains/loading";
+import { cargoChip, cargoDemandTile, missingInputNote } from "./infoPanels";
 import { h } from "./h";
 import type { FlowPeriod } from "../sim/stations/flow";
 import { acceptorsOf } from "../sim/stations/acceptors";
@@ -693,6 +695,38 @@ export interface StationPlacementCallbacks {
   onClose: () => void;
 }
 
+/** The industries a station of `type` at `tile` would reach. */
+function industriesInReach(state: GameState, tile: number, type: StationType): Industry[] {
+  const radius = STATION_TYPE_DEFS[type].catchmentRadius;
+  const ids = new Set(
+    stationCatchmentTiles(state.map, tile, radius).map((t) => state.map.industryId[t] as number),
+  );
+  return [...ids].flatMap((id) => (id >= 0 ? (state.industries[id] ?? []) : []));
+}
+
+/** Phase 101: the works a station here would reach that need more than one input, with those nobody brings. */
+function worksNotes(state: GameState, tile: number, type: StationType): Node[] {
+  return industriesInReach(state, tile, type).flatMap(
+    (works) => missingInputNote(works.type, missingInputs(state, works.id)) ?? [],
+  );
+}
+
+/** Phase 101: the same for a track not built yet, by what stands at its two ends: "Steel Mill stops buying without iron ore" for one
+ * from a coal mine to a mill. */
+export function trackEndsNote(state: GameState, path: readonly number[]): HTMLElement | null {
+  const ends = [path[0], path[path.length - 1]].filter((t): t is number => t !== undefined);
+  const near = ends.flatMap((t) => industriesInReach(state, t, rememberedStationType()));
+  for (const works of near) {
+    const missing = missingInputs(state, works.id);
+    const carrying = missing.find((c) =>
+      near.some((i) => i !== works && INDUSTRIES[i.type].produces[c] !== undefined),
+    );
+    const note = missingInputNote(works.type, missing, carrying);
+    if (note) return note;
+  }
+  return null;
+}
+
 /** Opens the "New Station" placement panel for `tile` (already validated as a legal site by the
  * caller — SPEC §6.1: straight/diagonal through-track or a dead-end, not already a station). The
  * panel is built once and updated in place as the player taps between types, rather than
@@ -775,6 +809,7 @@ export function openStationPlacementPanel(
     statsEl.replaceChildren(statsGrid(selectedType, year));
     economyEl.replaceChildren(
       ...economyBody(container, economy, undefined, undefined, undefined, state),
+      ...worksNotes(state, tile, selectedType),
     );
     buildBtn.replaceChildren(
       icon("hammer", "icon-sm"),

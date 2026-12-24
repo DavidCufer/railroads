@@ -8084,3 +8084,9 @@ No balance number, goal or test bound changed.
 - **Tests:** a random map's gold is held against the report's games (a third to two thirds reach it) instead of the reference operator's 0.8-3x. `startCash` states Hard's cash for 1900-1949 only; `phase41.spec` expects no expert label on 1950. New `startingGrowth.test.ts`.
 - `us-west.json`: three works appended by hand, everything else unchanged (a full regeneration would move other industries).
 - Checks: typecheck and lint clean; unit tests 1004 passed, 1 skipped; e2e 156 + 155 passed.
+
+
+## Phase 101: steelworks warning before the track is built (branch `claude/steelworks-warning`)
+- `missingInputs` (loading.ts, pure) lists the inputs of an all-inputs works that no running train brings; `missingPartner` uses it too.
+- Shown over the track bar (by what stands at the two ends), under the mine's nearest buyer and in the new-station sheet.
+- Checks: typecheck and lint clean; unit tests 1004 passed, 1 skipped; e2e 157 + 156 passed (two new).
