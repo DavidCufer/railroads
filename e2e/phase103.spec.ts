@@ -22,10 +22,29 @@ test("nothing sounds before the first tap; then a train is heard, but not from f
   await expect
     .poll(async () => (await audio(page)).played, { timeout: 20_000 })
     .toEqual(expect.arrayContaining(["steamToot", "chuffA", "chuffB", "clack"]));
-  expect((await audio(page)).loops).toContain("windLoop");
+  expect((await audio(page)).loops).not.toContain("wavesLoop"); // inland
 
-  // Far out there is no engine and no wind.
-  await centerOn(page, 58, 35, 0.4);
+  // Out at sea there are waves; from far away there is nothing.
+  const sea = await page.evaluate(() => {
+    const m = window.__game!.getMap() as unknown as {
+      width: number;
+      height: number;
+      terrain: Uint8Array;
+    };
+    const wet = (x: number, y: number): boolean => m.terrain[y * m.width + x] === 6; // water
+    for (let y = 8; y < m.height - 8; y++)
+      for (let x = 14; x < m.width - 14; x++) {
+        let n = 0;
+        for (let dx = -12; dx <= 12; dx += 4)
+          for (let dy = -4; dy <= 4; dy += 4) if (wet(x + dx, y + dy)) n++;
+        if (n >= 20) return { x, y };
+      }
+    return null;
+  });
+  expect(sea).not.toBeNull();
+  await centerOn(page, sea!.x, sea!.y, 1);
+  await expect.poll(async () => (await audio(page)).loops).toContain("wavesLoop");
+  await centerOn(page, sea!.x, sea!.y, 0.4);
   await expect.poll(async () => (await audio(page)).loops).toEqual([]);
 });
 

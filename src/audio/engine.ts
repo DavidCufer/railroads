@@ -32,8 +32,8 @@ const GAIN: Record<SoundName, number> = {
   birdC: 0.014,
   dieselLoop: 0.3,
   electricLoop: 0.095,
-  windLoop: 0.037,
-  wavesLoop: 0.047,
+  windLoop: 0.022,
+  wavesLoop: 0.026,
 };
 
 /** Shortest time (seconds) between two plays: a busy month at 8x must not become a rattle. */

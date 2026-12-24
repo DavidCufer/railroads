@@ -482,8 +482,8 @@ const RECIPES: Record<SoundName, (rate: number) => Float32Array> = {
   },
   windLoop: (r) => {
     const t = new Track(r, 9);
-    t.noise(0, 9, 13, "low", 420, 0.6, (s) => 0.7 + 0.3 * Math.sin((TAU * s) / 8));
-    t.noise(0, 9, 14, "band", 700, 0.8, (s) => 0.25 + 0.2 * Math.sin((TAU * s) / 4 + 1));
+    t.noise(0, 9, 13, "low", 420, 0.6, () => 0.8);
+    t.noise(0, 9, 14, "band", 700, 0.8, () => 0.2);
     return t.loop(1);
   },
   wavesLoop: (r) => {

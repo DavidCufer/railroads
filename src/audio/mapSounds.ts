@@ -45,6 +45,19 @@ export function whistleOf(traction: Traction): "steamToot" | "dieselHorn" | "ele
   return traction === "steam" ? "steamToot" : traction === "diesel" ? "dieselHorn" : "electricHorn";
 }
 
+/** Wind comes as a soft gust now and then: heard all the time, it sounded like the sea. */
+export const GUST_EVERY_S = 47;
+export const GUST_LENGTH_S = 9;
+export function gustAt(seconds: number): number {
+  const t = (seconds % GUST_EVERY_S) - (GUST_EVERY_S - GUST_LENGTH_S);
+  return t <= 0 ? 0 : Math.sin((Math.PI * t) / GUST_LENGTH_S) ** 2;
+}
+
+/** Waves are for the coast: silent until water fills a quarter of the view. */
+export function wavesVolume(water: number): number {
+  return Math.min(1, Math.max(0, (water - 0.25) * 2));
+}
+
 interface Voice {
   nextPuff: number;
   nextClack: number;
@@ -165,8 +178,8 @@ export function updateMapSounds(
     nextLook = now + 0.5;
     look(state, camera, w, h);
     const air = close ? 1 : 0;
-    setLoop("wind", "windLoop", air * (1 - scenery.water * 0.6) * 0.8);
-    setLoop("waves", "wavesLoop", air * Math.min(1, scenery.water * 2.5));
+    setLoop("wind", "windLoop", air * gustAt(now) * (1 - scenery.water * 0.6));
+    setLoop("waves", "wavesLoop", air * wavesVolume(scenery.water));
   }
   if (now >= nextBird) {
     nextBird = now + 5 + Math.random() * 11;

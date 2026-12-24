@@ -3485,4 +3485,4 @@ Status: [x] mountains as ranges [x] smooth rivers [x] cargo badges and texture w
 
 Owner (2026-12-24): start on the sound. Branch `claude/sound`.
 Status: [x] trains in view (steam, diesel, electric, whistles, rail joints) [x] building, money, news, goals, buttons [x] wind, birds, waves, church
-bell [x] Off / Low / Normal [ ] owner has listened and set the levels [ ] music (not planned)
+bell [x] Off / Low / Normal [x] owner has listened: fewer waves [ ] music (not planned)

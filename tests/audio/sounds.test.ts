@@ -3,9 +3,12 @@ import { isTooSoon } from "../../src/audio/engine";
 import { coinSound, engineSound, newsSound } from "../../src/audio/eventSounds";
 import {
   MAP_SOUND_MIN_ZOOM,
+  GUST_EVERY_S,
   clackInterval,
+  gustAt,
   puffInterval,
   screenGain,
+  wavesVolume,
 } from "../../src/audio/mapSounds";
 import { SOUND_NAMES, synthesize } from "../../src/audio/synth";
 import type { NewsItem } from "../../src/sim/news";
@@ -52,6 +55,20 @@ describe("what is heard", () => {
     expect(screenGain(400, 180, 800, 360, 1)).toBeLessThan(middle);
     expect(screenGain(400, 180, 800, 360, MAP_SOUND_MIN_ZOOM - 0.01)).toBe(0);
     expect(screenGain(900, 180, 800, 360, 2)).toBe(0);
+  });
+
+  it("has long quiet between gusts, and waves only at the coast", () => {
+    let quiet = 0;
+    let loudest = 0;
+    for (let s = 0; s < GUST_EVERY_S; s++) {
+      if (gustAt(s) === 0) quiet++;
+      loudest = Math.max(loudest, gustAt(s));
+    }
+    expect(quiet / GUST_EVERY_S).toBeGreaterThan(0.75);
+    expect(loudest).toBeGreaterThan(0.9);
+    expect(wavesVolume(0.2)).toBe(0);
+    expect(wavesVolume(0.5)).toBeCloseTo(0.5);
+    expect(wavesVolume(1)).toBe(1);
   });
 
   it("puffs and clacks faster at speed, within limits", () => {
