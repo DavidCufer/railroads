@@ -984,7 +984,7 @@ export const strings = {
     } as Record<string, string>,
     doneCount: (done: number, total: number) => `${done}/${total}`,
     types: {
-      connect: (cities: string) => `Connect ${cities} by rail`,
+      connect: (cities: string) => `Connect ${cities}`,
       annualRevenue: (amount: string) => `Annual revenue ${amount}`,
       annualProfit: (amount: string) => `Yearly profit ${amount}`,
       cityTier: (city: string, tier: string) => `${city} reaches ${tier}`,

@@ -83,6 +83,18 @@ export interface Row extends Job {
   trains: number;
   seconds: number;
 }
+/**
+ * The year a goal was reached in time, or null. The game books a year's profit goal on 1 January of the next year (and still counts it, whatever the
+ * deadline), after the row's last look at it on 31 December, so `reached` is a year late and misses the last year; the profits themselves tell.
+ */
+export function reachedInTime(row: Row, goal: Row["goals"][number]): number | null {
+  let year = goal.reached;
+  if (goal.type === "annualProfit" && goal.amount !== undefined) {
+    const i = row.profit.findIndex((p) => p >= goal.amount!);
+    year = i < 0 ? null : row.start + i;
+  }
+  return year !== null && year <= goal.byYear ? year : null;
+}
 export const jobId = (j: Job): string =>
   `${j.kind}/${j.map}/${j.start}/${j.difficulty}/${j.player}/${j.seed}`;
 

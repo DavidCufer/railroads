@@ -113,11 +113,16 @@ export function isExpertStart(startYear: number, randomMap: boolean): boolean {
   return startYear >= EXPERT_START_YEAR || (randomMap && startYear <= EXPERT_RANDOM_UNTIL);
 }
 
-/** The cash a company starts with: the difficulty's figure times the era's multiple. */
+/** Phase 99 (owner's OK, 2026-12-23): from this start year Hard gets Normal's starting cash. With $600k its first line in 1900 took
+ * nearly all of it, and ten years earned 5 % of Normal's; Hard stays harder by fares, credit, taxes and crises. */
+export const HARD_FULL_CASH_FROM = 1900;
+
+/** The cash a company starts with: the difficulty's figure (Hard: Normal's from `HARD_FULL_CASH_FROM`) times the era's multiple. */
 export function startingCashFor(difficulty: Difficulty, startYear: number): number {
   let mult = 1;
   for (const [from, m] of ERA_START_CASH_MULT) if (startYear >= from) mult = m;
-  return DIFFICULTY[difficulty].startingCash * mult;
+  const own = difficulty === "hard" && startYear >= HARD_FULL_CASH_FROM ? "normal" : difficulty;
+  return DIFFICULTY[own].startingCash * mult;
 }
 
 export const DEFAULT_DIFFICULTY: Difficulty = "normal";

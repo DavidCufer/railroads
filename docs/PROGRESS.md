@@ -8067,3 +8067,12 @@ No balance number, goal or test bound changed.
 - **Good player:** it counted the same travellers once per train, never looked at freight for a first line, and forgot the engine shed and livestock pens. `setReadsDemand` (off by default, older players unchanged) corrects that; the report plays each good game towns first and freight first and keeps the better.
 - **Speed, same results:** the route search keeps its working memory in typed arrays (900 random routes on real saves identical, about 6 times faster); junction checks compare claims before following queues. Whole games give the same yearly profits (Central Europe 1840 and 1870, Great Britain 1830, US East 1830).
 - **Finding:** `docs/explore/balance-98.md`. Freight x2 makes Central Europe about five times richer than other maps; random maps from 1830 have no good first line.
+
+
+## Phase 99: balance tuned together (branch `claude/balance-tuning`)
+- **Numbers and results:** `docs/explore/balance-99.md`, `docs/BALANCE_REPORT.md`. Targets met: first line 4 of 10 (unchanged), Hard 6 of 10 (was 2), start years 2 of 2, gold 6 of 6 (was 2).
+- **Test limits moved with the owner's OK (2026-12-23):** 1900 passengers/coal < 3.0 (was 2.6, measured 2.81); canary rows 1840 Normal, 1900 Normal, 1930 Normal and 1930 Hard re-recorded, same bands. 1930 Hard was shown to the owner as $530k and recorded at $759k, after the extra starting cash.
+- **Tests that state a changed value:** Hard's 10 % (`economicModel`, `phase47Strings`), Hard's cash from 1900 (`startCash`), a 40,000 town's 1,308 travellers (`phase35.spec`).
+- **Goal test:** the region goals are held against the report's games, no longer against the table they were computed from; it fails when a goal changes without a new report. A random map's generated gold still uses the reference operator.
+- **E2E:** seed 12345 now has Falside where Dunville was, so `phase17`, `stations` and `trains` use its tiles. The goals panel says "Connect A – B" (word ceiling 27, was 28 words).
+- Checks: typecheck and lint clean; unit tests 997 passed, 1 skipped; e2e 156 + 155 passed.

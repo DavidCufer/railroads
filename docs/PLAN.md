@@ -3454,4 +3454,12 @@ Status: [x] a bench player that plays every era alike [x] cause: trips per head 
 
 Owner (2026-12-23): OK to the four steps. Branch `claude/balance-report`; details in `docs/explore/balance-98.md`.
 Status: [x] targets as data [x] one report for every map, start and difficulty (`npm run balance`) [x] good player corrected [x] first full run
-[x] mixes tried [ ] owner: OK the proposed mix [ ] apply it and confirm with the full report [ ] set each map's goals from the report and replace the circular goal test
+[x] mixes tried [x] owner: OK the proposed mix [x] apply it and confirm with the full report [x] set each map's goals from the report and replace the circular goal test (Phase 99)
+
+## Phase 99 — Balance tuned together
+
+Owner (2026-12-23): OK to the five changes, then to three goals, Hard's starting cash and two test limits. Branch `claude/balance-tuning`;
+details in `docs/explore/balance-99.md`.
+Status: [x] freight x1.4, no passenger multipliers, larger towns, Hard 10 % less, 1850 preselected [x] Hard: Normal's cash from 1900
+[x] goals of GB, Central Europe and US West from their own games [x] goal test against the report [x] full report
+[ ] owner: first lines on the real maps, Hard in 1930 and 1950

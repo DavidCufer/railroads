@@ -57,13 +57,14 @@ describe("Phase 26A passenger & mail balance", () => {
     expect(ratio).toBeLessThan(3.5);
   });
 
-  it("1900: Town↔Town passengers earn 1.1-2.6x a coal train (measured 1.39x with route demand, coal rates x2)", () => {
+  it("1900: Town↔Town passengers earn 1.1-3.0x a coal train (measured 2.81x with coal rates x1.4)", () => {
     const ratio = paxVsCoal(1900, "atlantic-4-4-2");
     // Phase 69 (owner OK 2026-10-24): was > 1.8, measured 1.61 with travellers at 0.8x (TRIPS_GAME_SCALE).
     // Phase 80 (owner OK 2026-11-02): was > 1.5, measured 1.477 with passenger fares x0.92; coal is unchanged.
     // Phase 90 (owner OK 2026-11-08, freight rates x2, route demand): was > 1.4, measured 1.39.
     expect(ratio).toBeGreaterThan(1.1);
-    expect(ratio).toBeLessThan(2.6);
+    // Phase 99 (owner OK 2026-12-23, freight x1.4, no x0.8 and x0.92 on passengers): was < 2.6, measured 2.81.
+    expect(ratio).toBeLessThan(3.0);
   });
 
   it("by 1880 a coal line whose mine grew with its served share earns >= 0.9x a comparable passenger line (simulated 1860-1880)", () => {

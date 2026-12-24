@@ -621,7 +621,7 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
 
 ### 9.1 Starting conditions
 
-- Starting cash: $1,000,000 (Easy $1.5M, Hard $600k) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
+- Starting cash: $1,000,000 (Easy $1.5M, Hard $600k, from a 1900 start $1.0M as Normal: Phase 99) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
   (`ERA_START_CASH_MULT`, Phase 41: the first line and its first train cost the same share of the cash as in 1900). The New
   Game screen labels those starts "Expert: few, expensive first lines".
 - Loans: take in $100k increments up to a credit limit = the lower of 50% of company net worth and 5× the last twelve
@@ -939,7 +939,7 @@ two shuttles earn and shuttles turn round faster.
 
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| Cash | $1.5M | $1.0M | $0.6M |
+| Cash | $1.5M | $1.0M | $0.6M ($1.0M from 1900) |
 | Revenue mult | 1.25 | 1.0 | 1.0 (was 0.8; Hard is now harder through tax, not fares) |
 | Build cost mult | 0.8 | 1.0 | 1.2 |
 | Breakdowns | ×0.5 | ×1 | ×1.5 |
@@ -1031,7 +1031,7 @@ Each real-world region ships with 1–2 optional goal sets (bronze/silver/gold),
 - `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $2.5M by 1880", "Chicago reaches Metropolis".
 - `gb`: "Connect London–Birmingham–Manchester–Liverpool by 1845", "Deliver 1,000 carloads of coal in a year".
 - `central-eu`: "Cross the Alps: connect Munich/Vienna to Milan or Venice/Trieste", "Electrify 120 tiles by 1930".
-- `gb` gold: "Yearly profit $2.1M by 1870" (the strong player's year-12 median, 1870 row, in 1870 money; year 16 would be $4.2M = 3.5x the reference operator, over the 3x limit); `central-eu` gold: "Yearly profit $170k by 1930" (the 1930 row is the cautious bot's medians: the strong bot goes bankrupt in 7 of 10 1930 Normal runs, the owner keeps 1930 hard, so a 1930 goal is what a surviving player earns). Phase 69 medians, `docs/bench/phase69.md`.
+- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $1.2M by 1880" (Phase 99: amounts that two of the balance report's three games on the map reach in time).
 - `us-west`: "Connect Sacramento to Salt Lake City by 1870", "Annual revenue $1.7M by 1920".
 
 **No goal counts cash or net worth** (Phase 64; owner: "we want players to spend money to build things, not hoard it" —
@@ -1289,4 +1289,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 94] §7 the buy wizard's estimate shows what the company would gain (`TrainEstimate.gain`), not the new train's own books: people it would only take from trains already running there add nothing, and its part of the head office is counted. On a line with trains to spare it goes towards or below zero.
 - [Phase 95] §7 the estimate counts nothing for cargo whose only takers at the stop need another input that no train of the company brings (Steel Mill: coal and iron ore), and names that input. §8.2 is unchanged: such works still take the first cargo until their store is full.
 - [Phase 96] §9.5d trips per head (`TRIPS_PER_HEAD_ANCHORS`) grow from 1850 to 1880 (0.0113, 0.0165 in 1860, 0.0220 in 1870, 0.0332 in 1880) instead of tripling by 1860; unchanged before 1850 and practically from 1880 on.
-- [Phase 99] Balance tuned together against `docs/BALANCE_REPORT.md` (owner OK 2026-12-23): §8 `TRIPS_GAME_SCALE` (0.8) and §9.5 `PASSENGER_FARE_FACTOR` (0.92) removed, `FREIGHT_RATE_FACTOR` 2 -> 1.4; §4.2 random maps start with a fifth cities and two fifths towns; Hard pays 10 % less (was 20 %); §4.4 random maps preselect 1850 and mark 1830 as expert.
+- [Phase 99] Balance tuned together against `docs/BALANCE_REPORT.md` (owner OK 2026-12-23): §8 `TRIPS_GAME_SCALE` (0.8) and §9.5 `PASSENGER_FARE_FACTOR` (0.92) removed, `FREIGHT_RATE_FACTOR` 2 -> 1.4; §4.2 random maps start with a fifth cities and two fifths towns; Hard pays 10 % less (was 20 %); §4.4 random maps preselect 1850 and mark 1830 as expert; §9.1 Hard starts with Normal's cash from 1900 on; §11 gb gold $2.9M profit by 1865 (was $1.0M), central-eu gold $6.1M by 1875 (was $1.1M), us-west silver $1.2M revenue by 1880 (was $1.9M), set from the report's games.

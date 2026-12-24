@@ -298,9 +298,9 @@ test.describe("Phase 6 — Trains", () => {
       el.scrollTop = el.scrollHeight;
     });
     await page.waitForTimeout(50);
-    // Both stops are named after the nearby city of Dunville (the second gets a "2" suffix).
-    await expect(page.locator(".tl-station", { hasText: "Dunville Crossing 2" })).toBeVisible();
-    await expect(page.locator(".tl-station", { hasText: /Dunville Crossing(?! 2)/ })).toBeVisible();
+    // Both stops are named after the city of Falside: one inside it, one outside ("Crossing").
+    await expect(page.locator(".tl-station", { hasText: "Falside Crossing" })).toBeVisible();
+    await expect(page.locator(".tl-station", { hasText: /Falside(?! Crossing)/ })).toBeVisible();
     await expect(page.locator(".rule-chip[aria-label$='Auto']").first()).toBeVisible();
     await page.screenshot({ path: "docs/screenshots/phase-6-train-panel.png" });
   });

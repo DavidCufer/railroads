@@ -61,7 +61,7 @@ export const WAGE_1830 = 350;
 /** Real-terms passenger and mail fare level, relative to the general price level. Rail was a premium novelty in
  * the 1830s (stagecoach-priced, first class only); the 1844 Railway Regulation Act forced cheap third-class
  * fares, and mass suburban and excursion traffic pushed real fares down for the next sixty years. The anchors
- * are the sourced values; passengers get `PASSENGER_FARE_FACTOR` on top (see `fareIndex`). */
+ * are the sourced values; (see `fareIndex`). */
 export const PASSENGER_REAL_FARE_ANCHORS: Anchors = [
   [1830, 1.9],
   [1845, 1.45],
