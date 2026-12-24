@@ -3,7 +3,7 @@
 Written by `npm run balance` (Phase 98): test players play whole games on every map and the results are held against the targets the owner set
 (`tools/bench/balance/targets.ts`). Do not edit by hand.
 
-Code 8b8b1e29cadb, 240 games. On random maps every seed is another map; on the real maps the seeds differ only in events and prices.
+Code 75c323fa2971, 240 games. On random maps every seed is another map; on the real maps the seeds differ only in events and prices.
 The players are bots: where they and a person's own games disagree, the person is right.
 
 | Target | Met |
@@ -49,7 +49,7 @@ Good player, Normal, to the end of the gold goal's year (random maps: 30 years) 
 | Central Europe 1840 | connect by 1875: 0 of 3 | electrifiedTiles 120 by 1930: 0 of 3 | annualProfit 6,100,000 by 1875: 2 of 3 (median 1875) ok | 0 of 3 |
 | Great Britain 1830 | connect by 1845: 0 of 3 | delivered 1,000 by 1850: 0 of 3 | annualProfit 2,900,000 by 1865: 2 of 3 (median 1864) ok | 0 of 3 |
 | US East 1830 | connect by 1860: 0 of 3 | annualRevenue 4,000,000 by 1880: 3 of 3 (median 1865) | cityTier by 1900: not judged | 0 of 3 |
-| US West 1860 | connect by 1870: 0 of 3 | annualRevenue 2,000,000 by 1880: 2 of 3 (median 1879) | annualRevenue 2,700,000 by 1900: 2 of 3 (median 1887) ok | 0 of 3 |
+| US West 1860 | connect by 1870: 0 of 3 | annualRevenue 1,600,000 by 1880: 3 of 3 (median 1875) | annualRevenue 2,500,000 by 1900: 2 of 3 (median 1885) ok | 0 of 3 |
 | Random 1830 | connect by 1850: 1 of 6 (median 1830) | delivered 500 by 1860: 4 of 6 (median 1842) | varies by 1880: 3 of 5 (median 1848) ok | 0 of 6 |
 | Random 1850 | connect by 1870: 1 of 6 (median 1850) | delivered 500 by 1880: 5 of 6 (median 1866) | varies by 1900: 2 of 5 (median 1873) ok | 0 of 6 |
 | Random 1870 | connect by 1890: 3 of 6 (median 1871) | delivered 500 by 1900: 3 of 6 (median 1881) | varies by 1920: 2 of 3 (median 1896) ok | 0 of 6 |

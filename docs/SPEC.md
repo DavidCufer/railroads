@@ -1032,7 +1032,7 @@ Each real-world region ships with 1–2 optional goal sets (bronze/silver/gold),
 - `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $4.0M by 1880", "Chicago reaches Metropolis".
 - `gb`: "Connect London–Birmingham–Manchester–Liverpool by 1845", "Deliver 1,000 carloads of coal in a year".
 - `central-eu`: "Cross the Alps: connect Munich/Vienna to Milan or Venice/Trieste", "Electrify 120 tiles by 1930".
-- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $2.0M by 1880", gold "Annual revenue $2.7M by 1900"; `us-east` silver: "Annual revenue $4.0M by 1880" (Phases 99 and 100: amounts that two of the balance report's three games on the map reach in time; `us-east` silver: all three).
+- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $1.6M by 1880", gold "Annual revenue $2.5M by 1900" (Phase 108); `us-east` silver: "Annual revenue $4.0M by 1880" (Phases 99 and 100: amounts that two of the balance report's three games on the map reach in time; `us-east` silver: all three).
 - `us-west`: "Connect Sacramento to Salt Lake City by 1870".
 
 **No goal counts cash or net worth** (Phase 64; owner: "we want players to spend money to build things, not hoard it" —
@@ -1298,3 +1298,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 103] §1/§13 sound is on by default (it was off) with three levels, Off / Low / Normal, and starts with the first tap. A stored "off" from before Phase 103 is ignored, because off was then the default. No music.
 - [Phase 104] §5.2 the last builds (track, second track, wires, bulldozing, a new station or passing loop) can be undone at their full price for 30 days: up to five, newest first. Not once a train needs the track or stops at the station, the track changed otherwise, a goal or contract was finished, or a new year began. Undo is not saved with the game. Bulldozing still returns a quarter.
 - [Phase 106] §9.1/§9.6 Hard pays 15 % less than Normal (was 10 %) and its starting cash depends on the start year (`HARD_START_CASH_SHARE`): one figure made Hard too easy on the rich maps of 1830 and too hard in 1850. The §9.6 table still said Hard pays the same as Normal, which was no longer so since Phase 87.
+- [Phase 108] §11 us-west goals lowered at the owner's wish: silver $1.6M revenue by 1880 (was $2.0M), gold $2.5M by 1900 (was $2.7M).

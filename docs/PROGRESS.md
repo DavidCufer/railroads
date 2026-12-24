@@ -8142,3 +8142,9 @@ No balance number, goal or test bound changed.
 - Hard pays 15 % less (was 10 %); its starting cash is a share of Normal's by start year (`HARD_START_CASH_SHARE`).
 - Changed tests, same bounds: the Hard fare factor, Hard's starting cash by year, "-15%" in the difficulty note. The canary passes without a new record.
 - The balance report's simple player reads the passenger figures the game shows; that alone ended its bankruptcies in 1950.
+
+
+## Phase 108: lower US West goals (branch `claude/us-west-goals-107`)
+- Silver $1.6M yearly revenue by 1880 (was $2.0M), gold $2.5M by 1900 (was $2.7M). In the report's three games silver comes in all (median 1875, was 2 of 3 and
+  1879), gold in two (median 1885, was 1887). $2.3M would have come in all three, which the target for gold (a third to two thirds) rules out.
+- The balance report can now replay only the games a change touches (`--keep`, `--replay`); 16 were played again, the check games were identical.

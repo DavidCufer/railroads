@@ -35,5 +35,5 @@ compared with Phase 100's.
 
 ## The report
 
-`npm run balance -- --keep-normal=<old code>` keeps the good player's Normal games after a change that only touches Hard or the simple player, and
-plays three of them again to prove they are the same.
+`npm run balance -- --keep=<old code> --replay=<regex>` plays only the games a change can touch, keeps the others, and plays three of those again to prove
+they are the same.
