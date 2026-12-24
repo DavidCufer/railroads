@@ -1,9 +1,9 @@
 /**
- * Dot markers for industries and stations when zoomed out (Phase 25B): below the zoom where the
- * baked industry art is legible each industry is a small dot in the colour of its main product and
+ * Markers for industries and stations when zoomed out (Phase 25B, 102): below the zoom where the
+ * baked industry art is legible each industry is a badge with the picture of its main cargo and
  * each station a white-bordered dot in the station colour. They fade in between `MARKER_FADE_START`
- * and `MARKER_FULL_ZOOM`, so the art and the dot cross-fade instead of popping. Screen-space, drawn
- * every frame (a few dozen arcs); picking is tile based, so a tap on the dot's tile still hits.
+ * and `MARKER_FULL_ZOOM`, so the art and the marker cross-fade instead of popping. Screen-space, drawn
+ * every frame (cached badges); picking is tile based, so a tap on the dot's tile still hits.
  */
 import { CARGO } from "../data/cargo";
 import { INDUSTRIES } from "../data/industries";
@@ -13,14 +13,32 @@ import type { GameMap } from "../sim/map/types";
 import type { Industry } from "../sim/economy/types";
 import type { Station } from "../sim/stations/types";
 import { Camera, TILE_SIZE } from "./camera";
+import { drawCargoBadge, type BadgeShape } from "./cargoBadge";
 import { MINIMAP_STATION_COLOR } from "./palette";
 
 /** Zoom at (and below) which markers are fully opaque. */
 export const MARKER_FULL_ZOOM = 0.5;
 /** Zoom at (and above) which markers are gone. */
 export const MARKER_FADE_START = 0.8;
-export const INDUSTRY_MARKER_RADIUS_PX = 5;
+/** Badge radius from zoom 0.25 up; it shrinks to `INDUSTRY_MARKER_FAR_RADIUS_PX` when the whole map is in view. */
+export const INDUSTRY_MARKER_RADIUS_PX = 8;
+export const INDUSTRY_MARKER_FAR_RADIUS_PX = 5;
+const FAR_ZOOM = 0.1;
 export const STATION_MARKER_RADIUS_PX = 4;
+
+export function industryMarkerRadius(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - FAR_ZOOM) / (0.25 - FAR_ZOOM)));
+  const r =
+    INDUSTRY_MARKER_FAR_RADIUS_PX + t * (INDUSTRY_MARKER_RADIUS_PX - INDUSTRY_MARKER_FAR_RADIUS_PX);
+  return Math.round(r * 2) / 2;
+}
+
+/** Works that buy a cargo get a square badge, places that only ship a round one. */
+export function industryMarkerShape(type: IndustryType): BadgeShape {
+  const def = INDUSTRIES[type];
+  const buys = Object.keys(def.consumes).length + Object.keys(def.acceptancePoints).length > 0;
+  return buys ? "square" : "round";
+}
 
 export function markerAlpha(zoom: number): number {
   const t = (MARKER_FADE_START - zoom) / (MARKER_FADE_START - MARKER_FULL_ZOOM);
@@ -84,6 +102,7 @@ export function drawZoomMarkers(
   ctx.save();
   ctx.globalAlpha = alpha;
   const m = INDUSTRY_MARKER_RADIUS_PX + 4;
+  const r = industryMarkerRadius(camera.zoom);
   industries.forEach((ind, i) => {
     // Only industries the map still lists on their tile (demolition/tests clear the map).
     if ((map.industryId[ind.y * map.width + ind.x] as number) !== i) return;
@@ -94,25 +113,8 @@ export function drawZoomMarkers(
       viewportH,
     );
     if (s.x < -m || s.y < -m || s.x > viewportW + m || s.y > viewportH + m) return;
-    // Light halo first, so a dark fill (coal) still reads on dark ground, then the dark outline.
-    dot(
-      ctx,
-      s.x,
-      s.y,
-      INDUSTRY_MARKER_RADIUS_PX + 1.2,
-      "rgba(255,255,255,0.55)",
-      "rgba(0,0,0,0)",
-      0,
-    );
-    dot(
-      ctx,
-      s.x,
-      s.y,
-      INDUSTRY_MARKER_RADIUS_PX - 0.75,
-      industryMarkerColor(ind.type),
-      "rgba(14,14,18,0.95)",
-      1.5,
-    );
+    const cargo = mainCargoOf(ind.type);
+    if (cargo) drawCargoBadge(ctx, cargo, industryMarkerShape(ind.type), s.x, s.y, r);
   });
   for (const st of stations) {
     const x = st.tile % map.width;

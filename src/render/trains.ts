@@ -4,7 +4,7 @@ import { tileXY } from "../sim/trains/geometry";
 import type { Train } from "../sim/trains/types";
 import type { CargoType } from "../data/cargo";
 import { LOCO_LENGTH_TILES, locomotiveById, type LocomotiveDef } from "../data/trains";
-import { Camera, TILE_SIZE } from "./camera";
+import { Camera, MIN_ZOOM, TILE_SIZE } from "./camera";
 import { devicePixelRatioNow } from "./pixelSnap";
 import { TRAIN_SIGNAL_WAIT_COLOR, TRAIN_WARNING_COLOR } from "./palette";
 import { chimneyOffset } from "./art/mapSprites";
@@ -276,6 +276,22 @@ function drawStatusIcon(
   }
 }
 
+/** With the whole map in view a train is a pixel or two wide, so it is a small red marker instead. */
+function drawTrainMarker(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  laidUp: boolean,
+): void {
+  ctx.beginPath();
+  ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = laidUp ? "#8A8A8A" : "#D8402A";
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255, 250, 240, 0.95)";
+  ctx.stroke();
+}
+
 export function drawTrains(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
@@ -317,6 +333,10 @@ export function drawTrains(
       continue;
     }
 
+    if (camera.zoom < MIN_ZOOM) {
+      drawTrainMarker(ctx, rough.x, rough.y, train.laidUp === true);
+      continue;
+    }
     const vehicles = layoutConsist(env, train, alpha);
     // Phase 66: a laid-up train stands parked and greyed in the station's sidings, with no smoke.
     if (train.laidUp) {

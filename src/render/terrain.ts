@@ -3,19 +3,26 @@
  * Chunks are rasterized once per (zoom bucket, chunk) pair and reused every frame; only water
  * shimmer is redrawn dynamically on top.
  */
-import { Camera, OVERVIEW_ZOOM_THRESHOLD, TILE_SIZE } from "./camera";
+import {
+  Camera,
+  FAR_CHUNK_CACHE_MAX,
+  FAR_ZOOM_THRESHOLD,
+  OVERVIEW_ZOOM_THRESHOLD,
+  TILE_SIZE,
+} from "./camera";
 import { hexToRgb, shadeColor, withAlpha } from "./color";
 import { hillshadeFactorAt } from "./hillshade";
 import { rand, seedTile } from "./rng";
-import { drawCityRoofs } from "./cities";
+import { eraBucket, type EraBucket } from "./art/livery";
+import { cityBlockColors, drawCityRoofs } from "./cities";
 import { drawIndustryIcon } from "./industries";
+import { drawRelief, ruggednessField } from "./relief";
+import { RiverCourses } from "./riverPaths";
 import {
-  CITY_ROOF_COLORS,
   FOREST_CANOPY_COLOR,
   FOREST_SHADOW_COLOR,
+  RIVER_BANK_COLOR,
   RIVER_LINE_COLOR,
-  SNOWCAP_COLOR,
-  SNOWCAP_MIN_ELEVATION,
   TERRAIN_COLORS,
   WATER_DEEP_COLOR,
   WATER_SHALLOW_COLOR,
@@ -30,7 +37,10 @@ import { drawChunkSnapped } from "./pixelSnap";
 const CHUNK_TILES = 16;
 /** Extra tiles baked around each terrain chunk (not composited) so overflow crosses chunk borders. */
 const CHUNK_PAD_TILES = 1;
-type ZoomBucket = 2 | 1 | 0.5 | 0.25;
+/** No further chunk is baked in a frame once this much time (ms) has gone into baking. */
+const CHUNK_RENDER_BUDGET_MS = 14;
+
+type ZoomBucket = 2 | 1 | 0.5 | 0.25 | 0.125;
 
 /** Chunks baked at 2x (crisp when zoomed in past ~1.4x) are 4 MB each, so they live in their own
  * small LRU cache and only the chunks actually on screen are baked. */
@@ -40,21 +50,28 @@ const HI_RES_CHUNK_CACHE_MAX = 12;
  * bucket since Phase 23A (5 km/tile), so a session that visits the whole map at several zoom levels
  * evicts least-recently-used chunks (cheap to re-bake; measured steady-state render is unchanged). */
 const TERRAIN_CHUNK_CACHE_MAX = 350;
-/** Enough for every chunk on screen at any zoom of a phone or tablet viewport. */
-const STALE_CHUNK_CACHE_MAX = 48;
+/** Holds only what was on screen: at the farthest zoom that is every chunk of the map. */
+const STALE_CHUNK_CACHE_MAX = FAR_CHUNK_CACHE_MAX;
 /** Buckets tried, nearest first, when a chunk has no bake at the current zoom. */
 const FALLBACK_BUCKETS: Record<ZoomBucket, readonly ZoomBucket[]> = {
-  2: [1, 0.5, 0.25],
-  1: [2, 0.5, 0.25],
-  0.5: [1, 0.25, 2],
-  0.25: [0.5, 1, 2],
+  2: [1, 0.5, 0.25, 0.125],
+  1: [2, 0.5, 0.25, 0.125],
+  0.5: [1, 0.25, 0.125, 2],
+  0.25: [0.5, 0.125, 1, 2],
+  0.125: [0.25, 0.5, 1, 2],
 };
 
 const WATER_ID = terrainId("water");
 const RIVER_ID = terrainId("river");
+/** Houses stand at least this far from a river's middle line, in tiles. */
+const RIVER_CLEARANCE = 0.12;
 
 /** Sub-tile shading resolution: a 4x4 grid of bilinearly-sampled hillshade cells per tile. */
 const SHADE_SUBCELLS = 4;
+/** Fewer subcells where a tile is only a few pixels wide: they would be smaller than a pixel. */
+function subcellsFor(tilePx: number): number {
+  return tilePx >= 12 ? SHADE_SUBCELLS : tilePx >= 6 ? 2 : 1;
+}
 
 /** Per-axis weights of the 4-tap smoothing kernel behind the coastline contour (sums to 8). */
 const CORNER_KERNEL = [1, 3, 3, 1] as const;
@@ -102,7 +119,8 @@ function pickBucket(zoom: number): ZoomBucket {
   if (zoom >= 1.4) return 2;
   if (zoom >= 0.75) return 1;
   if (zoom >= OVERVIEW_ZOOM_THRESHOLD) return 0.5;
-  return 0.25;
+  if (zoom >= FAR_ZOOM_THRESHOLD) return 0.25;
+  return 0.125;
 }
 
 function terrainColorFor(map: GameMap, idx: number): string {
@@ -319,11 +337,12 @@ interface CityCenter {
 export class TerrainRenderer {
   private cache = new ChunkCache<HTMLCanvasElement>(TERRAIN_CHUNK_CACHE_MAX);
   private hiCache = new ChunkCache<HTMLCanvasElement>(HI_RES_CHUNK_CACHE_MAX);
+  private farCache = new ChunkCache<HTMLCanvasElement>(FAR_CHUNK_CACHE_MAX);
   /** Chunks that were on screen when the caches were last invalidated: drawn until their re-bake is done, so a
    * content change never blanks the map (the zoom/redraw flicker, Phase 49). */
   private stale = new ChunkCache<HTMLCanvasElement>(STALE_CHUNK_CACHE_MAX);
-  /** Keys (and which cache holds them) of the chunks `draw` composited last frame. */
-  private lastVisible: Array<{ key: string; hi: boolean }> = [];
+  /** Keys (and the zoom bucket) of the chunks `draw` composited last frame. */
+  private lastVisible: Array<{ key: string; bucket: ZoomBucket }> = [];
   /** One pixel per tile in terrain colours: the last-resort stand-in for a chunk that has no bake at any zoom. */
   private coarse: HTMLCanvasElement | null = null;
   private map: GameMap;
@@ -332,6 +351,10 @@ export class TerrainRenderer {
   private cityCenters = new Map<number, CityCenter>();
   /** Distance-to-shore per tile, built lazily; dropped whenever the map content changes. */
   private shoreDist: Float32Array | null = null;
+  /** How rough each tile is, and the rivers' courses: like `shoreDist`, dropped when the map content changes. */
+  private rugged: Float32Array | null = null;
+  private rivers: RiverCourses | null = null;
+  private era: EraBucket = "mid";
   /** City tiles a station's platforms/building/improvements stand on: drawn without houses (PLAN 23B). */
   private stationFootprint: ReadonlySet<number> = new Set();
   private shimmerDots: ShimmerDot[] = [];
@@ -351,10 +374,13 @@ export class TerrainRenderer {
     this.industries = industries;
     this.cache.clear();
     this.hiCache.clear();
+    this.farCache.clear();
     this.stale.clear();
     this.lastVisible = [];
     this.coarse = null;
     this.shoreDist = null;
+    this.rugged = null;
+    this.rivers = null;
     this.shimmerDots = [];
     this.lastShimmerUpdate = -Infinity;
     this.computeCityCenters();
@@ -363,12 +389,13 @@ export class TerrainRenderer {
   /** Drops every bake but keeps what is on screen as a stand-in until each chunk is re-baked. */
   private invalidateKeepingVisible(): void {
     this.stale.clear();
-    for (const { key, hi } of this.lastVisible) {
-      const canvas = (hi ? this.hiCache : this.cache).get(key);
+    for (const { key, bucket } of this.lastVisible) {
+      const canvas = this.cacheFor(bucket).get(key);
       if (canvas) this.stale.set(key, canvas);
     }
     this.cache.clear();
     this.hiCache.clear();
+    this.farCache.clear();
     this.coarse = null;
   }
 
@@ -379,8 +406,22 @@ export class TerrainRenderer {
    * as `setMap`, but keeps the shimmer animation state instead of resetting it. */
   refreshContent(): void {
     this.shoreDist = null;
+    this.rugged = null;
+    this.rivers = null;
     this.invalidateKeepingVisible();
     this.computeCityCenters();
+  }
+
+  private cacheFor(bucket: ZoomBucket): ChunkCache<HTMLCanvasElement> {
+    return bucket === 2 ? this.hiCache : bucket === 0.125 ? this.farCache : this.cache;
+  }
+
+  /** Towns are drawn in the style of the year; re-bakes the chunks only when a new era begins. */
+  setYear(year: number): void {
+    const era = eraBucket(year);
+    if (era === this.era) return;
+    this.era = era;
+    this.invalidateKeepingVisible();
   }
 
   /** Sets the city tiles covered by stations; re-bakes the chunks only when the set really changed. */
@@ -402,7 +443,7 @@ export class TerrainRenderer {
   /** Number of chunk canvases currently cached (bounded by `TERRAIN_CHUNK_CACHE_MAX`) — exposed
    * for the Phase 12 memory-bounds e2e test. */
   get cacheSize(): number {
-    return this.cache.size + this.hiCache.size;
+    return this.cache.size + this.hiCache.size + this.farCache.size;
   }
 
   /** Precomputes each city's footprint centroid and its farthest tile's distance from it, so
@@ -444,7 +485,7 @@ export class TerrainRenderer {
     timeMs: number,
   ): void {
     const bucket = pickBucket(camera.zoom);
-    const overview = bucket === 0.25;
+    const overview = bucket <= 0.25;
     const chunkWorldSize = CHUNK_TILES * TILE_SIZE;
     const chunksX = Math.ceil(this.map.width / CHUNK_TILES);
     const chunksY = Math.ceil(this.map.height / CHUNK_TILES);
@@ -452,7 +493,7 @@ export class TerrainRenderer {
     const topLeft = camera.screenToWorld(0, 0, viewportW, viewportH);
     const bottomRight = camera.screenToWorld(viewportW, viewportH, viewportW, viewportH);
     const margin = bucket === 2 ? 0 : 1;
-    const cache = bucket === 2 ? this.hiCache : this.cache;
+    const cache = this.cacheFor(bucket);
     const chunkMinX = Math.max(0, Math.floor(topLeft.x / chunkWorldSize) - margin);
     const chunkMinY = Math.max(0, Math.floor(topLeft.y / chunkWorldSize) - margin);
     const chunkMaxX = Math.min(chunksX - 1, Math.floor(bottomRight.x / chunkWorldSize) + margin);
@@ -462,8 +503,9 @@ export class TerrainRenderer {
     // fresh territory can't stall the frame — the rest fill in over the next couple of frames.
     // Overview chunks skip decorations but share the smooth borders/coast/water, so they are budgeted too.
     let chunksRenderedThisFrame = 0;
-    const CHUNK_RENDER_BUDGET = overview ? 8 : bucket === 2 ? 6 : 4;
-    const visible: Array<{ key: string; hi: boolean }> = [];
+    const frameStart = performance.now();
+    const CHUNK_RENDER_BUDGET = bucket === 0.125 ? 16 : overview ? 8 : bucket === 2 ? 6 : 4;
+    const visible: Array<{ key: string; bucket: ZoomBucket }> = [];
 
     for (let cy = chunkMinY; cy <= chunkMaxY; cy++) {
       for (let cx = chunkMinX; cx <= chunkMaxX; cx++) {
@@ -478,7 +520,10 @@ export class TerrainRenderer {
         };
         let canvas = cache.get(key);
         if (!canvas) {
-          if (chunksRenderedThisFrame >= CHUNK_RENDER_BUDGET) {
+          if (
+            chunksRenderedThisFrame >= CHUNK_RENDER_BUDGET ||
+            (chunksRenderedThisFrame > 0 && performance.now() - frameStart > CHUNK_RENDER_BUDGET_MS)
+          ) {
             // Over this frame's bake budget: draw a stand-in so the map is never blank (zoom flicker, Phase 49).
             this.drawStandIn(
               ctx,
@@ -499,7 +544,7 @@ export class TerrainRenderer {
           this.stale.delete(key);
           chunksRenderedThisFrame++;
         }
-        visible.push({ key, hi: bucket === 2 });
+        visible.push({ key, bucket });
         const px = TILE_SIZE * bucket;
         const pad = CHUNK_PAD_TILES;
         // Only the interior is composited (the pad just supplies neighbours' overflow), with the
@@ -549,7 +594,7 @@ export class TerrainRenderer {
     world: { x0: number; y0: number; x1: number; y1: number },
   ): void {
     const pad = CHUNK_PAD_TILES;
-    const stale = this.stale.get(chunkCacheKey(cx, cy, bucket, bucket === 0.25));
+    const stale = this.stale.get(chunkCacheKey(cx, cy, bucket, bucket <= 0.25));
     if (stale) {
       const px = TILE_SIZE * bucket;
       drawChunkSnapped(
@@ -569,8 +614,8 @@ export class TerrainRenderer {
       return;
     }
     for (const other of FALLBACK_BUCKETS[bucket]) {
-      const key = chunkCacheKey(cx, cy, other, other === 0.25);
-      const canvas = (other === 2 ? this.hiCache : this.cache).get(key) ?? this.stale.get(key);
+      const key = chunkCacheKey(cx, cy, other, other <= 0.25);
+      const canvas = this.cacheFor(other).get(key) ?? this.stale.get(key);
       if (!canvas) continue;
       const px = TILE_SIZE * other;
       drawChunkSnapped(
@@ -663,12 +708,16 @@ export class TerrainRenderer {
 
     // Ground for every tile first, then the things standing on it, so a tile's overlays never paint
     // over a neighbour's trees and roofs.
-    for (const decor of overview ? [false] : [false, true]) {
+    for (const decor of [false, true]) {
       for (let ty = 0; ty < spanY; ty++) {
         for (let tx = 0; tx < spanX; tx++) {
           if (!inBounds(this.map, originX + tx, originY + ty)) continue;
           this.drawTile(ctx, originX + tx, originY + ty, tx * px, ty * px, px, overview, decor);
         }
+      }
+      if (!decor) {
+        this.rugged ??= ruggednessField(this.map);
+        drawRelief(ctx, this.map, this.rugged, originX, originY, spanX, spanY, px);
       }
     }
     this.drawRivers(ctx, originX, originY, spanX, spanY, px, overview);
@@ -719,7 +768,12 @@ export class TerrainRenderer {
       }
       this.drawLandBorders(ctx, mapX, mapY, px, py, size);
       this.drawCoastlineContour(ctx, mapX, mapY, px, py, size, terrain === "water");
-      if (overview) this.drawOverviewCity(ctx, idx, px, py, size);
+      return;
+    }
+    if (overview) {
+      if (terrain === "forest" && (this.map.cityId[idx] as number) < 0)
+        this.drawForestClusters(ctx, px, py, size);
+      this.drawOverviewCity(ctx, idx, px, py, size);
       return;
     }
 
@@ -740,6 +794,14 @@ export class TerrainRenderer {
         closeness,
         center?.landmarkTile === idx,
         this.stationFootprint.has(idx),
+        this.era,
+        (x0, y0, x1, y1) =>
+          this.riverCourses().touches(
+            mapX,
+            mapY,
+            { x0: mapX + x0, y0: mapY + y0, x1: mapX + x1, y1: mapY + y1 },
+            RIVER_CLEARANCE,
+          ),
       );
     } else if (industryIdx >= 0 && this.industries[industryIdx]) {
       // Drawn as a ~2x2 tile cluster by `drawIndustries` once the chunk's tiles are down.
@@ -765,14 +827,15 @@ export class TerrainRenderer {
     py: number,
     size: number,
   ): void {
-    const sub = size / SHADE_SUBCELLS;
+    const cells = subcellsFor(size);
+    const sub = size / cells;
     const pad = 0.75;
-    for (let sy = 0; sy < SHADE_SUBCELLS; sy++) {
-      const fy = mapY - 0.5 + (sy + 0.5) / SHADE_SUBCELLS;
+    for (let sy = 0; sy < cells; sy++) {
+      const fy = mapY - 0.5 + (sy + 0.5) / cells;
       const y0 = Math.floor(fy);
       const ty = fy - y0;
-      for (let sx = 0; sx < SHADE_SUBCELLS; sx++) {
-        const fx = mapX - 0.5 + (sx + 0.5) / SHADE_SUBCELLS;
+      for (let sx = 0; sx < cells; sx++) {
+        const fx = mapX - 0.5 + (sx + 0.5) / cells;
         const x0 = Math.floor(fx);
         const tx = fx - x0;
         const d =
@@ -785,7 +848,7 @@ export class TerrainRenderer {
         // Overlap only between this tile's own subcells: bleeding past the tile border painted a
         // hairline of water over the land tiles drawn before it.
         const lo = (k: number): number => (k === 0 ? 0 : pad / 2);
-        const hi = (k: number): number => (k === SHADE_SUBCELLS - 1 ? 0 : pad / 2);
+        const hi = (k: number): number => (k === cells - 1 ? 0 : pad / 2);
         ctx.fillRect(
           px + sx * sub - lo(sx),
           py + sy * sub - lo(sy),
@@ -796,7 +859,7 @@ export class TerrainRenderer {
     }
   }
 
-  /** Overview only: a city tile as a small roof-coloured square, so towns show without their art. */
+  /** Overview only: a city tile as four small roofs on street-coloured ground, one block when far away. */
   private drawOverviewCity(
     ctx: CanvasRenderingContext2D,
     idx: number,
@@ -806,9 +869,17 @@ export class TerrainRenderer {
   ): void {
     const cityId = this.map.cityId[idx] as number;
     if (cityId < 0 || !this.cities[cityId]) return;
-    ctx.fillStyle = CITY_ROOF_COLORS[cityId % CITY_ROOF_COLORS.length] as string;
-    const inset = size * 0.15;
-    ctx.fillRect(px + inset, py + inset, size - 2 * inset, size - 2 * inset);
+    const { ground, roofs } = cityBlockColors(this.era);
+    ctx.fillStyle = ground;
+    ctx.fillRect(px, py, size, size);
+    const n = size >= 6 ? 2 : 1;
+    const lot = size / n;
+    for (let i = 0; i < n * n; i++) {
+      ctx.fillStyle = roofs[Math.floor(rand() * roofs.length)] as string;
+      const x = px + (i % n) * lot + lot * 0.25;
+      const y = py + Math.floor(i / n) * lot + lot * 0.25;
+      ctx.fillRect(x, y, lot * 0.75, lot * 0.75);
+    }
   }
 
   /** Fills the tile as a small grid of bilinearly-shaded subcells — smoother, stronger hillshading. */
@@ -821,17 +892,18 @@ export class TerrainRenderer {
     size: number,
     baseColor: string,
   ): void {
-    const sub = size / SHADE_SUBCELLS;
+    const cells = subcellsFor(size);
+    const sub = size / cells;
     const pad = 0.75; // avoid faint seams between adjacent subcell rects
-    for (let sy = 0; sy < SHADE_SUBCELLS; sy++) {
-      for (let sx = 0; sx < SHADE_SUBCELLS; sx++) {
-        const fx = mapX - 0.5 + (sx + 0.5) / SHADE_SUBCELLS;
-        const fy = mapY - 0.5 + (sy + 0.5) / SHADE_SUBCELLS;
+    for (let sy = 0; sy < cells; sy++) {
+      for (let sx = 0; sx < cells; sx++) {
+        const fx = mapX - 0.5 + (sx + 0.5) / cells;
+        const fy = mapY - 0.5 + (sy + 0.5) / cells;
         const shade = hillshadeFactorAt(this.map, fx, fy);
         ctx.fillStyle = shadeColor(baseColor, shade);
         // Overlap only between the tile's own subcells (see `drawWaterTile`).
         const lo = (k: number): number => (k === 0 ? 0 : pad / 2);
-        const hi = (k: number): number => (k === SHADE_SUBCELLS - 1 ? 0 : pad / 2);
+        const hi = (k: number): number => (k === cells - 1 ? 0 : pad / 2);
         ctx.fillRect(
           px + sx * sub - lo(sx),
           py + sy * sub - lo(sy),
@@ -1127,12 +1199,6 @@ export class TerrainRenderer {
       case "forest":
         this.drawForestClusters(ctx, px, py, size);
         break;
-      case "hills":
-        this.drawHillBumps(ctx, px, py, size);
-        break;
-      case "mountain":
-        this.drawMountainPeaks(ctx, mapX, mapY, px, py, size);
-        break;
       case "plain":
         if (size >= 12 && this.nearFarm(mapX, mapY) && rand() < 0.7) {
           this.drawFarmField(ctx, px, py, size);
@@ -1164,6 +1230,14 @@ export class TerrainRenderer {
       const cy = py + size * (0.15 + rand() * 0.7);
       const r = size * (0.12 + rand() * 0.08);
       const conifer = rand() < 0.3;
+      if (size < 12) {
+        // A tree of two or three pixels: squares look the same and bake far faster.
+        ctx.fillStyle = conifer ? "#477A4B" : "#4F8045";
+        ctx.fillRect(cx - r, cy - r, r * 2.3, r * 2.3);
+        ctx.fillStyle = conifer ? "#568B57" : "#669A55";
+        ctx.fillRect(cx - r, cy - r, r * 1.3, r * 1.3);
+        continue;
+      }
 
       ctx.fillStyle = FOREST_SHADOW_COLOR;
       ctx.beginPath();
@@ -1229,73 +1303,6 @@ export class TerrainRenderer {
     ctx.strokeRect(px + inset, py + inset, span, span);
   }
 
-  /** 2–3 soft bump highlights (light NW, dark SE) to read as gentle mounds. */
-  private drawHillBumps(ctx: CanvasRenderingContext2D, px: number, py: number, size: number): void {
-    const count = 2 + Math.floor(rand() * 2);
-    for (let i = 0; i < count; i++) {
-      const cx = px + size * (0.2 + rand() * 0.6);
-      const cy = py + size * (0.2 + rand() * 0.6);
-      const r = size * (0.18 + rand() * 0.1);
-      const gradient = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 0, cx, cy, r);
-      gradient.addColorStop(0, "rgba(255, 255, 255, 0.2)");
-      gradient.addColorStop(0.55, "rgba(255, 255, 255, 0.04)");
-      gradient.addColorStop(1, "rgba(50, 35, 15, 0.14)");
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r, r * 0.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  /** 1–2 small peak triangles: lighter NW-facing side, darker SE-facing side, snowcap only at elevation 9. */
-  private drawMountainPeaks(
-    ctx: CanvasRenderingContext2D,
-    mapX: number,
-    mapY: number,
-    px: number,
-    py: number,
-    size: number,
-  ): void {
-    const elevation = this.map.elevation[tileIndex(this.map, mapX, mapY)] as number;
-    const count = rand() < 0.5 ? 1 : 2;
-    for (let i = 0; i < count; i++) {
-      const baseX = px + size * (0.25 + rand() * 0.5);
-      const baseY = py + size * (0.7 + rand() * 0.15);
-      const peakH = size * (0.35 + rand() * 0.15);
-      const halfW = size * 0.22;
-      const apexX = baseX;
-      const apexY = baseY - peakH;
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(baseX - halfW, baseY);
-      ctx.lineTo(baseX, baseY);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "rgba(30, 25, 20, 0.28)";
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(baseX, baseY);
-      ctx.lineTo(baseX + halfW, baseY);
-      ctx.closePath();
-      ctx.fill();
-
-      if (elevation >= SNOWCAP_MIN_ELEVATION) {
-        const capH = peakH * 0.32;
-        const capHalfW = halfW * 0.42;
-        ctx.fillStyle = SNOWCAP_COLOR;
-        ctx.beginPath();
-        ctx.moveTo(apexX, apexY);
-        ctx.lineTo(apexX - capHalfW, apexY + capH);
-        ctx.lineTo(apexX + capHalfW, apexY + capH);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  }
-
   private drawSpeckle(
     ctx: CanvasRenderingContext2D,
     terrain: Terrain,
@@ -1318,29 +1325,12 @@ export class TerrainRenderer {
     }
   }
 
-  private indexToXY(idx: number): [number, number] {
-    return [idx % this.map.width, Math.floor(idx / this.map.width)];
+  private riverCourses(): RiverCourses {
+    this.rivers ??= new RiverCourses(this.map);
+    return this.rivers;
   }
 
-  private findRiverPrevs(mapX: number, mapY: number, idx: number): Array<[number, number]> {
-    const prevs: Array<[number, number]> = [];
-    for (const [dx, dy] of DIRS8) {
-      const nx = mapX + dx;
-      const ny = mapY + dy;
-      if (!inBounds(this.map, nx, ny)) continue;
-      const nIdx = tileIndex(this.map, nx, ny);
-      if (
-        (this.map.terrain[nIdx] as number) === RIVER_ID &&
-        (this.map.riverNext[nIdx] as number) === idx
-      ) {
-        prevs.push([nx, ny]);
-      }
-    }
-    return prevs;
-  }
-
-  /** Draws each river as one smoothed polyline (quadratic curves through tile centers, via
-   * midpoints) following `riverNext`, instead of a mesh of straight segments between neighbors. */
+  /** Each river as one smooth line with darker banks (see riverPaths.ts). */
   private drawRivers(
     ctx: CanvasRenderingContext2D,
     originX: number,
@@ -1350,58 +1340,38 @@ export class TerrainRenderer {
     px: number,
     overview: boolean,
   ): void {
-    ctx.strokeStyle = RIVER_LINE_COLOR;
+    const paths = this.riverCourses().paths;
+    ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    const localCenter = (mapX: number, mapY: number): [number, number] => [
-      (mapX - originX + 0.5) * px,
-      (mapY - originY + 0.5) * px,
-    ];
-
-    for (let ty = 0; ty < tilesY; ty++) {
-      for (let tx = 0; tx < tilesX; tx++) {
-        const mapX = originX + tx;
-        const mapY = originY + ty;
-        if (!inBounds(this.map, mapX, mapY)) continue;
-        const idx = tileIndex(this.map, mapX, mapY);
-        if ((this.map.terrain[idx] as number) !== RIVER_ID) continue;
-
-        const next = this.map.riverNext[idx] as number;
-        if (next < 0) continue;
-        const flow = this.map.riverFlow[idx] as number;
-        // At overview zoom, rivers are just thin guide lines (SPEC §4.3) rather than
-        // flow-proportional flood-stage widths, and get a floor so they don't anti-alias away to
-        // nothing at a fraction of a device pixel.
-        const width = overview
-          ? Math.max(1, Math.min(1.75, 0.5 + flow * 0.003))
-          : Math.max(2, Math.min(6, 2 + flow * 0.5)) * (px / TILE_SIZE);
-        ctx.lineWidth = width;
-
-        const [tcx, tcy] = localCenter(mapX, mapY);
-        const [nx, ny] = this.indexToXY(next);
-        const [ncx, ncy] = localCenter(nx, ny);
-        const nextMidX = (tcx + ncx) / 2;
-        const nextMidY = (tcy + ncy) / 2;
-
-        const prevs = this.findRiverPrevs(mapX, mapY, idx);
-        if (prevs.length === 0) {
+    const widthOf = (flow: number): number =>
+      overview
+        ? Math.max(1.2, Math.min(2.2, 1 + flow * 0.004))
+        : Math.max(2, Math.min(6, 2 + flow * 0.5)) * (px / TILE_SIZE);
+    for (const bank of overview ? [false] : [true, false]) {
+      ctx.strokeStyle = bank ? RIVER_BANK_COLOR : RIVER_LINE_COLOR;
+      for (const line of paths) {
+        const at = (i: number): [number, number] => [
+          ((line[i] as { x: number }).x - originX) * px,
+          ((line[i] as { y: number }).y - originY) * px,
+        ];
+        const last = line.length - 1;
+        for (let i = 0; i < last; i++) {
+          const { x, y, flow } = line[i] as { x: number; y: number; flow: number };
+          if (x < originX - 2 || y < originY - 2) continue;
+          if (x > originX + tilesX + 2 || y > originY + tilesY + 2) continue;
+          const [cx, cy] = at(i);
+          const [nx, ny] = at(i + 1);
+          const [fx, fy] = i > 0 ? at(i - 1) : [cx, cy];
+          ctx.lineWidth = widthOf(flow) * (bank ? 1.45 : 1);
           ctx.beginPath();
-          ctx.moveTo(tcx, tcy);
-          ctx.lineTo(nextMidX, nextMidY);
-          ctx.stroke();
-          continue;
-        }
-        for (const [px2, py2] of prevs) {
-          const [pcx, pcy] = localCenter(px2, py2);
-          const prevMidX = (pcx + tcx) / 2;
-          const prevMidY = (pcy + tcy) / 2;
-          ctx.beginPath();
-          ctx.moveTo(prevMidX, prevMidY);
-          ctx.quadraticCurveTo(tcx, tcy, nextMidX, nextMidY);
+          ctx.moveTo((fx + cx) / 2, (fy + cy) / 2);
+          ctx.quadraticCurveTo(cx, cy, (cx + nx) / 2, (cy + ny) / 2);
           ctx.stroke();
         }
       }
     }
+    ctx.restore();
   }
 
   private drawWaterShimmer(

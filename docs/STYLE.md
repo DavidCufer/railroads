@@ -347,6 +347,13 @@ steel bodies with smooth roofs.
 - **City labels**: display serif, `--paper` with a soft dark halo; population tier shown by size.
 - **Cities**: top-lit roofs (one half lighter, ridge line), 1px shadows to the lower right, light street lines
   between blocks, one landmark (church/town hall) near the centre from Town tier upward.
+- **Towns by era** (Phase 102; the years of the train liveries): before 1870 timber and thatch on dirt lanes with many gardens; to 1935 brick,
+  slate, terraces and workshops with chimneys; from 1936 flat-roofed flats and offices on asphalt. No house stands on a river.
+- **Mountains and hills** (Phase 102, `relief.ts`): one shaded relief lit from the upper left, never single peaks. Ridges, bare rock on the
+  crests, grass in the valleys, snow only on the high crests. Hills use the same relief, much lower.
+- **Rivers** (Phase 102, `riverPaths.ts`): one smooth, slightly winding line per river, with darker banks, inside the river's own tiles.
+- **Zoomed out** (below 0.8×): an industry is a cream badge with its main cargo's picture and a ring in the cargo's colour, round for a mine or farm,
+  square for a works that buys. Town dots are cream; size shows population. Forests keep their trees; track gets a pale edge.
 - **Trees**: two-tone canopy + small offset shadow. Fields near farms as striped plots.
 - **Industries**: each type distinct and readable at zoom 1: mine headframe + spoil heap; sawmill with log piles;
   steel mill with blast furnace and a warm glow; oil wells as nodding pumps; farms with fields; factory with saw-tooth

@@ -3475,3 +3475,8 @@ Status: [x] first lines measured on their own [x] US West works [x] grown mines 
 
 Owner (2026-12-24): yes, add it. Branch `claude/steelworks-warning`.
 Status: [x] track bar [x] mine panel, "Nearest buyers" [x] new-station sheet
+
+## Phase 102 — Map art
+
+Owner (2026-12-24): start on the map art. Branch `claude/map-art`.
+Status: [x] mountains as ranges [x] smooth rivers [x] cargo badges and texture when zoomed out [x] whole map width on a phone [x] towns by era

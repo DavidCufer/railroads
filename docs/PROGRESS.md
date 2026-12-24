@@ -8090,3 +8090,12 @@ No balance number, goal or test bound changed.
 - `missingInputs` (loading.ts, pure) lists the inputs of an all-inputs works that no running train brings; `missingPartner` uses it too.
 - Shown over the track bar (by what stands at the two ends), under the mine's nearest buyer and in the new-station sheet.
 - Checks: typecheck and lint clean; unit tests 1004 passed, 1 skipped; e2e 157 + 156 passed (two new).
+
+
+## Phase 102: map art (branch `claude/map-art`)
+- New `src/render/relief.ts` (mountains and hills), `riverPaths.ts` (river courses), `cargoBadge.ts` (badges, shared with the station bubbles).
+- The hillshade was lit from the lower right; it is now lit from the upper left like everything else.
+- New far zoom level with its own cache that holds a Large map's 384 chunks. A frame stops baking after 14 ms. Empty track chunks are no
+  longer drawn. Measured on a Large mountain map with the CPU slowed 4x: longest frame while jumping around 137 ms at zoom 1 (was 297), 92 ms at
+  0.25x (was 294); standing still 22 ms (was 40) and 27 ms (was 46).
+- Left as is: the desert in US West has a square corner and some forests have straight edges, because the region maps are drawn that way.

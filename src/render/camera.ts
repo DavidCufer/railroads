@@ -1,10 +1,15 @@
 /** Pan/zoom camera over the map (SPEC §4.1, §5.2). World coordinates are pixels at zoom 1. */
 
 export const TILE_SIZE = 32;
+/** A big screen zooms out this far; a smaller one farther, until the whole map's width or height is in view (Phase 102). */
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 2;
 /** Below this zoom, the renderer switches to the simplified "overview" style. */
 export const OVERVIEW_ZOOM_THRESHOLD = 0.5;
+/** Below this zoom the whole map may be on screen: chunks are baked small and kept in a cache of their own that holds
+ * every chunk of a Large map (384), so none is dropped and baked again while it is in view. */
+export const FAR_ZOOM_THRESHOLD = 0.18;
+export const FAR_CHUNK_CACHE_MAX = 512;
 
 /** Fraction of the viewport that may show past the map edge (PLAN Phase 26B: ~1/4 screen). */
 export const EDGE_MARGIN_FRACTION = 0.25;
@@ -52,6 +57,13 @@ export class Camera {
     return this.mapTilesHeight * TILE_SIZE;
   }
 
+  /** The farthest zoom: `MIN_ZOOM`, or less where the map would still be wider and higher than the view. */
+  get minZoom(): number {
+    if (this.viewportW <= 0 || this.viewportH <= 0) return MIN_ZOOM;
+    const fit = Math.max(this.viewportW / this.worldWidth, this.viewportH / this.worldHeight);
+    return Math.min(MIN_ZOOM, fit);
+  }
+
   setMapSize(tilesWidth: number, tilesHeight: number): void {
     this.mapTilesWidth = tilesWidth;
     this.mapTilesHeight = tilesHeight;
@@ -92,7 +104,7 @@ export class Camera {
     this.viewportW = viewportW;
     this.viewportH = viewportH;
     const before = this.screenToWorld(screenX, screenY, viewportW, viewportH);
-    this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    this.zoom = clamp(this.zoom * factor, this.minZoom, MAX_ZOOM);
     const after = this.screenToWorld(screenX, screenY, viewportW, viewportH);
     this.x -= after.x - before.x;
     this.y -= after.y - before.y;

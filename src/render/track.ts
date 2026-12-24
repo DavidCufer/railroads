@@ -13,7 +13,13 @@
  * two tie sets ever cross, on straights, curves, turnouts, stations, junctions or bridges.
  * The train renderer places vehicles on the very same lane paths (`laneGeometry.ts`).
  */
-import { Camera, OVERVIEW_ZOOM_THRESHOLD, TILE_SIZE } from "./camera";
+import {
+  Camera,
+  FAR_CHUNK_CACHE_MAX,
+  FAR_ZOOM_THRESHOLD,
+  OVERVIEW_ZOOM_THRESHOLD,
+  TILE_SIZE,
+} from "./camera";
 import {
   BRIDGE_COLORS,
   CATENARY_POLE_COLOR,
@@ -33,7 +39,7 @@ import { drawChunkSnapped } from "./pixelSnap";
 import { buildTrackStrands, type LanePath, type Strand } from "./laneGeometry";
 
 const CHUNK_TILES = 16;
-type ZoomBucket = 1 | 0.5 | 0.25;
+type ZoomBucket = 1 | 0.5 | 0.25 | 0.125;
 
 /** Polyline sampling step (tiles) for rails — fine enough that fillet arcs read as smooth curves. */
 const RAIL_SAMPLE_TILES = 0.1;
@@ -51,7 +57,8 @@ const TRACK_CHUNK_CACHE_MAX = 350;
 function pickBucket(zoom: number): ZoomBucket {
   if (zoom >= 0.75) return 1;
   if (zoom >= OVERVIEW_ZOOM_THRESHOLD) return 0.5;
-  return 0.25;
+  if (zoom >= FAR_ZOOM_THRESHOLD) return 0.25;
+  return 0.125;
 }
 
 function tileXY(tile: number, mapWidth: number): [number, number] {
@@ -103,6 +110,7 @@ function paramsFor(s0: number, s1: number, step: number): number[] {
 
 export class TrackRenderer {
   private cache = new ChunkCache<HTMLCanvasElement>(TRACK_CHUNK_CACHE_MAX);
+  private farCache = new ChunkCache<HTMLCanvasElement>(FAR_CHUNK_CACHE_MAX);
   private mapWidth: number;
   private mapHeight: number;
   private graph: TrackGraph;
@@ -129,6 +137,7 @@ export class TrackRenderer {
     this.strands = null;
     this.layoutMarkers = null;
     this.cache.clear();
+    this.farCache.clear();
   }
 
   /** Call whenever the set of built stations changes (a station build is the only thing that adds
@@ -139,6 +148,7 @@ export class TrackRenderer {
     this.strands = null;
     this.layoutMarkers = null;
     this.cache.clear();
+    this.farCache.clear();
   }
 
   /** Drops cached chunk canvases touched by these tiles (endpoints + any bridge span), at every
@@ -148,7 +158,7 @@ export class TrackRenderer {
   invalidateTiles(tiles: readonly number[]): void {
     this.strands = null;
     this.layoutMarkers = null;
-    const buckets: ZoomBucket[] = [1, 0.5, 0.25];
+    const buckets: ZoomBucket[] = [1, 0.5, 0.25, 0.125];
     const dropped = new Set<string>();
     for (const tile of tiles) {
       const [x, y] = tileXY(tile, this.mapWidth);
@@ -160,7 +170,7 @@ export class TrackRenderer {
             const key = chunkCacheKey(cx, cy, bucket);
             if (dropped.has(key)) continue;
             dropped.add(key);
-            this.cache.delete(key);
+            this.cacheFor(bucket).delete(key);
           }
         }
       }
@@ -170,7 +180,11 @@ export class TrackRenderer {
   /** Number of chunk canvases currently cached (bounded by `TRACK_CHUNK_CACHE_MAX`) — exposed for
    * the Phase 12 memory-bounds e2e test. */
   get cacheSize(): number {
-    return this.cache.size;
+    return this.cache.size + this.farCache.size;
+  }
+
+  private cacheFor(bucket: ZoomBucket): ChunkCache<HTMLCanvasElement> {
+    return bucket === 0.125 ? this.farCache : this.cache;
   }
 
   private getLayoutMarkers(): Array<[number, number]> {
@@ -197,6 +211,7 @@ export class TrackRenderer {
 
   draw(ctx: CanvasRenderingContext2D, camera: Camera, viewportW: number, viewportH: number): void {
     const bucket = pickBucket(camera.zoom);
+    const cache = this.cacheFor(bucket);
     const chunkWorldSize = CHUNK_TILES * TILE_SIZE;
     const chunksX = Math.ceil(this.mapWidth / CHUNK_TILES);
     const chunksY = Math.ceil(this.mapHeight / CHUNK_TILES);
@@ -211,11 +226,12 @@ export class TrackRenderer {
     for (let cy = chunkMinY; cy <= chunkMaxY; cy++) {
       for (let cx = chunkMinX; cx <= chunkMaxX; cx++) {
         const key = chunkCacheKey(cx, cy, bucket);
-        let canvas = this.cache.get(key);
+        let canvas = cache.get(key);
         if (!canvas) {
           canvas = this.renderChunk(cx, cy, bucket);
-          this.cache.set(key, canvas);
+          cache.set(key, canvas);
         }
+        if (canvas.width === 0) continue;
         const tilesX = Math.min(CHUNK_TILES, this.mapWidth - cx * CHUNK_TILES);
         const tilesY = Math.min(CHUNK_TILES, this.mapHeight - cy * CHUNK_TILES);
         drawChunkSnapped(
@@ -284,6 +300,11 @@ export class TrackRenderer {
       }
     }
 
+    if (items.length === 0) {
+      canvas.width = 0; // no track here: remembered, and never drawn
+      return canvas;
+    }
+
     // Decks first, then ties, then rails, then catenary — so a neighbouring item never paints over
     // another's rails.
     for (const item of items) {
@@ -294,6 +315,8 @@ export class TrackRenderer {
         if (!item.edge?.bridge) this.drawTies(frame, item);
       }
     }
+    // Zoomed out, a line is a pixel or two wide: a pale edge keeps it readable on forest and rock.
+    if (bucket <= 0.25) for (const item of items) this.drawRails(frame, item, tiesStyle, true);
     for (const item of items) this.drawRails(frame, item, tiesStyle);
     if (tiesStyle) {
       for (const item of items) {
@@ -326,7 +349,7 @@ export class TrackRenderer {
   }
 
   /** Rails: each lane (at ±w(s)) gets its own rail pair; with `tiesStyle` off, one line per lane. */
-  private drawRails(f: Frame, item: DrawItem, tiesStyle: boolean): void {
+  private drawRails(f: Frame, item: DrawItem, tiesStyle: boolean, edge = false): void {
     const { ctx, scale } = f;
     const lane = item.strand.lane;
     const s = paramsFor(item.sA, item.sB, RAIL_SAMPLE_TILES);
@@ -334,8 +357,8 @@ export class TrackRenderer {
     const widths = s.map((v) => lane.halfWidthAt(v));
     const railGap = 2.2 / TILE_SIZE;
 
-    ctx.strokeStyle = TRACK_COLOR;
-    ctx.lineWidth = tiesStyle ? Math.max(1, 1.1 * scale) : Math.max(1, 1.6 * scale);
+    ctx.strokeStyle = edge ? "rgb(240, 228, 200)" : TRACK_COLOR;
+    ctx.lineWidth = tiesStyle ? Math.max(1, 1.1 * scale) : edge ? 3 : 1.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     // The outer rail of each lane is always drawn (at w=0 they are the single track's own two
