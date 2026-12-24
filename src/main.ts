@@ -1363,6 +1363,7 @@ function main(): void {
         terrainRenderer.refreshContent();
       }
 
+      terrainRenderer.setYear(calendarFromTicks(state.startYear, state.ticks).year);
       terrainRenderer.setStationFootprint(stationFootprintCityTiles(stationWorldOf(state)));
 
       const renderStart = performance.now();

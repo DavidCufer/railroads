@@ -8,7 +8,7 @@
 import type { CityTier } from "../data/cities";
 import type { City } from "../sim/economy/types";
 import { Camera, OVERVIEW_ZOOM_THRESHOLD, TILE_SIZE } from "./camera";
-import { cityDotColor, cityDotRadius } from "./cities";
+import { CITY_DOT_COLOR, cityDotRadius } from "./cities";
 import { intersectsReserved, type ReservedScreenRect } from "./reservedRects";
 
 /** Display serif (matches `--font-display` in theme.css). */
@@ -105,7 +105,7 @@ export function drawCityLabels(
     }
 
     if (overview) {
-      ctx.fillStyle = cityDotColor(city.tier);
+      ctx.fillStyle = CITY_DOT_COLOR;
       ctx.beginPath();
       ctx.arc(screen.x, screen.y, cityDotRadius(city.tier), 0, Math.PI * 2);
       ctx.fill();

@@ -19,15 +19,14 @@ export const TERRAIN_COLORS: Record<Terrain, string> = {
 export const FOREST_CANOPY_COLOR = "#4C7A3E";
 export const FOREST_SHADOW_COLOR = "rgba(20, 40, 20, 0.35)";
 
-export const SNOWCAP_COLOR = "#EDEDE8";
 export const WATER_DEEP_COLOR = "#2E5E8C";
 export const WATER_SHALLOW_COLOR = "#4F86B5";
 export const RIVER_LINE_COLOR = "#4A7FB0";
+export const RIVER_BANK_COLOR = "#3E6C94";
 
 export const SNOWCAP_MIN_ELEVATION = 9;
 
 /** City roof colors — red/brown/grey, cycled per building (SPEC §10.3). */
-export const CITY_ROOF_COLORS = ["#B5533C", "#8E6B5A", "#7A7A80"];
 export const CITY_ROOF_SHADOW = "rgba(20, 15, 10, 0.3)";
 export const CITY_WALL_COLOR = "rgba(230, 224, 210, 0.9)";
 

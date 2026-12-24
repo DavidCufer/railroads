@@ -10,7 +10,7 @@ import type { GameMap } from "../sim/map/types";
 import type { GameState } from "../sim/state";
 import type { TrackGraph } from "../sim/track/graph";
 import type { TrackEdge } from "../sim/track/types";
-import { Camera, TILE_SIZE } from "./camera";
+import { Camera, MIN_ZOOM, TILE_SIZE } from "./camera";
 import { ChunkCache } from "./chunkCache";
 import { cityWorldCenter, measureTextWidthCached } from "./labels";
 import { STATION_LABEL_COLOR } from "./palette";
@@ -316,6 +316,7 @@ export function drawStationLabels(
   cityIdAt: (tile: number) => number = () => -1,
   reserved: readonly ReservedScreenRect[] = [],
 ): void {
+  if (camera.zoom < MIN_ZOOM) return; // the town names already fill a view of the whole map
   const mapWidth = world.map.width;
   const stations = world.stations;
   ctx.font = `600 ${FONT_PX}px sans-serif`;

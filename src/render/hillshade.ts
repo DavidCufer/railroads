@@ -44,7 +44,7 @@ export function hillshadeFactorAt(map: GameMap, fx: number, fy: number): number 
   const dzdx = (right - left) / (2 * d);
   const dzdy = (down - up) / (2 * d);
   const slope = dzdx * LIGHT_X + dzdy * LIGHT_Y;
-  const factor = 1 + slope * SHADE_STRENGTH;
+  const factor = 1 - slope * SHADE_STRENGTH; // ground that rises away from the light faces it
   return Math.max(0.55, Math.min(1.55, factor));
 }
 
