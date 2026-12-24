@@ -62,4 +62,14 @@ export interface RegionDef {
   resourceZones: ResourceZone[];
   aridZones?: AridZone[];
   cities: RegionCityDef[];
+  /** Real works the random draw next to the cities can miss (Phase 100). Placed after everything else. */
+  works?: RegionWorksDef[];
+}
+
+/** One processor at its real place. */
+export interface RegionWorksDef {
+  name: string;
+  type: IndustryType;
+  lon: number;
+  lat: number;
 }

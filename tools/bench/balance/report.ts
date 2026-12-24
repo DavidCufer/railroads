@@ -10,7 +10,9 @@ import {
   STARTS,
   TARGETS,
   isMoney,
+  judged,
   reachedInTime,
+  type LineRow,
   type Player,
   type RealMap,
   type Row,
@@ -54,7 +56,12 @@ export interface Verdict {
   of: number;
 }
 
-export function buildReport(rows: readonly Row[]): { text: string; verdicts: Verdict[] } {
+export function buildReport(all: readonly (Row | LineRow)[]): {
+  text: string;
+  verdicts: Verdict[];
+} {
+  const rows = all.filter((r): r is Row => r.kind !== "line");
+  const lineRows = all.filter((r): r is LineRow => r.kind === "line");
   const pick = (map: string, start: number, difficulty: string, player: Player): Row[] =>
     rows.filter(
       (r) =>
@@ -82,32 +89,38 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
     out.push(
       "## 1. Every start",
       "",
-      `Good player: plays every game twice, towns first and freight first, and the better one counts. First line: years until it has earned back track, stations and trains (Normal, median; target ${TARGETS.firstLinePayback.join("-")}). Profit: median a year in 1830 dollars, Normal.`,
-      `Hard: its profit of ${ERA_YEARS} years as a share of Normal's (target ${TARGETS.hardShare.map((x) => `${x * 100} %`).join("-")}).`,
+      `Good player: plays every game twice, towns first and freight first, and the better one counts. Best first line: every likely opening line is built on its own; the years the best one needs to earn back track, stations and trains at its second year's profit (Normal, median of the maps; target ${TARGETS.firstLinePayback.join("-")}), and how many of the lines tried do it within five years. Profit: median a year in 1830 dollars, Normal.`,
+      `Hard: its profit of ${ERA_YEARS} years as a share of Normal's (target ${TARGETS.hardShare.map((x) => `${x * 100} %`).join("-")}). Starts the New Game screen calls expert are shown, not judged.`,
       "",
     );
     const body = CASES.flatMap(({ name, map, start }) => {
       const n = pick(map, start, "normal", "good");
       const h = pick(map, start, "hard", "good");
       if (!n.length) return [];
-      const pb = median(n.map((r) => r.paybackYears ?? Infinity));
+      const ls = lineRows.filter((r) => r.map === map && r.start === start);
+      const pb = median(ls.map((r) => r.payback ?? Infinity));
       const pbOk = within(pb, TARGETS.firstLinePayback);
-      payback.push(pbOk);
+      const isJudged = judged(map, start);
+      const verdict = (ok: boolean): string => (isJudged ? mark(ok) : "(expert)");
+      if (ls.length && isJudged) payback.push(pbOk);
       const total = (rs: Row[]): number => median(rs.map((r) => mean(r, 1, ERA_YEARS)));
       const s = total(n) > 0 ? total(h) / total(n) : NaN;
       const sOk = within(s, TARGETS.hardShare);
-      if (h.length) share.push(sOk);
+      if (h.length && isJudged) share.push(sOk);
       const broke = (rs: Row[]): string =>
         `${rs.filter((r) => r.bankruptYear !== null).length} of ${rs.length}`;
       return [
         [
           name,
-          `${Number.isFinite(pb) ? pb.toFixed(1) : "never"} ${mark(pbOk)}`,
+          ls.length ? `${Number.isFinite(pb) ? pb.toFixed(1) : "never"} ${verdict(pbOk)}` : "-",
+          ls.length
+            ? `${median(ls.map((r) => r.withinFive))} of ${median(ls.map((r) => r.tried))}`
+            : "-",
           k(median(n.map((r) => mean(r, 4, 5)))),
           k(median(n.map((r) => mean(r, 9, 10)))),
           [...new Set(n.map((r) => r.style))].join(" / "),
           h.length
-            ? `${Number.isFinite(s) ? `${Math.round(s * 100)} %` : "Normal loses money"} ${mark(sOk)}`
+            ? `${Number.isFinite(s) ? `${Math.round(s * 100)} %` : "Normal loses money"} ${verdict(sOk)}`
             : "-",
           `${broke(n)} / ${broke(h)}`,
         ],
@@ -116,7 +129,8 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
     table(
       [
         "Game",
-        "First line",
+        "Best first line",
+        "Within 5 years",
         "Profit, years 4-5",
         "Years 9-10",
         "Best played",
@@ -125,7 +139,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
       ],
       body,
     );
-    judge(`First line pays back in ${TARGETS.firstLinePayback.join("-")} years`, payback);
+    judge(`Best first line pays back in ${TARGETS.firstLinePayback.join("-")} years`, payback);
     judge(`Hard earns ${TARGETS.hardShare.map((x) => x * 100).join("-")} % of Normal`, share);
   }
 
@@ -261,7 +275,7 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
   return { text: [...head, ...out].join("\n"), verdicts };
 }
 
-export function writeReport(rows: readonly Row[]): void {
+export function writeReport(rows: readonly (Row | LineRow)[]): void {
   writeFileSync("docs/BALANCE_REPORT.md", buildReport(rows).text);
 }
 
@@ -270,5 +284,5 @@ if (process.argv[1]?.endsWith("balance/report.ts"))
     readFileSync("docs/bench/balance.jsonl", "utf8")
       .split("\n")
       .filter((l) => l.trim())
-      .map((l) => JSON.parse(l) as Row),
+      .map((l) => JSON.parse(l) as Row | LineRow),
   );

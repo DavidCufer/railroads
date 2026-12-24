@@ -1,7 +1,8 @@
 /** Phase 98: how good is the best first line? On day one builds every promising line, one per copy of the new company (money no object),
  * lets the copy run two years without a player and reads the second year: operating profit against everything the line cost.
  *   npx tsx tools/bench/balance/firstLines.ts <region|random> <startYear> <seed>
- * One JSON line: the best lines the company could have paid for, and the line the test player picks itself. */
+ * One JSON line: the best lines the company could have paid for, and the line the test player picks itself.
+ * With a job id and a code as 4th and 5th arguments (run.ts): only the report's row, `ROW {json}`. */
 import { buildImprovement, creditLimit } from "../../../src/sim/commands";
 import { CARGO, type CargoType } from "../../../src/data/cargo";
 import { ledgerOperatingProfit } from "../../../src/data/finance";
@@ -12,8 +13,9 @@ import { advanceOneHour } from "../../../src/sim/tick";
 import { newGameOptionsFor, playCompany } from "../difficulty/play";
 import { createStrongBot, type StrongBot } from "../strongBot";
 import { forkBot } from "../strategist/fork";
+import type { LineRow } from "./targets";
 
-const [, , region = "random", start = "1830", seedArg = "1"] = process.argv;
+const [, , region = "random", start = "1830", seedArg = "1", rowId, code] = process.argv;
 const seed = Number(seedArg);
 const year = Number(start);
 const spec0 = {
@@ -109,6 +111,26 @@ for (const spec of specs)
     });
   }
 tried.sort((a, b) => (a.payback ?? 999) - (b.payback ?? 999));
+if (rowId) {
+  /** Each line once, at its best number of trains. */
+  const lines = [...Map.groupBy(tried, (t) => t.what).values()].map((g) => g[0]!);
+  const row: LineRow = {
+    kind: "line",
+    id: rowId,
+    code: code ?? "",
+    map: region as LineRow["map"],
+    start: year,
+    seed,
+    payback: lines[0]?.payback ?? null,
+    withinFive: lines.filter((t) => t.payback !== null && t.payback <= 5).length,
+    tried: lines.length,
+    best: lines
+      .slice(0, 3)
+      .map(({ what, trains, costK, netK, payback }) => ({ what, trains, costK, netK, payback })),
+  };
+  console.log("ROW " + JSON.stringify(row));
+  process.exit(0);
+}
 let own: string[] = [];
 const played = playCompany(spec0, "cautious", {
   seed,

@@ -266,7 +266,7 @@ export function createGameState(options: NewGameOptions): GameState {
     waitingSince: new Map(),
     washouts: [],
     nextWashoutId: 0,
-    industryEconomy: initIndustryEconomy(industries),
+    industryEconomy: initIndustryEconomy(industries, startYear),
     finance: createFinanceState(),
     pendingDeliveries: [],
     news: [],

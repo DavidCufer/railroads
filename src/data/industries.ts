@@ -82,6 +82,31 @@ export const INDUSTRY_CARRIED_SMOOTHING_MONTHS = 6;
 export const INDUSTRY_GROWTH_MULT_MIN = 0.5;
 export const INDUSTRY_GROWTH_MULT_MAX = 3;
 
+/** Phase 100: how far mines, farms, camps and wells have already grown when a company starts in a late year (they grow with the railways that
+ * serve them, so a map that starts in 1950 is not one that never had any). US railways loaded about 0.58 billion tons of freight in 1900,
+ * 1.34 billion in 1929 and 1.35 billion in 1950: 2.3 times as much. Ranches grow with the
+ * meat the farms made, the lorry rule takes its share of it afterwards: 22.1 billion lb in 1950 (USDA), about 14 in 1900 and 17 in 1930 (from
+ * memory). */
+export const STARTING_GROWTH_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [1900, 1],
+  [1930, 2.3],
+];
+export const RANCH_STARTING_GROWTH_ANCHORS: ReadonlyArray<readonly [number, number]> = [
+  [1900, 1],
+  [1930, 1.2],
+  [1950, 1.6],
+];
+export function startingGrowthMult(startYear: number, type: IndustryType): number {
+  const table = type === "ranch" ? RANCH_STARTING_GROWTH_ANCHORS : STARTING_GROWTH_ANCHORS;
+  let [y0, m0] = table[0]!;
+  for (const [y1, m1] of table) {
+    if (startYear <= y1)
+      return y1 === y0 ? m0 : m0 + ((m1 - m0) * Math.max(0, startYear - y0)) / (y1 - y0);
+    [y0, m0] = [y1, m1];
+  }
+  return m0;
+}
+
 /** Chance per month that a new raw-producer industry appears somewhere on the map (SPEC §8.2). */
 export const NEW_INDUSTRY_CHANCE_PER_MONTH = 0.005;
 /** Tiles within this radius of a city are preferred spawn sites ("higher near served cities" —

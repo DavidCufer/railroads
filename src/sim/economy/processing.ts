@@ -11,6 +11,7 @@ import {
   LONG_HAUL_CHAINS,
   longHaulOutputMult,
   PROCESSOR_OUTPUT_MULT_MAX,
+  startingGrowthMult,
   type IndustryDef,
 } from "../../data/industries";
 import type { GameState } from "../state";
@@ -34,12 +35,21 @@ export function getOrCreateIndustryEconomy(
  * month of accumulated inputs is processed (SPEC §8.2: "appears... the following month"). */
 export function initIndustryEconomy(
   industries: readonly Industry[],
+  startYear: number,
 ): Map<number, IndustryEconomyState> {
   const map = new Map<number, IndustryEconomyState>();
   for (const industry of industries) {
     const def = INDUSTRIES[industry.type];
     const isRaw = Object.keys(def.consumes).length === 0;
-    map.set(industry.id, { inputStock: {}, monthlyOutput: isRaw ? { ...def.produces } : {} });
+    const mult =
+      def.placement.kind === "terrain" ? startingGrowthMult(startYear, industry.type) : 1;
+    map.set(industry.id, {
+      inputStock: {},
+      monthlyOutput: isRaw
+        ? Object.fromEntries(Object.entries(def.produces).map(([c, n]) => [c, n * mult]))
+        : {},
+      ...(mult === 1 ? {} : { growthMult: mult }),
+    });
   }
   return map;
 }

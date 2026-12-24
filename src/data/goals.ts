@@ -118,6 +118,31 @@ export function strongPlayerAmount(
   return Math.floor(raw / digits) * digits;
 }
 
+/**
+ * Phase 100: a random map's gold, by the year the company starts: the median, over six maps, of the good player's best year within thirty
+ * years (Normal, no goal credits; `docs/explore/data/goalgames100.jsonl`), in the money of those years, and a tenth more, as the goal is due after fifty.
+ * [start year, yearly profit, yearly revenue].
+ */
+export const RANDOM_GOLD: ReadonlyArray<readonly [start: number, profit: number, revenue: number]> =
+  [
+    [1830, 870_000, 2_200_000],
+    [1850, 3_400_000, 6_100_000],
+    [1870, 3_200_000, 5_500_000],
+    [1900, 1_200_000, 3_800_000],
+    [1930, 2_300_000, 4_400_000],
+    [1950, 3_500_000, 6_200_000],
+  ];
+/** The amount for a start in `startYear`: the latest row not after it, in the later start's money. */
+export function randomGoldAmount(metric: GoalMetric, startYear: number): number {
+  let row = RANDOM_GOLD[0]!;
+  for (const r of RANDOM_GOLD) if (r[0] <= startYear) row = r;
+  const raw =
+    ((metric === "profit" ? row[1] : row[2]) * priceIndex(startYear)) /
+    priceIndex(Math.min(row[0], startYear));
+  const digits = 10 ** (Math.floor(Math.log10(raw)) - 1);
+  return Math.round(raw / digits) * digits;
+}
+
 export interface RegionGoalDef {
   tier: GoalTier;
   def: GoalDefByName;
@@ -126,7 +151,7 @@ export interface RegionGoalDef {
 /**
  * Phase 99 (owner's OK, 2026-12-23): Great Britain's and Central Europe's gold and US West's silver are read off the map's own games:
  * the balance report's good player, Normal, three games to the goal's year, each game's best year up to then; the amount is one that two of
- * the three reach (`docs/explore/data/goalgames99.jsonl`). The other money goals keep the Phase 64 formula.
+ * the three reach (`docs/explore/data/goalgames99.jsonl`). US West again in Phase 100, with buyers for its grain and ore (`docs/explore/data/goalgames100.jsonl`). US East's silver, too: every report game reaches it, some years before the deadline.
  * `tests/sim/goalCalibration.test.ts` holds them against the games in `docs/bench/balance.jsonl`: after a change here, run `npm run balance`.
  */
 export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
@@ -136,7 +161,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: strongPlayerAmount("revenue", 12, 1880, 1830),
+        amount: 4_000_000, // measured (Phase 100): $4.0M comes in 1860-1876, best years by 1880 $8.1M, $7.1M, $5.5M
         byYear: 1880,
       },
     },
@@ -185,7 +210,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: 1_200_000, // measured: best years by 1880 $1.9M, $1.2M, $0.6M
+        amount: 2_000_000, // measured (Phase 100): best years by 1880 $2.2M, $2.1M, $1.9M
         byYear: 1880,
       },
     },
@@ -193,7 +218,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualRevenue",
-        amount: strongPlayerAmount("revenue", 16, 1900, 1860),
+        amount: 2_700_000, // measured (Phase 100): best years by 1900 $2.9M, $2.8M, $2.4M
         byYear: 1900,
       },
     },

@@ -28,6 +28,9 @@ export const MAPS = [...(Object.keys(REAL_MAPS) as RealMap[]), "random"] as cons
 export const STARTS = RANDOM_START_YEAR_CHOICES;
 /** Starts the New Game screen calls "expert" are shown, but left out of `eraRatio`. */
 export const JUDGED_STARTS = STARTS.filter((y) => !isExpertStart(y, true));
+/** Real maps are never expert by age; every start from the Depression years is. */
+export const judged = (map: string, start: number): boolean =>
+  !isExpertStart(start, map === "random");
 export const ERA_YEARS = 10;
 /** Random maps: every seed is another map. Real maps: only events and prices differ. */
 export const RANDOM_SEEDS = [1, 2, 3, 4, 5, 6] as const;
@@ -39,7 +42,7 @@ export const REAL_GOLD_YEAR: Record<RealMap, number> = {
   "us-east": 1900,
   "us-west": 1900,
 };
-export const RANDOM_GOAL_STARTS = [1830, 1870, 1900] as const;
+export const RANDOM_GOAL_STARTS = STARTS;
 /** Their gold is due after 50 years; games stop at 30 (late years with hundreds of trains take the longest to play and add the least). */
 export const RANDOM_GOAL_YEARS = 30;
 /** Only money goals are judged: the bots earn, they do not try to grow a town, reach a city or deliver a cargo. */
@@ -94,6 +97,50 @@ export function reachedInTime(row: Row, goal: Row["goals"][number]): number | nu
     year = i < 0 ? null : row.start + i;
   }
   return year !== null && year <= goal.byYear ? year : null;
+}
+/** One start's opening lines, each built on its own (firstLines.ts). */
+export interface LineRow {
+  kind: "line";
+  id: string;
+  code: string;
+  map: Job["map"];
+  start: number;
+  seed: number;
+  /** Years the best line needs to earn back what it cost, at its second year's profit; null = none earns anything. */
+  payback: number | null;
+  /** Different lines that pay back within five years, and all that were tried. */
+  withinFive: number;
+  tried: number;
+  best: Array<{
+    what: string;
+    trains: number;
+    costK: number;
+    netK: number;
+    payback: number | null;
+  }>;
+}
+export type LineJob = Pick<LineRow, "kind" | "id" | "map" | "start" | "seed">;
+/** Real maps: one seed, because the map is the same and two years meet few events. */
+export function lineJobs(quick: boolean): LineJob[] {
+  const starts: Array<[Job["map"], number, readonly number[]]> = [
+    ...(Object.entries(REAL_MAPS) as Array<[RealMap, number]>).map(
+      ([m, y]): [Job["map"], number, readonly number[]] => [m, y, [1]],
+    ),
+    ...STARTS.map((y): [Job["map"], number, readonly number[]] => [
+      "random",
+      y,
+      quick ? RANDOM_SEEDS.slice(0, 3) : RANDOM_SEEDS,
+    ]),
+  ];
+  return starts.flatMap(([map, start, seeds]) =>
+    seeds.map((seed) => ({
+      kind: "line" as const,
+      id: `line/${map}/${start}/${seed}`,
+      map,
+      start,
+      seed,
+    })),
+  );
 }
 export const jobId = (j: Job): string =>
   `${j.kind}/${j.map}/${j.start}/${j.difficulty}/${j.player}/${j.seed}`;

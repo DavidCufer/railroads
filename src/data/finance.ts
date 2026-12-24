@@ -105,23 +105,27 @@ export const ERA_START_CASH_MULT: ReadonlyArray<readonly [number, number]> = [
   [1950, 2],
 ];
 
-/** From this start year the New Game screen calls the start an expert one. */
-export const EXPERT_START_YEAR = 1930;
+/** Starts in these years are called expert on the New Game screen: the Depression comes before a company has reserves. Phase 100: 1950
+ * no longer is one, its mines and farms start grown (`STARTING_GROWTH_ANCHORS`) and good first lines are as common as in 1900. */
+export const EXPERT_START_YEARS: readonly [number, number] = [1930, 1949];
 /** Phase 99 (owner's OK): so are random maps up to this year: weak engines, and no big towns near each other as on the real maps. */
 export const EXPERT_RANDOM_UNTIL = 1830;
 export function isExpertStart(startYear: number, randomMap: boolean): boolean {
-  return startYear >= EXPERT_START_YEAR || (randomMap && startYear <= EXPERT_RANDOM_UNTIL);
+  const [from, to] = EXPERT_START_YEARS;
+  return (startYear >= from && startYear <= to) || (randomMap && startYear <= EXPERT_RANDOM_UNTIL);
 }
 
 /** Phase 99 (owner's OK, 2026-12-23): from this start year Hard gets Normal's starting cash. With $600k its first line in 1900 took
  * nearly all of it, and ten years earned 5 % of Normal's; Hard stays harder by fares, credit, taxes and crises. */
-export const HARD_FULL_CASH_FROM = 1900;
+export const HARD_FULL_CASH_YEARS: readonly [number, number] = [1900, 1949];
 
-/** The cash a company starts with: the difficulty's figure (Hard: Normal's from `HARD_FULL_CASH_FROM`) times the era's multiple. */
+/** The cash a company starts with: the difficulty's figure (Hard: Normal's in `HARD_FULL_CASH_YEARS`; not in 1950, whose grown mines and
+ * farms give even $1.2M a good first line: Phase 100) times the era's multiple. */
 export function startingCashFor(difficulty: Difficulty, startYear: number): number {
   let mult = 1;
-  for (const [from, m] of ERA_START_CASH_MULT) if (startYear >= from) mult = m;
-  const own = difficulty === "hard" && startYear >= HARD_FULL_CASH_FROM ? "normal" : difficulty;
+  for (const [y, m] of ERA_START_CASH_MULT) if (startYear >= y) mult = m;
+  const [from, to] = HARD_FULL_CASH_YEARS;
+  const own = difficulty === "hard" && startYear >= from && startYear <= to ? "normal" : difficulty;
   return DIFFICULTY[own].startingCash * mult;
 }
 

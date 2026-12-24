@@ -1135,7 +1135,10 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
           .sort((p, q) => p.d - q.d);
     }
     for (const i of state.industries) {
-      if (i.id === from.id || (INDUSTRIES[i.type].consumes[cargo] ?? 0) <= 0) continue;
+      // Phase 100: a port buys any freight for export (the player who reads the station's list knows)
+      const exported = readsDemand && i.type === "port" && cargo !== "goods";
+      if (i.id === from.id || (!exported && (INDUSTRIES[i.type].consumes[cargo] ?? 0) <= 0))
+        continue;
       out.push({ tile: indTile(i), d: dist(indTile(i), indTile(from)), ind: i });
     }
     for (const c of state.cities) {
@@ -1192,7 +1195,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     if (failed.has(key)) return null;
     const sink = sinksFor(cargo, prod)[sinkIndex];
     if (!sink) return null;
-    if (separateLines && sink.ind && lacksPartner(sink.ind, cargo)) return null;
+    if ((separateLines || heedsNeeds) && sink.ind && lacksPartner(sink.ind, cargo)) return null;
     const carloadsPerMonth = output / CARGO[cargo].capacity;
     if (carloadsPerMonth < 1.5) return null;
     const from = freeAround(indTile(prod), sink.tile, 2);
@@ -1681,6 +1684,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   /** Phase 98: plans passenger lines with the people the station preview and route sheet show, one crowd per line and not per
    * train, ranks freight by its real payback and may start with it (off by default: the canary's player and older benches). */
   let readsDemand = false;
+  /** Phase 100: heeds the buy window's note that a works needs another input nobody brings (off by default: older benches). */
+  let heedsNeeds = false;
   const SMART_PAYBACK = 3;
   function addTrainsThatPay(): boolean {
     let did = false;
@@ -2070,6 +2075,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     },
     setReadsDemand: (on: boolean): void => {
       readsDemand = on;
+    },
+    setHeedsNeeds: (on: boolean): void => {
+      heedsNeeds = on;
     },
     setSmartTrains: (on: boolean): void => {
       smartTrains = on;

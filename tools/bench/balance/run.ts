@@ -9,7 +9,15 @@ import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { writeReport } from "./report";
-import { allJobs, jobId, type Row } from "./targets";
+import {
+  allJobs,
+  jobId,
+  lineJobs,
+  type Job,
+  type LineJob,
+  type LineRow,
+  type Row,
+} from "./targets";
 
 const FILE = "docs/bench/balance.jsonl";
 const quick = process.argv.includes("--quick");
@@ -27,6 +35,7 @@ function fingerprint(): string {
     "tools/bench/fixBridges.ts",
     "tools/bench/chain.ts",
     "tools/bench/balance/one.ts",
+    "tools/bench/balance/firstLines.ts",
   ]
     .filter((f) => /\.(ts|json)$/.test(f))
     .sort();
@@ -36,16 +45,17 @@ function fingerprint(): string {
 }
 
 const code = fingerprint();
-const rows: Row[] = existsSync(FILE)
+const rows: Array<Row | LineRow> = existsSync(FILE)
   ? readFileSync(FILE, "utf8")
       .split("\n")
       .filter((l) => l.trim())
-      .map((l) => JSON.parse(l) as Row)
+      .map((l) => JSON.parse(l) as Row | LineRow)
       .filter((r) => r.code === code)
   : [];
 writeFileSync(FILE, rows.map((r) => JSON.stringify(r) + "\n").join(""));
 const have = new Set(rows.map((r) => r.id));
-const todo = allJobs(quick).filter((j) => !have.has(jobId(j)));
+const idOf = (j: Job | LineJob): string => (j.kind === "line" ? j.id : jobId(j));
+const todo = [...allJobs(quick), ...lineJobs(quick)].filter((j) => !have.has(idOf(j)));
 console.log(`code ${code}: ${have.size} games done, ${todo.length} to play`);
 
 const exec = promisify(execFile);
@@ -56,17 +66,24 @@ async function worker(): Promise<void> {
     try {
       const { stdout } = await exec(
         process.execPath,
-        ["--import", "tsx", "tools/bench/balance/one.ts", JSON.stringify(j), code],
+        j.kind === "line"
+          ? [
+              "--import",
+              "tsx",
+              "tools/bench/balance/firstLines.ts",
+              ...[j.map, j.start, j.seed, j.id, code].map(String),
+            ]
+          : ["--import", "tsx", "tools/bench/balance/one.ts", JSON.stringify(j), code],
         { maxBuffer: 1 << 26 },
       );
       const line = stdout.split("\n").find((l) => l.startsWith("ROW "));
       if (!line) throw new Error("no ROW line");
       appendFileSync(FILE, line.slice(4) + "\n");
-      rows.push(JSON.parse(line.slice(4)) as Row);
-      console.log(`${rows.length} ${jobId(j)} ${rows[rows.length - 1]!.seconds}s`);
+      rows.push(JSON.parse(line.slice(4)) as Row | LineRow);
+      console.log(`${rows.length} ${idOf(j)}`);
     } catch (e) {
       failed++;
-      console.log(`FAILED ${jobId(j)}: ${String(e).slice(0, 400)}`);
+      console.log(`FAILED ${idOf(j)}: ${String(e).slice(0, 400)}`);
     }
   }
 }

@@ -3463,3 +3463,10 @@ details in `docs/explore/balance-99.md`.
 Status: [x] freight x1.4, no passenger multipliers, larger towns, Hard 10 % less, 1850 preselected [x] Hard: Normal's cash from 1900
 [x] goals of GB, Central Europe and US West from their own games [x] goal test against the report [x] full report
 [ ] owner: first lines on the real maps, Hard in 1930 and 1950
+
+## Phase 100 — First lines and late starts
+
+Owner (2026-12-23): start on the first lines; then "just fix those balances, no need for me to approve everything". Branch `claude/first-lines`;
+details in `docs/explore/balance-100.md`.
+Status: [x] first lines measured on their own [x] US West works [x] grown mines and farms after 1900 [x] 1950 no longer expert [x] goals re-measured
+[x] full report [ ] Hard: GB and US East too mild, random 1850 too hard [ ] tell the player about a missing input before the track is built

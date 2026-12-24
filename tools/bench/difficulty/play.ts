@@ -44,6 +44,8 @@ export interface PlayOptions {
   separateLines?: boolean;
   /** Phase 98: see `setReadsDemand` in strongBot.ts. */
   readsDemand?: boolean;
+  /** Phase 100: see `setHeedsNeeds` in strongBot.ts. */
+  heedsNeeds?: boolean;
   /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
   onYear?: (state: GameState, bot: StrongBot) => void;
   /** Phase 98: asked after every completed year: true ends the game there. */
@@ -123,6 +125,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   if (o.smartTrains) bot.setSmartTrains(true);
   if (o.separateLines) bot.setSeparateLines(true);
   if (o.readsDemand) bot.setReadsDemand(true);
+  if (o.heedsNeeds) bot.setHeedsNeeds(true);
   const startCash = state.cash;
   const startCredit = commands.creditLimit(state);
   if (variant === "strong")
