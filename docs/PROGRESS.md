@@ -8111,3 +8111,13 @@ No balance number, goal or test bound changed.
 - Checks: typecheck and lint clean; unit tests 1042 passed, 1 skipped; e2e 160 + 160 passed (30 unit and two e2e tests new).
 - Owner heard the waves "all the time" (2026-12-24): it was mostly the wind, which ran without a break and swelled like the sea. Wind is now a soft 9 s gust
   every 47 s; waves need water in a quarter of the view and are about half as loud.
+
+
+## Phase 104: the last fixes of the December game check (branch `claude/remaining-fixes`)
+- Undo lives in `src/undo/undo.ts`, outside `src/sim`: the simulation and the balance players never use it, so the balance report stays valid.
+  `recordBuild` compares the state before and after a build command and keeps the difference; `undoLast` reverses it, books and contract subsidy included.
+- After a drag the map glides up when an end of the line would lie under the build bar.
+- The station types show the whole price (it left out land and the difficulty's surcharge), with the land named below.
+- "33/85 +53" is now "Carries 33/85" on the train's Route tab and "Carries 33 of 85 a month, one more train +53" on Stats. Station results are a table
+  (Sent, Fares, Delivered). Debt stands beside its bar in Finance. The panels stay within the word limits of `phase49Words.spec`.
+- Checks: typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 161 passed (eight unit and three e2e tests new).

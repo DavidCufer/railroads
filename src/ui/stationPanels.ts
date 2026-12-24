@@ -65,6 +65,7 @@ import { openDestinationsSheet } from "./passengerDestinations";
 import { strings } from "./strings";
 import { formatMoney, formatYearly } from "./format";
 import { showToast } from "./toast";
+import { recordBuild } from "../undo/undo";
 
 const STATION_TYPE_KEY = "railroads.lastStationType";
 let lastStationType: StationType | null = null;
@@ -542,15 +543,12 @@ function resultsSection(state: GameState, station: Station): Node[] {
   ];
   const [period, note] = candidates.find(([p]) => Object.keys(p).length > 0) ?? [];
   if (!period || !note) return empty;
-  let revenue = 0;
   let sentTotal = 0;
   let lostUnits = 0;
   const lines: Node[] = [];
   for (const cargo of CARGO_TYPES) {
     const b = period[cargo];
     if (!b) continue;
-    revenue += b.revenue;
-    const unit = CARGO[cargo].unit;
     const sent = b.sent ?? 0;
     sentTotal += sent;
     const delivered = b.delivered ?? 0;
@@ -558,54 +556,50 @@ function resultsSection(state: GameState, station: Station): Node[] {
     if (people) {
       lostUnits += b.lostUnits;
     }
-    const parts: string[] = [];
-    if (sent >= 0.5)
-      parts.push(
-        t.sent(Math.round(sent), unit, b.revenue >= 1 ? formatMoney(b.revenue) : t.pending),
-      );
-    if (delivered >= 0.5)
-      parts.push(
-        t.deliveredHere(Math.round(delivered), unit, formatMoney(b.deliveredRevenue ?? 0)),
-      );
-    if (people && b.lostUnits >= 0.5)
-      parts.push(t.unserved(Math.round(b.lostUnits), formatMoney(b.lostRevenue)));
-    if (parts.length === 0) continue;
+    const lost = people && b.lostUnits >= 0.5;
+    if (sent < 0.5 && delivered < 0.5 && !lost) continue;
+    const cell = (text: string, title = ""): HTMLElement =>
+      h("span", { className: "flow-cell", ...(title ? { title } : {}) }, text);
+    // A journey can take longer than a month, and fares are paid on arrival: loaded-but-not-yet-paid is "on arrival",
+    // not "$0" (Phase 35 item 6).
+    const fares = b.revenue >= 1 ? formatMoney(b.revenue) : sent >= 0.5 ? t.pending : "–";
     lines.push(
-      cardRow({
-        className: "flow-row",
-        thumb: cargoIcon(cargo, "cargo-icon-lg"),
-        title: CARGO[cargo].name,
-        meta: parts.join(" · "),
-      }),
+      h(
+        "div",
+        { className: "flow-row" },
+        cargoIcon(cargo, "cargo-icon-lg"),
+        h("span", { className: "flow-name" }, CARGO[cargo].name),
+        cell(sent >= 0.5 ? String(Math.round(sent)) : "–"),
+        cell(fares),
+        delivered >= 0.5
+          ? cell(
+              String(Math.round(delivered)),
+              t.deliveredTitle(formatMoney(b.deliveredRevenue ?? 0)),
+            )
+          : cell("–"),
+        lost
+          ? h(
+              "span",
+              { className: "flow-lost" },
+              t.unserved(Math.round(b.lostUnits), formatMoney(b.lostRevenue)),
+            )
+          : null,
+      ),
     );
   }
   if (lines.length === 0) return empty;
-  const tiles = [
-    // A journey can take longer than a month, and fares are paid on arrival: loaded-but-not-yet-paid is "pending",
-    // not "$0 earned" (Phase 35 item 6).
-    revenue < 1 && sentTotal >= 0.5
-      ? statTile({ icon: "coin", value: t.pending, caption: "", title: t.revenue, tone: "go" })
-      : statTile({
-          icon: "coin",
-          value: formatMoney(revenue),
-          caption: "",
-          title: t.revenue,
-          tone: "go",
-        }),
-  ];
-  if (lostUnits >= 0.5) {
-    tiles.push(
-      statTile({
-        icon: "town",
-        value: String(Math.round(lostUnits)),
-        caption: "",
-        title: t.unservedCaption,
-        tone: "signal",
-      }),
-    );
-  }
+  const table = h(
+    "div",
+    { className: "flow-table" },
+    h(
+      "div",
+      { className: "flow-row flow-head" },
+      ...["", "", t.sentHead, t.faresHead, t.deliveredHead].map((text) => h("span", null, text)),
+    ),
+    ...lines,
+  );
   return [
-    section(t.title, [statRow(...tiles), cardList(...(lines as HTMLElement[]))], note),
+    section(t.title, [table], note),
     // Phase 90: "run more trains" only when a real part of the people did not fit (a stray few are not a full platform)
     ...(lostUnits >= 0.5 && lostUnits >= 0.1 * (sentTotal + lostUnits)
       ? [h("div", { className: "hint" }, t.unservedHint)]
@@ -743,6 +737,8 @@ export function openStationPlacementPanel(
   const typeButtonByType = new Map<StationType, HTMLButtonElement>();
   const typeButtons = STATION_TYPES.map((type) => {
     const def = STATION_TYPE_DEFS[type];
+    // the whole price, land included: the same figure as on the Build button
+    const plan = computeStationBuildPlan(state, tile, type);
     const btn = h(
       "button",
       {
@@ -754,7 +750,7 @@ export function openStationPlacementPanel(
       },
       icon(TYPE_ICONS[type], "type-icon"),
       h("span", null, strings.station.types[type]),
-      h("span", { className: "cost" }, formatMoney(def.cost)),
+      h("span", { className: "cost" }, formatMoney(plan.cost)),
       h(
         "span",
         { className: "type-platforms", title: strings.station.platforms(def.trainCapacity) },
@@ -766,6 +762,7 @@ export function openStationPlacementPanel(
     return btn;
   });
 
+  const landEl = h("div", { className: "hint station-land", "data-testid": "station-land" });
   const statsEl = h("div", { className: "station-stats" });
   const economyEl = h("div", { className: "station-economy" });
   const buildBtn = footerButton({
@@ -781,7 +778,7 @@ export function openStationPlacementPanel(
   });
 
   buildBtn.addEventListener("click", () => {
-    const result = buildStation(state, tile, selectedType);
+    const result = recordBuild(state, () => buildStation(state, tile, selectedType));
     if (!result.ok) {
       showToast(container, strings.build.reasons[result.reason], "warn");
       return;
@@ -808,6 +805,9 @@ export function openStationPlacementPanel(
       year,
     );
 
+    const land = plan.land - plan.landGrant;
+    landEl.textContent = land >= 1000 ? strings.station.landIncluded(formatMoney(land)) : "";
+    landEl.hidden = land < 1000;
     statsEl.replaceChildren(statsGrid(selectedType, year));
     economyEl.replaceChildren(
       ...economyBody(container, economy, undefined, undefined, undefined, state),
@@ -825,7 +825,12 @@ export function openStationPlacementPanel(
   openPanel(container, {
     title: strings.station.newStationTitle,
     thumb: icon("station"),
-    body: [h("div", { className: "station-type-picker" }, ...typeButtons), statsEl, economyEl],
+    body: [
+      h("div", { className: "station-type-picker" }, ...typeButtons),
+      landEl,
+      statsEl,
+      economyEl,
+    ],
     footer: [buildBtn, cancelBtn],
     onClose: () => callbacks.onClose(),
     live: () => {

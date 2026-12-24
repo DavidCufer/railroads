@@ -342,8 +342,8 @@ steel bodies with smooth roofs.
   **train shed** drawn top-down as a translucent-looking roof with ribs spanning all tracks, plus a head building.
   Improvements visible (water tower = round tank on legs near the track, engine shed = long roof with smoke vents,
   warehouse = large goods shed, …) — check what already exists and keep it consistent.
-- **Station name plaques**: station labels drawn as small enamel signs (rounded rect `#1F3A5F`, 1px cream border,
-  cream sans text) — distinct from city labels.
+- **Station name plaques** (Phase 104): small cast signs in the colours of the panels: plate `--ink-800`, 1px `--brass` rim, cream lettering in
+  the map's serif. The plate and rim set them apart from city labels.
 - **City labels**: display serif, `--paper` with a soft dark halo; population tier shown by size.
 - **Cities**: top-lit roofs (one half lighter, ridge line), 1px shadows to the lower right, light street lines
   between blocks, one landmark (church/town hall) near the centre from Town tier upward.

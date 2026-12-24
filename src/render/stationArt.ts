@@ -8,6 +8,7 @@
  */
 import type { StationType } from "../data/stations";
 import { shadeColor } from "./color";
+import { STATION_SIGN_PLATE } from "./palette";
 import {
   IMPROVEMENT_SCALE,
   STATION_BH,
@@ -297,7 +298,7 @@ function drawDepot(g: G, o: StationArtOptions): void {
   if (g.detail) {
     ctx.fillStyle = "#F0E6CC";
     ctx.fillRect(0.5, -(o.near + pt * 0.8) - 0.02, 0.22, 0.07);
-    ctx.fillStyle = "#1F3A5F";
+    ctx.fillStyle = STATION_SIGN_PLATE;
     ctx.fillRect(0.52, -(o.near + pt * 0.8), 0.18, 0.03);
     ctx.fillStyle = "#8A6A44";
     ctx.fillRect(-0.72, -(o.near + pt * 0.9), 0.1, 0.08);

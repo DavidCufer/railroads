@@ -1431,6 +1431,29 @@ button.chip {
   border-radius: 999px;
   z-index: 6;
 }
+.undo-build {
+  position: absolute;
+  right: calc(84px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+  min-height: 44px;
+  padding: 0 var(--gap-3);
+  background: var(--ink-800);
+  border: 1px solid var(--brass-line);
+  color: var(--paper);
+  font: 600 var(--fs-s) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  z-index: 6;
+}
+.station-land {
+  margin-top: calc(-1 * var(--gap-1));
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
 .quick-build-toggle .quick-build-label {
   white-space: nowrap;
 }
@@ -4279,7 +4302,41 @@ button.rule-chip:active {
 .station-engine-shed-row .card-meta,
 .help-row .card-meta,
 .line-row .card-meta,
-.flow-row .card-meta,
+.flow-table {
+  background: var(--ink-750);
+  border-radius: var(--radius-m);
+  padding: 0 var(--gap-3);
+}
+.flow-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 44px 72px 68px;
+  align-items: center;
+  column-gap: var(--gap-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-s);
+  font-variant-numeric: tabular-nums;
+}
+.flow-row > :nth-child(n + 3) {
+  text-align: right;
+}
+.flow-head {
+  border-top: none;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.flow-name {
+  font-weight: 600;
+}
+.flow-row > .flow-lost {
+  grid-column: 2 / -1;
+  text-align: left;
+  color: var(--signal-lt);
+  font-size: var(--fs-xs);
+}
 .help-money-row .card-title {
   white-space: normal;
   overflow: visible;

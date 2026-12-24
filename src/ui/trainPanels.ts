@@ -391,7 +391,7 @@ function heroStrip(state: GameState, train: Train): HTMLElement {
         loaded: c.loadedUnits > 0,
       })),
       year: currentYear(state),
-      height: 40,
+      height: window.innerHeight < 480 ? 28 : 40,
       fillMeters: true,
     }),
   );
@@ -464,9 +464,12 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
       const status = statusLine(state, t, loco);
       status.append(layUpButton(t));
       heroHost.replaceChildren(
-        heroStrip(state, t),
+        // Phase 104: the Stats tab starts with its numbers; the header still shows the engine
+        ...(tab === "route" ? [heroStrip(state, t)] : []),
         status,
-        ...[renderRouteTrain(state, t)].filter((n): n is HTMLElement => n !== null),
+        ...[renderRouteTrain(state, t, tab === "stats")].filter(
+          (n): n is HTMLElement => n !== null,
+        ),
         ...[
           warningsLine(
             [
