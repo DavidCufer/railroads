@@ -2,6 +2,8 @@
  * Phase 98: plays every game of the balance report and writes it. Resumable: stop it and start it again, finished games are kept as long as the
  * game and player code is the same; after a change of either everything is played again.
  *   npm run balance [-- --quick] [--parallel=4]     (all maps, starts, Normal and Hard, both players; --quick: fewer seeds)
+ *   --keep-normal=<old code>: after a change that only touches Hard or the simple player. Keeps the old code's Normal games of the good player
+ *     and its first lines, and plays three of them again: if one differs by a dollar, the run stops.
  * Rows: docs/bench/balance.jsonl. Report: docs/BALANCE_REPORT.md (report.ts).
  */
 import { execFile } from "node:child_process";
@@ -45,41 +47,58 @@ function fingerprint(): string {
 }
 
 const code = fingerprint();
-const rows: Array<Row | LineRow> = existsSync(FILE)
+const exec = promisify(execFile);
+async function play(j: Job | LineJob): Promise<string> {
+  const args =
+    j.kind === "line"
+      ? ["tools/bench/balance/firstLines.ts", ...[j.map, j.start, j.seed, j.id, code].map(String)]
+      : ["tools/bench/balance/one.ts", JSON.stringify(j), code];
+  const { stdout } = await exec(process.execPath, ["--import", "tsx", ...args], {
+    maxBuffer: 1 << 26,
+  });
+  const line = stdout.split("\n").find((l) => l.startsWith("ROW "));
+  if (!line) throw new Error("no ROW line");
+  return line.slice(4);
+}
+const keepCode = process.argv.find((a) => a.startsWith("--keep-normal="))?.slice(14);
+const stored: Array<Row | LineRow> = existsSync(FILE)
   ? readFileSync(FILE, "utf8")
       .split("\n")
       .filter((l) => l.trim())
       .map((l) => JSON.parse(l) as Row | LineRow)
-      .filter((r) => r.code === code)
   : [];
+const unaffected = (r: Row | LineRow): boolean =>
+  r.kind === "line" || (r.difficulty === "normal" && r.player === "good");
+const kept = stored.filter((r) => keepCode && r.code === keepCode && unaffected(r));
+const rows = [...stored.filter((r) => r.code === code), ...kept.map((r) => ({ ...r, code }))];
+if (kept.length) {
+  const games = kept.filter((r): r is Row => r.kind !== "line");
+  const sample = ["goal/random/1900", "era/central-eu", "era/random/1950"].map((p) =>
+    games.find((r) => r.id.startsWith(p))!,
+  );
+  const outcome = (r: Row): string => JSON.stringify([r.profit, r.revenue, r.netWorth, r.goals]);
+  await Promise.all(
+    sample.map(async (old) => {
+      if (outcome(JSON.parse(await play(old)) as Row) !== outcome(old))
+        throw new Error(`${old.id} plays differently now: run without --keep-normal`);
+    }),
+  );
+  console.log(`kept ${kept.length} rows of ${keepCode}; ${sample.length} played again, identical`);
+}
 writeFileSync(FILE, rows.map((r) => JSON.stringify(r) + "\n").join(""));
 const have = new Set(rows.map((r) => r.id));
 const idOf = (j: Job | LineJob): string => (j.kind === "line" ? j.id : jobId(j));
 const todo = [...allJobs(quick), ...lineJobs(quick)].filter((j) => !have.has(idOf(j)));
 console.log(`code ${code}: ${have.size} games done, ${todo.length} to play`);
 
-const exec = promisify(execFile);
 let next = 0;
 let failed = 0;
 async function worker(): Promise<void> {
   for (let j = todo[next++]; j; j = todo[next++]) {
     try {
-      const { stdout } = await exec(
-        process.execPath,
-        j.kind === "line"
-          ? [
-              "--import",
-              "tsx",
-              "tools/bench/balance/firstLines.ts",
-              ...[j.map, j.start, j.seed, j.id, code].map(String),
-            ]
-          : ["--import", "tsx", "tools/bench/balance/one.ts", JSON.stringify(j), code],
-        { maxBuffer: 1 << 26 },
-      );
-      const line = stdout.split("\n").find((l) => l.startsWith("ROW "));
-      if (!line) throw new Error("no ROW line");
-      appendFileSync(FILE, line.slice(4) + "\n");
-      rows.push(JSON.parse(line.slice(4)) as Row | LineRow);
+      const line = await play(j);
+      appendFileSync(FILE, line + "\n");
+      rows.push(JSON.parse(line) as Row | LineRow);
       console.log(`${rows.length} ${idOf(j)}`);
     } catch (e) {
       failed++;

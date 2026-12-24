@@ -622,7 +622,7 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
 
 ### 9.1 Starting conditions
 
-- Starting cash: $1,000,000 (Easy $1.5M, Hard $600k, for 1900-1949 starts $1.0M as Normal: Phases 99 and 100) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
+- Starting cash: $1,000,000 (Easy $1.5M; Hard $600k for an 1830 start, $800k from 1840, $1.0M as Normal for 1900-1949, $600k from 1950: `HARD_START_CASH_SHARE`, Phase 106) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
   (`ERA_START_CASH_MULT`, Phase 41: the first line and its first train cost the same share of the cash as in 1900). The New
   Game screen labels a 1930 start (and a random map's 1830) "Expert: few, expensive first lines"; 1950 no longer (Phase 100).
 - Loans: take in $100k increments up to a credit limit = the lower of 50% of company net worth and 5× the last twelve
@@ -940,8 +940,8 @@ two shuttles earn and shuttles turn round faster.
 
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| Cash | $1.5M | $1.0M | $0.6M ($1.0M from 1900) |
-| Revenue mult | 1.25 | 1.0 | 1.0 (was 0.8; Hard is now harder through tax, not fares) |
+| Cash (before the era multiple, §9.1) | $1.5M | $1.0M | $0.6M (1830), $0.8M (1840), $1.0M (1900), $0.6M (1950) |
+| Revenue mult | 1.25 | 1.0 | 0.85 |
 | Build cost mult | 0.8 | 1.0 | 1.2 |
 | Breakdowns | ×0.5 | ×1 | ×1.5 |
 | Tax schedule (property + income) | ×0.6, a decade late | ×1 | ×1.6, a decade early |
@@ -1297,3 +1297,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 102] §4.1 the farthest zoom is 0.25×, or less on a screen that would still show only part of the map: until its whole width or height is in view. Below 0.25× trains are red dots and station names are hidden. §4.3 rivers are smoothed inside their tiles and mountains are drawn as shaded relief. §10.3 towns have three looks (before 1870, to 1935, later). Drawing only; the simulation is unchanged.
 - [Phase 103] §1/§13 sound is on by default (it was off) with three levels, Off / Low / Normal, and starts with the first tap. A stored "off" from before Phase 103 is ignored, because off was then the default. No music.
 - [Phase 104] §5.2 the last builds (track, second track, wires, bulldozing, a new station or passing loop) can be undone at their full price for 30 days: up to five, newest first. Not once a train needs the track or stops at the station, the track changed otherwise, a goal or contract was finished, or a new year began. Undo is not saved with the game. Bulldozing still returns a quarter.
+- [Phase 106] §9.1/§9.6 Hard pays 15 % less than Normal (was 10 %) and its starting cash depends on the start year (`HARD_START_CASH_SHARE`): one figure made Hard too easy on the rich maps of 1830 and too hard in 1850. The §9.6 table still said Hard pays the same as Normal, which was no longer so since Phase 87.

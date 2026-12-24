@@ -39,7 +39,7 @@
  * bankruptcy year must match. A band is never to be widened to make a test pass: a failure means an era moved, and the
  * owner decides whether that is wanted (then re-record here, with the date).
  *
- * Phase 87: Hard is harder than Normal (it pays 10 % less, `DIFFICULTY.hard.revenueMult` 0.9; 20 % before Phase 99). The test below asserts, for
+ * Phase 87: Hard is harder than Normal (it pays 15 % less, `DIFFICULTY.hard.revenueMult` 0.85, and since Phase 106 starts 1870 with $800k). The test below asserts, for
  * 1870 and 1930, that the Hard company ends the two years with less net worth than the Normal one, and with less net
  * worth per dollar of start cash. Phase 96 (owner's OK, 2026-12-23): per dollar, 1870 is checked in `canaryHard.test.ts`, on two real
  * maps over five years; on this one small map a lucky first line decides it.

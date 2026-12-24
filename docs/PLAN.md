@@ -3499,3 +3499,8 @@ Owner (2026-12-24): "create better intro sequence, the train coming". Branch `cl
 Status: [x] three shots with coaches, landscape and a station [x] crest closes in as before [x] tap still skips
 [x] later launches show only the arrival
 [x] second pass: natural light, worn surfaces, a real station, lens and film grain [x] owner has seen it
+
+## Phase 106 — Hard by start year
+
+Owner (2026-12-24): "start with the balance, then redraw the icon". Branch `claude/hard-balance`; details in `docs/explore/balance-106.md`.
+Status: [x] Hard within 40-60 % of Normal on all 8 judged starts [x] 1950 bankruptcies explained (the test player, not the game) [x] full report

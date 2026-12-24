@@ -49,7 +49,8 @@ export const RANDOM_GOAL_YEARS = 30;
 export const isMoney = (type: string): boolean =>
   type === "annualProfit" || type === "annualRevenue";
 
-/** `simple` = the canary's player (Phase 83 "cautious"): one network, at most 8 trains a line. `good` = buys trains by the game's estimate,
+/** `simple` = the canary's player (Phase 83 "cautious"): one network, at most 8 trains a line; since Phase 106 it reads the passenger figures
+ * the station sheet shows (before, it planned lines by rule of thumb and went bankrupt on them in 1950). `good` = buys trains by the game's estimate,
  * starts second lines, and plays every game twice, towns first and freight first; the better game counts. */
 export type Player = "simple" | "good";
 export interface Job {
