@@ -8142,3 +8142,11 @@ No balance number, goal or test bound changed.
 - Hard pays 15 % less (was 10 %); its starting cash is a share of Normal's by start year (`HARD_START_CASH_SHARE`).
 - Changed tests, same bounds: the Hard fare factor, Hard's starting cash by year, "-15%" in the difficulty note. The canary passes without a new record.
 - The balance report's simple player reads the passenger figures the game shows; that alone ended its bankruptcies in 1950.
+
+
+## Phase 107: the app icon in the film's look (branch `claude/crest-icon`)
+- The icon still had the shiny engine of Phase 86 on flat green. Now it is a portrait of the film's worn engine before the evening sky (`shotPortrait` in
+  `tools/art3d/film.js`), lit so that it reads at 48 pixels. Rim of aged brass with screws, painted ribbon (`crest.html`, redrawn; font from the repo).
+- The outline of the field is unchanged, so the intro's shield close fits. The round legacy icon no longer cuts off the ribbon.
+- The store graphic shows the train on the viaduct; the old night still is gone (nothing else used it).
+- Checks (with Phase 106): typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed.
