@@ -3,7 +3,8 @@
  * arrival clip (`#intro-video`, autoplay in the markup); when the train has arrived the clip holds its last frame, the
  * crest's green closes in from the screen edges as a shield-shaped window shrinking onto the engine (an SVG path with a
  * shield-shaped hole, while the clip zooms about the engine), then the crest frame settles on the shield. A tap skips
- * to that end state; a video that errors or hasn't started within `VIDEO_START_MS`, and `prefers-reduced-motion`, show
+ * to that end state. Whoever has seen (or skipped) the film once gets only its last shot, the arrival, from then on (Phase 105;
+ * the seek is in the markup, before the first frame); a video that errors or hasn't started within `VIDEO_START_MS`, and `prefers-reduced-motion`, show
  * the end state at once (the clip's last frame, `arrival-last.jpg`, behind the frame). `startIntro` takes it over from `main()` (rotating status line), `finishIntro` fades it out once
  * the title screen is mounted (never before clip + about 1 s of crest), and `withIntro` re-shows the crest (never the
  * clip) around a slow synchronous step. Under `?debug=1` it is removed at once so e2e tests keep their speed.
@@ -16,6 +17,8 @@ const CREST_HOLD_MS = 1000;
 /** The green closes in over this long (ease-in-out). */
 const CLOSE_MS = 1200;
 const MIN_HOLD_MS = 1000;
+/** Set once the film has been seen; index.html reads it and starts at the arrival shot (3.9 s). */
+const SEEN_KEY = "railroads.introSeen";
 /** A video that has not started playing by then is given up on. */
 const VIDEO_START_MS = 1500;
 
@@ -204,6 +207,14 @@ function showEndState(): void {
   enterCrest(root, true, false);
 }
 
+function markSeen(): void {
+  try {
+    window.localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    // localStorage unavailable: the whole film plays again next time, harmless.
+  }
+}
+
 /** The clip ended: hold its last frame, close the green in, then settle the crest. */
 function startClose(): void {
   const root = el();
@@ -251,19 +262,24 @@ function setUpClip(root: HTMLElement): void {
     showEndState();
     return;
   }
-  v.addEventListener("ended", startClose);
+  v.addEventListener("ended", () => {
+    markSeen();
+    startClose();
+  });
   v.addEventListener("error", showEndState);
   root.addEventListener(
     "pointerdown",
     () => {
-      if (!crestShown) showEndState();
+      if (crestShown) return;
+      markSeen();
+      showEndState();
     },
     { once: true },
   );
   // Markup autoplay normally has started it; ask again in case it was held back, and give up if it never plays.
   void v.play().catch(showEndState);
   window.setTimeout(() => {
-    if (v.currentTime === 0 && !v.classList.contains("intro-playing")) showEndState();
+    if (!v.classList.contains("intro-playing")) showEndState();
   }, VIDEO_START_MS);
 }
 

@@ -228,6 +228,11 @@
           playsinline
           preload="auto"
           aria-hidden="true"
+          onloadedmetadata="
+            try {
+              if (localStorage.getItem('railroads.introSeen') === '1') this.currentTime = 3.9;
+            } catch (e) {}
+          "
           onplaying="this.classList.add('intro-playing')"
         ></video>
       </div>

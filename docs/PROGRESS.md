@@ -8121,3 +8121,17 @@ No balance number, goal or test bound changed.
 - "33/85 +53" is now "Carries 33/85" on the train's Route tab and "Carries 33 of 85 a month, one more train +53" on Stats. Station results are a table
   (Sent, Fares, Delivered). Debt stands beside its bar in Finance. The panels stay within the word limits of `phase49Words.spec`.
 - Checks: typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 161 passed (eight unit and three e2e tests new).
+
+
+## Phase 105: a better intro (branch `claude/intro`)
+- The clip was one fixed view of an engine without coaches on black, empty land. Now a 7.2 s film in three shots (`tools/art3d/film.js`): the lit train on a
+  viaduct over a lake under the moon; low beside the track as the engine and coaches rush past; the station, where it brakes and stops in steam.
+- All 216 frames are rendered in one browser (`shoot-film.mjs`), up to 12 moments averaged per frame for motion blur.
+- The last frame keeps the engine where the old clip had it, so the shield close (`intro.ts`) needed no change.
+- The whole film plays until it has been seen or skipped once; after that a launch shows only the arrival (3.3 s, the old clip took 4.8 s). The save/load
+  browser test found this: it opens the game three times and ran out of time behind the longer intro.
+- Second pass (owner: "polish it, so that it does not look so AI"): natural dusk light from one side instead of orange and teal with halos; weathered paint,
+  rivets, pipes, lettering and a crew on the engine; coaches with doors, blinds and class numbers; drawn trees, grass and forest; the station "Alderbrook" with
+  a name board, clock, awning, gas lamps, luggage and passengers; torn steam; real depth of field and a little film grain. Textures in
+  `tools/art3d/film-textures.js`, drawn from noise and strokes, no picture files.
+- Clip 1.19 MB (was 0.36). Checks: typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed (one new).
