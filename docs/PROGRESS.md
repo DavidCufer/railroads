@@ -8099,3 +8099,4 @@ No balance number, goal or test bound changed.
   longer drawn. Measured on a Large mountain map with the CPU slowed 4x: longest frame while jumping around 137 ms at zoom 1 (was 297), 92 ms at
   0.25x (was 294); standing still 22 ms (was 40) and 27 ms (was 46).
 - Left as is: the desert in US West has a square corner and some forests have straight edges, because the region maps are drawn that way.
+- Checks: typecheck and lint clean; unit tests 1012 passed, 1 skipped; e2e 159 + 159 passed (eight unit and five e2e tests new).
