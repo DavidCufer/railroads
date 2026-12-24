@@ -1,4 +1,5 @@
 /** Toasts (SPEC §10.1: "Toasts for news (non-blocking) at top-center"). */
+import { play } from "../audio/engine";
 import { TOAST_MAX_VISIBLE } from "../data/news";
 import { h } from "./h";
 
@@ -54,11 +55,14 @@ export function showToast(
   message: string,
   kind: ToastKind = "info",
   onTap?: () => void,
+  /** False for news, which has a sound of its own. */
+  audible = true,
 ): void {
   const now = performance.now();
   const shownAt = recentToasts.get(message);
   if (shownAt !== undefined && now - shownAt < TOAST_DEDUPE_MS) return;
   recentToasts.set(message, now);
+  if (kind === "warn" && audible) play("refuse");
   if (recentToasts.size > 50) {
     for (const [m, t] of recentToasts) if (now - t >= TOAST_DEDUPE_MS) recentToasts.delete(m);
   }

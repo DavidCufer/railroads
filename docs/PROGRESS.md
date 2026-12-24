@@ -8100,3 +8100,14 @@ No balance number, goal or test bound changed.
   0.25x (was 294); standing still 22 ms (was 40) and 27 ms (was 46).
 - Left as is: the desert in US West has a square corner and some forests have straight edges, because the region maps are drawn that way.
 - Checks: typecheck and lint clean; unit tests 1012 passed, 1 skipped; e2e 159 + 159 passed (eight unit and five e2e tests new).
+
+
+## Phase 103: sound (branch `claude/sound`)
+- `src/audio/synth.ts` computes 24 sounds as samples (pure, tested), `engine.ts` plays them, `mapSounds.ts` follows the trains and the land in view,
+  `eventSounds.ts` maps news, payments and engines to sounds. Replaces `src/ui/sound.ts` (three beeps, off by default).
+- Quiet until the first tap, while the page is hidden, and for engines while paused or zoomed out below 0.7x. At most three engines at once; coins, news and
+  whistles have a shortest gap, so 8x speed does not rattle.
+- Levels were set from measured loudness (A-weighted) and checked on spectrograms, not by ear.
+- Checks: typecheck and lint clean; unit tests 1042 passed, 1 skipped; e2e 160 + 160 passed (30 unit and two e2e tests new).
+- Owner heard the waves "all the time" (2026-12-24): it was mostly the wind, which ran without a break and swelled like the sea. Wind is now a soft 9 s gust
+  every 47 s; waves need water in a quarter of the view and are about half as loud.

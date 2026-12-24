@@ -5,6 +5,7 @@
  * container, so this module doesn't need to know which context it's in beyond the handlers passed
  * to it.
  */
+import { play, setSoundLevel } from "../audio/engine";
 import { APP_VERSION } from "../data/app";
 import { cardList } from "./components/cardRow";
 import { section } from "./components/section";
@@ -16,6 +17,7 @@ import { strings } from "./strings";
 import {
   loadSettings,
   saveSettings,
+  SOUND_LEVELS,
   UI_SCALE_CHOICES,
   type Settings,
   type Units,
@@ -121,16 +123,20 @@ export function renderSettingsScreen(handlers: SettingsScreenHandlers): HTMLElem
         ]),
         section(s.groupDisplay, [
           cardList(
-            toggleRow({
-              icon: settings.sound ? "sound" : "soundOff",
-              label: s.sound,
-              desc: s.soundDesc,
-              on: settings.sound,
-              onToggle: () => {
-                settings = { ...settings, sound: !settings.sound };
-                commit();
-              },
-            }),
+            optionRow(
+              settings.sound === "off" ? "soundOff" : "sound",
+              s.sound,
+              SOUND_LEVELS.map((level) => ({
+                label: s.soundNames[level],
+                active: settings.sound === level,
+                onClick: () => {
+                  settings = { ...settings, sound: level };
+                  setSoundLevel(level);
+                  play("steamToot");
+                  commit();
+                },
+              })),
+            ),
             toggleRow({
               icon: "layers",
               label: s.grid,

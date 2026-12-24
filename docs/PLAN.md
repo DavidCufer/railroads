@@ -3480,3 +3480,9 @@ Status: [x] track bar [x] mine panel, "Nearest buyers" [x] new-station sheet
 
 Owner (2026-12-24): start on the map art. Branch `claude/map-art`.
 Status: [x] mountains as ranges [x] smooth rivers [x] cargo badges and texture when zoomed out [x] whole map width on a phone [x] towns by era
+
+## Phase 103 — Sound
+
+Owner (2026-12-24): start on the sound. Branch `claude/sound`.
+Status: [x] trains in view (steam, diesel, electric, whistles, rail joints) [x] building, money, news, goals, buttons [x] wind, birds, waves, church
+bell [x] Off / Low / Normal [x] owner has listened: fewer waves [ ] music (not planned)

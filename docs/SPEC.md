@@ -24,7 +24,7 @@ bottom of this file with a one-line reason.
 | E2E / visual checks | Playwright against the Vite dev/preview server, using Chromium at `/opt/pw-browsers` |
 | Persistence | IndexedDB (via a tiny wrapper) for saves; `localStorage` only for settings |
 | Assets | **All graphics drawn procedurally in code** and cached into offscreen canvases. No sprite sheets or external images except the app icon (the crest), the crest picture and the intro clip (Phase 86/88: `public/intro/arrival.webm`, `arrival-last.jpg`, `crest-frame.png`). One bundled OFL display font (Playfair Display, `src/assets/fonts/`, licence alongside; Phase 49 deviation, at most two bundled families allowed); UI text uses the system sans-serif. |
-| Sound | Optional, Phase 11 only, generated with WebAudio (no audio files) |
+| Sound | Generated with WebAudio (no audio files); on by default since Phase 103 |
 | Randomness | One seeded PRNG (e.g. mulberry32/sfc32) stored in the game state. Never `Math.random()` in simulation code. |
 
 ### Code layout
@@ -1295,3 +1295,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 100] First lines: US West has three real works at their real places (Stockton flour mills, Denver packing houses, Pueblo steel works; `works` in `tools/mapgen/regions/us-west.ts`), because the draw next to the cities gave it no buyer for grain, livestock, coal or iron ore. §8.2 raw producers of a company that starts after 1900 start grown, up to 2.3x from 1930 (ranches 1.6x from 1950; `STARTING_GROWTH_ANCHORS`). §9.1 Hard no longer gets Normal's cash in 1950. §4.4 1950 is no longer marked expert. §11 us-west silver $2.0M revenue by 1880 and gold $2.7M by 1900, us-east silver $4.0M by 1880, a random map's gold by start year (`RANDOM_GOLD`), all measured with whole games.
 - [Phase 101] §5.2 the track bar, the new-station sheet and a mine's "Nearest buyers" say when the works needs another input that no running train brings ("Steel Mill stops buying without iron ore"). The rule itself is unchanged.
 - [Phase 102] §4.1 the farthest zoom is 0.25×, or less on a screen that would still show only part of the map: until its whole width or height is in view. Below 0.25× trains are red dots and station names are hidden. §4.3 rivers are smoothed inside their tiles and mountains are drawn as shaded relief. §10.3 towns have three looks (before 1870, to 1935, later). Drawing only; the simulation is unchanged.
+- [Phase 103] §1/§13 sound is on by default (it was off) with three levels, Off / Low / Normal, and starts with the first tap. A stored "off" from before Phase 103 is ignored, because off was then the default. No music.

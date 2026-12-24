@@ -3,11 +3,15 @@
  * (`toolbar.ts`'s `QUICK_BUILD_STORAGE_KEY`, already shipped and e2e-tested since Phase 4) rather
  * than folding it into this blob, so this module only owns the four settings Phase 11 adds. */
 
+import type { SoundLevel } from "../audio/engine";
+
 export type Units = "kmh" | "mph";
+
+export const SOUND_LEVELS: readonly SoundLevel[] = ["off", "low", "normal"];
 
 export interface Settings {
   units: Units;
-  sound: boolean;
+  sound: SoundLevel;
   grid: boolean;
   /** A CSS scale factor applied to the whole `#ui` overlay. */
   uiScale: number;
@@ -19,7 +23,7 @@ const STORAGE_KEY = "railroads.settings";
 
 export const DEFAULT_SETTINGS: Settings = {
   units: "kmh",
-  sound: false, // SPEC §13/§1: sound is opt-in, off by default
+  sound: "normal",
   grid: false,
   uiScale: 1,
 };
@@ -35,7 +39,10 @@ export function loadSettings(): Settings {
     const parsed = JSON.parse(raw) as Partial<Settings>;
     return {
       units: isUnits(parsed.units) ? parsed.units : DEFAULT_SETTINGS.units,
-      sound: typeof parsed.sound === "boolean" ? parsed.sound : DEFAULT_SETTINGS.sound,
+      // Until Phase 103 this was a switch, off unless turned on: an old "false" was nobody's choice.
+      sound: SOUND_LEVELS.includes(parsed.sound as SoundLevel)
+        ? (parsed.sound as SoundLevel)
+        : DEFAULT_SETTINGS.sound,
       grid: typeof parsed.grid === "boolean" ? parsed.grid : DEFAULT_SETTINGS.grid,
       uiScale:
         typeof parsed.uiScale === "number" &&
