@@ -3504,3 +3504,9 @@ Status: [x] three shots with coaches, landscape and a station [x] crest closes i
 
 Owner (2026-12-24): "start with the balance, then redraw the icon". Branch `claude/hard-balance`; details in `docs/explore/balance-106.md`.
 Status: [x] Hard within 40-60 % of Normal on all 8 judged starts [x] 1950 bankruptcies explained (the test player, not the game) [x] full report
+
+## Phase 107 — The app icon in the film's look
+
+Owner (2026-12-24): "start with the balance, then redraw the icon". Branch `claude/crest-icon`.
+Status: [x] the film's engine at dusk in the shield [x] aged brass and painted ribbon [x] every launcher size, store icon and store graphic [x] intro's shield
+[x] owner has seen it
