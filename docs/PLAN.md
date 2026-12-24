@@ -3497,4 +3497,5 @@ Status: [x] undo for the last builds [x] the build bar never covers a line's end
 
 Owner (2026-12-24): "create better intro sequence, the train coming". Branch `claude/intro`.
 Status: [x] three shots with coaches, landscape and a station [x] crest closes in as before [x] tap still skips
-[x] later launches show only the arrival [ ] owner has seen it
+[x] later launches show only the arrival
+[x] second pass: natural light, worn surfaces, a real station, lens and film grain [x] owner has seen it

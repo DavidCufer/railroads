@@ -16,6 +16,7 @@ rendered in headless Chromium. three.js is NOT a project dependency; install it 
 - `shoot.mjs "<query>" out.png`: renders one picture (serves this folder to the page itself).
 - `film.js`: the intro film (Phase 105, 7.2 s in three shots: viaduct over the lake, trackside pass, station). `scene.js`
   loads it with `film=1`; it adds the sets, the coaches and the moving rods, and gives `shoot(frame)`.
+- `film-textures.js`: the film's painted textures (sky, weathered paint and lettering, coach sides, brick, trees, steam).
 - `shoot-film.mjs <outdir> <from-to|a,b,c> [w] [h] [samples]`: renders its frames in one browser. Frames that exist are
   skipped, so a stopped run goes on where it was. `samples` is the number of moments averaged per frame (motion blur);
   0 = as designed.
@@ -30,11 +31,12 @@ rendered in headless Chromium. three.js is NOT a project dependency; install it 
 
 The intro film (2026-12-24):
 
-    node shoot-film.mjs frames 0-215
+    for k in 0 1 2; do node shoot-film.mjs frames 0-215/3+$k & done; wait
     for p in 1 2; do ffmpeg -y -framerate 30 -i frames/f%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
       -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libvpx-vp9 -b:v 0 -crf 40 -row-mt 1 \
       -cpu-used 2 -force_key_frames 3.9 -auto-alt-ref 1 -lag-in-frames 25 -pass $p -an ../../art/intro/arrival.webm; done
-    ffmpeg -i frames/f0215.png -q:v 3 ../../art/intro/arrival-last.jpg      # then copy both to public/intro/
+    ffmpeg -i ../../art/intro/arrival.webm -vf "select=eq(n\,215),scale=in_color_matrix=bt709:in_range=tv,format=rgb24" -frames:v 1 last.png
+    ffmpeg -i last.png -q:v 2 ../../art/intro/arrival-last.jpg      # from the packed clip, so nothing jumps; copy both to public/intro/
 
 `-force_key_frames 3.9`: the arrival shot starts there (`CUT_2`), and `index.html` jumps to it for players who know the film.
 The last frame must keep the engine where it is (`CLIP_ANCHOR` in `src/ui/intro.ts`): the crest closes in on it.
