@@ -2,7 +2,7 @@
  * Phase 98: what "balanced" means, as numbers (owner's OK, 2026-12-23). The report (report.ts) judges the game against these and nothing else;
  * a target is changed by the owner, never to make a result look right.
  */
-import { EXPERT_START_YEAR } from "../../../src/data/finance";
+import { isExpertStart } from "../../../src/data/finance";
 import { RANDOM_START_YEAR_CHOICES } from "../../../src/data/mapGen";
 
 export const TARGETS = {
@@ -26,8 +26,8 @@ export const REAL_MAPS = {
 export type RealMap = keyof typeof REAL_MAPS;
 export const MAPS = [...(Object.keys(REAL_MAPS) as RealMap[]), "random"] as const;
 export const STARTS = RANDOM_START_YEAR_CHOICES;
-/** From here on the New Game screen says "expert": shown, but left out of `eraRatio`. */
-export const JUDGED_STARTS = STARTS.filter((y) => y < EXPERT_START_YEAR);
+/** Starts the New Game screen calls "expert" are shown, but left out of `eraRatio`. */
+export const JUDGED_STARTS = STARTS.filter((y) => !isExpertStart(y, true));
 export const ERA_YEARS = 10;
 /** Random maps: every seed is another map. Real maps: only events and prices differ. */
 export const RANDOM_SEEDS = [1, 2, 3, 4, 5, 6] as const;
@@ -82,6 +82,18 @@ export interface Row extends Job {
   lines: number;
   trains: number;
   seconds: number;
+}
+/**
+ * The year a goal was reached in time, or null. The game books a year's profit goal on 1 January of the next year (and still counts it, whatever the
+ * deadline), after the row's last look at it on 31 December, so `reached` is a year late and misses the last year; the profits themselves tell.
+ */
+export function reachedInTime(row: Row, goal: Row["goals"][number]): number | null {
+  let year = goal.reached;
+  if (goal.type === "annualProfit" && goal.amount !== undefined) {
+    const i = row.profit.findIndex((p) => p >= goal.amount!);
+    year = i < 0 ? null : row.start + i;
+  }
+  return year !== null && year <= goal.byYear ? year : null;
 }
 export const jobId = (j: Job): string =>
   `${j.kind}/${j.map}/${j.start}/${j.difficulty}/${j.player}/${j.seed}`;

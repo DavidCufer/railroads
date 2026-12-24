@@ -28,11 +28,18 @@
  * Re-recorded 2026-12-23 (Phase 96: trips per head grow until 1880 instead of tripling by 1860; owner's OK), one row, same bands:
  *   1870 hard    NW   511,602  profit +222,551   (was 357,942 / +39,189): the bot now picks another first line on this map, which
  *                                                does better; over six small maps the 1870 Hard player got poorer (profit 41k -> 20k)
+ *
+ * Re-recorded 2026-12-23 (Phase 99: freight x1.4, no multipliers on passengers, larger towns on random maps, Hard pays 10 % less and
+ * has Normal's cash from 1900; owner's OK), four rows, same bands (1930 Hard keeps its +-$135k although it now starts with $1.5M):
+ *   1840 normal  NW   867,686  profit   +368,621   (was 721,229 / +122,508)
+ *   1900 normal  NW 1,650,845  profit +1,152,435   (was 1,351,072 / +646,331)
+ *   1930 normal  NW 1,496,140  profit   +701,392   (was 1,383,188 / +255,308)
+ *   1930 hard    NW 1,319,232  profit   +758,832   (was 551,461 / +134,471)
  * Bands are wide on purpose: net worth within 0.6x..1.6x of the record, profit within 0.15 x start cash of the record,
  * bankruptcy year must match. A band is never to be widened to make a test pass: a failure means an era moved, and the
  * owner decides whether that is wanted (then re-record here, with the date).
  *
- * Phase 87: Hard is harder than Normal (it pays 20 % less, `DIFFICULTY.hard.revenueMult` 0.8). The test below asserts, for
+ * Phase 87: Hard is harder than Normal (it pays 10 % less, `DIFFICULTY.hard.revenueMult` 0.9; 20 % before Phase 99). The test below asserts, for
  * 1870 and 1930, that the Hard company ends the two years with less net worth than the Normal one, and with less net
  * worth per dollar of start cash. Phase 96 (owner's OK, 2026-12-23): per dollar, 1870 is checked in `canaryHard.test.ts`, on two real
  * maps over five years; on this one small map a lucky first line decides it.
@@ -51,6 +58,8 @@ interface Row {
   netWorth: number;
   profit: number;
   bankruptYear: number | null;
+  /** $, where it is not PROFIT_BAND x start cash. */
+  profitMargin?: number;
 }
 
 const RECORD: Row[] = [
@@ -58,8 +67,8 @@ const RECORD: Row[] = [
     start: 1840,
     difficulty: "normal",
     era: "1840 Normal (slow early railways)",
-    netWorth: 721_229,
-    profit: 122_508,
+    netWorth: 867_686,
+    profit: 368_621,
     bankruptYear: null,
   },
   {
@@ -74,16 +83,16 @@ const RECORD: Row[] = [
     start: 1900,
     difficulty: "normal",
     era: "1900 Normal",
-    netWorth: 1_351_072,
-    profit: 646_331,
+    netWorth: 1_650_845,
+    profit: 1_152_435,
     bankruptYear: null,
   },
   {
     start: 1930,
     difficulty: "normal",
     era: "1930 Normal (banking crisis)",
-    netWorth: 1_383_188,
-    profit: 255_308,
+    netWorth: 1_496_140,
+    profit: 701_392,
     bankruptYear: null,
   },
   {
@@ -98,8 +107,9 @@ const RECORD: Row[] = [
     start: 1930,
     difficulty: "hard",
     era: "1930 Hard (crisis)",
-    netWorth: 551_461,
-    profit: 134_471,
+    netWorth: 1_319_232,
+    profit: 758_832,
+    profitMargin: 135_000,
     bankruptYear: null,
   },
 ];
@@ -139,7 +149,7 @@ describe("balance canary (Phase 84)", () => {
         problems.push(
           `${rec.era}: net worth after 2 years moved to ${money(got.netWorth)} (recorded ${money(rec.netWorth)}, band ${money(lo)}..${money(hi)}): the era got ${got.netWorth > hi ? "richer" : "poorer"}`,
         );
-      const tol = PROFIT_BAND * got.startCash;
+      const tol = rec.profitMargin ?? PROFIT_BAND * got.startCash;
       if (Math.abs(got.profit - rec.profit) > tol)
         problems.push(
           `${rec.era}: two-year operating profit moved to ${money(got.profit)} (recorded ${money(rec.profit)}, +-${money(tol)})`,

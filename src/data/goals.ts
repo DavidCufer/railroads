@@ -13,10 +13,10 @@
  * - central-eu's "connect Munich/Vienna to Milan or Venice/Trieste" is an OR of OR — simplified to
  *   one representative pair (Munich-Milan) rather than adding "any of" logic to the goal system
  *   for a single example.
- * - Phase 28A re-set every money threshold from the Economic model v2 numbers with the reference operator of
+ * - Phase 99 set three money goals from games on the map itself (see `REGION_GOALS`). Phase 28A re-set every money threshold from the Economic model v2 numbers with the reference operator of
  *   `tests/sim/referenceOperator.ts` (an able player compounding the balance report's measured per-train profit,
  *   calibrated to the play-test): gold sits at about 1.2–2× what that operator reaches, silver at about 0.8–1.3×
- *   (`tests/sim/goalCalibration.test.ts` keeps them there). The electrified-tiles goal was 400 tiles (2,000 km).
+ *   (the goal test kept them there until Phase 99). The electrified-tiles goal was 400 tiles (2,000 km).
  * - Every region's SPEC example list gives only 2-3 goals, not always a full bronze/silver/gold
  *   trio, and several omit a target year entirely (e.g. gb's "Deliver 1,000 carloads of coal in a
  *   year", us-east's "Chicago reaches Metropolis"). Where SPEC gives no year, one was chosen that
@@ -123,6 +123,12 @@ export interface RegionGoalDef {
   def: GoalDefByName;
 }
 
+/**
+ * Phase 99 (owner's OK, 2026-12-23): Great Britain's and Central Europe's gold and US West's silver are read off the map's own games:
+ * the balance report's good player, Normal, three games to the goal's year, each game's best year up to then; the amount is one that two of
+ * the three reach (`docs/explore/data/goalgames99.jsonl`). The other money goals keep the Phase 64 formula.
+ * `tests/sim/goalCalibration.test.ts` holds them against the games in `docs/bench/balance.jsonl`: after a change here, run `npm run balance`.
+ */
 export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
   "us-east": [
     { tier: "bronze", def: { type: "connect", cities: ["New York", "Chicago"], byYear: 1860 } },
@@ -153,7 +159,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualProfit",
-        amount: strongPlayerAmount("profit", 16, 1865, 1830),
+        amount: 2_900_000, // measured (see REGION_GOALS): best years by 1865 $3.2M, $2.9M, $2.3M
         byYear: 1865,
       },
     },
@@ -165,7 +171,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualProfit",
-        amount: strongPlayerAmount("profit", 16, 1875, 1840),
+        amount: 6_100_000, // measured: best years by 1875 $7.0M, $6.1M, $5.9M
         byYear: 1875,
       },
     },
@@ -179,7 +185,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: strongPlayerAmount("revenue", 12, 1880, 1860),
+        amount: 1_200_000, // measured: best years by 1880 $1.9M, $1.2M, $0.6M
         byYear: 1880,
       },
     },

@@ -4,11 +4,15 @@
  * generator options), plus the common difficulty picker with starting cash shown. Fits 800x360.
  */
 import type { MapSizeName, Roughness, WaterLevel } from "../data/mapGen";
-import { DEFAULT_START_YEAR, RANDOM_START_YEAR_CHOICES } from "../data/mapGen";
+import {
+  DEFAULT_START_YEAR,
+  RANDOM_DEFAULT_START_YEAR,
+  RANDOM_START_YEAR_CHOICES,
+} from "../data/mapGen";
 import type { CityCount, ResourceDensity } from "../data/cities";
 import {
   DEFAULT_DIFFICULTY,
-  EXPERT_START_YEAR,
+  isExpertStart,
   startingCashFor,
   type Difficulty,
 } from "../data/finance";
@@ -80,7 +84,7 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
     roughness: "normal",
     cityCount: "normal",
     resourceDensity: "normal",
-    startYear: DEFAULT_START_YEAR,
+    startYear: RANDOM_DEFAULT_START_YEAR,
   };
 
   const root = h("div", { className: "new-game-screen" });
@@ -291,7 +295,7 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
         { className: "starting-cash" },
         formatMoney(startingCashFor(difficulty, shownStartYear)),
       ),
-      shownStartYear >= EXPERT_START_YEAR
+      isExpertStart(shownStartYear, tab === "random")
         ? h("span", { className: "expert-start", "data-testid": "expert-start" }, s.expertStart)
         : null,
       h(

@@ -7,6 +7,7 @@ import {
   type CityCount,
   type CityTier,
 } from "../../data/cities";
+import { RANDOM_CITY_SHARE, RANDOM_TOWN_SHARE } from "../../data/mapGen";
 import { DIRS8, inBounds, tileIndex } from "../map/grid";
 import { terrainId, terrainName } from "../map/terrain";
 import type { GameMap } from "../map/types";
@@ -85,11 +86,11 @@ function targetCityCount(map: GameMap, cityCount: CityCount): number {
   return Math.max(4, Math.min(40, raw));
 }
 
-/** Assigns tiers by rank: 1-2 cities, ~15% towns, the rest villages (SPEC §4.2 step 4). */
+/** Assigns tiers by rank: shares of cities and towns, the rest villages (SPEC §4.2 step 4). */
 function tierForRank(rank: number, total: number): CityTier {
-  const cityTierCount = total >= 6 ? 2 : 1;
+  const cityTierCount = total >= 6 ? Math.max(2, Math.round(total * RANDOM_CITY_SHARE)) : 1;
   if (rank < cityTierCount) return "city";
-  const townCount = Math.max(1, Math.round(total * 0.2));
+  const townCount = Math.max(1, Math.round(total * RANDOM_TOWN_SHARE));
   if (rank < cityTierCount + townCount) return "town";
   return "village";
 }

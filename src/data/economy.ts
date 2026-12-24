@@ -58,17 +58,10 @@ export function wageIndex(year: number): number {
 /** Annual wage of one railwayman (driver, fireman, guard, porter, platelayer) at 1830 prices. */
 export const WAGE_1830 = 350;
 
-/** Phase 80 (owner's OK, 2026-11-02): passenger fares sit this much below the sourced anchors below. Phase 79 found a
- * good player's lines pay back in about two years in every era; the owner chose this broad margin lever (V2 strong
- * player, operating profit at year 10: 1870 -30 %, 1840 -26 %, 1900 -22 %). Historically the 1844 Railway Regulation
- * Act's penny-a-mile trains and cheap-fare competition kept real fares falling. Applies to passengers only; mail and
- * freight are unchanged. */
-export const PASSENGER_FARE_FACTOR = 0.92;
-
 /** Real-terms passenger and mail fare level, relative to the general price level. Rail was a premium novelty in
  * the 1830s (stagecoach-priced, first class only); the 1844 Railway Regulation Act forced cheap third-class
  * fares, and mass suburban and excursion traffic pushed real fares down for the next sixty years. The anchors
- * are the sourced values; passengers get `PASSENGER_FARE_FACTOR` on top (see `fareIndex`). */
+ * are the sourced values; (see `fareIndex`). */
 export const PASSENGER_REAL_FARE_ANCHORS: Anchors = [
   [1830, 1.9],
   [1845, 1.45],
@@ -85,8 +78,9 @@ export const PASSENGER_REAL_FARE_ANCHORS: Anchors = [
  * years against 1-1.5 for a passenger line; the V2 bench (docs/explore/freight-90.md) found the rate the one lever that moved the
  * freight share (x1.5 18 %, x2 27 % of passenger + freight income at year 10; industry output hardly moved it). Applies to freight
  * only (not the long-haul chain's legs, whose rates Phase 40 set against the ordinary lines and the scenarios solve for);
- * passengers and mail are unchanged. */
-export const FREIGHT_RATE_FACTOR = 2;
+ * passengers and mail are unchanged. Phase 99 (owner's OK, 2026-12-23): 1.4, was 2: a company that starts with freight earned about
+ * five times as much in Central Europe as on any other map (docs/explore/balance-98.md). */
+export const FREIGHT_RATE_FACTOR = 1.4;
 
 /** Real-terms freight rate level: bulk rail freight beat the wagon and (where one existed) the canal, then
  * competition between lines and rate regulation (Interstate Commerce Act 1887, Railway and Canal Traffic Act
@@ -152,7 +146,7 @@ export const PARTY_SIZE = 3;
 export function fareIndex(year: number, cargo: CargoType): number {
   const real =
     cargo === "passengers"
-      ? interpolateYear(PASSENGER_REAL_FARE_ANCHORS, year) * PASSENGER_FARE_FACTOR
+      ? interpolateYear(PASSENGER_REAL_FARE_ANCHORS, year)
       : cargo === "mail"
         ? interpolateYear(PASSENGER_REAL_FARE_ANCHORS, year)
         : interpolateYear(FREIGHT_REAL_RATE_ANCHORS, year) *
@@ -620,15 +614,10 @@ export const TRIPS_PER_HEAD_ANCHORS: Anchors = [
   [1950, 0.0327],
 ];
 
-/** Phase 69: an openly stated game scale (like `PARTY_SIZE`), applied to the trips-per-head table in every year; the
- * anchors above stay the sourced numbers. The owner OK'd it on 2026-10-24: since Phase 62 a station catches a town's trips
- * to every place its trains reach, so the strong player earned 7.5-8 M$/yr by year 16 in 1870/1900 Normal against a
- * target of 3-4 M$. Orchestrator sweep (`TRIPS` env, strong player, central-eu Normal, seeds 1-2, operating profit at
- * year 16, 1870 / 1900): 1 -> 7.5 / 8.2; 0.8 -> 4.2-5.2 / 2.2; 0.65 -> 0.8-2.0 / 1.7; 0.5 -> 0.1 / bankrupt. Steep because
- * track, crews and head office stay while fares fall; 0.8 is the only factor near the target. */
-export const TRIPS_GAME_SCALE = 0.8;
+/** Phase 99 (owner's OK, 2026-12-23): the sourced trips as they are. The game scale x0.8 of Phase 69 and the fares x0.92 of Phase 80 held
+ * back the old gravity model's passenger income; since route demand (Phase 90) they only made small towns worthless. */
 export function tripsPerHeadPerMonth(year: number): number {
-  return interpolateYear(TRIPS_PER_HEAD_ANCHORS, year) * TRIPS_GAME_SCALE;
+  return interpolateYear(TRIPS_PER_HEAD_ANCHORS, year);
 }
 
 /** Route demand (Phase 90, replaces the Phase 35-62 gravity split; SPEC 9.5d): every pair of towns your trains connect has one

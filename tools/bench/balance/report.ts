@@ -10,6 +10,7 @@ import {
   STARTS,
   TARGETS,
   isMoney,
+  reachedInTime,
   type Player,
   type RealMap,
   type Row,
@@ -176,14 +177,15 @@ export function buildReport(rows: readonly Row[]): { text: string; verdicts: Ver
       const games = rows.filter((r) => r.kind === "goal" && r.map === map && r.start === start);
       if (!games.length) return [];
       const cell = (tier: string): string => {
-        const all = games.flatMap((r) => r.goals.find((g) => g.tier === tier) ?? []);
+        const all = games.flatMap((r) => {
+          const g = r.goals.find((x) => x.tier === tier);
+          return g ? [{ ...g, inTime: reachedInTime(r, g) }] : [];
+        });
         const money = all.filter((g) => isMoney(g.type));
         const gs = tier === "gold" && money.length > 0 ? money : all;
         const first = gs[0];
         if (!first) return "-";
-        const years = gs.flatMap((g) =>
-          g.reached !== null && g.reached <= g.byYear ? [g.reached] : [],
-        );
+        const years = gs.flatMap((g) => g.inTime ?? []);
         const kinds = new Set(
           gs.map((g) => `${g.type}${g.amount ? ` ${g.amount.toLocaleString("en-US")}` : ""}`),
         );

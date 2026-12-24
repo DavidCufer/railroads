@@ -11,6 +11,14 @@ export type MapSizeName = "small" | "medium" | "large";
  * to it too — that's the game's intended default start. */
 export const DEFAULT_START_YEAR = 1830;
 
+/** Preselected on the Random tab (Phase 99, owner's OK): from 1830 no first line between a random map's towns pays back in reasonable time. */
+export const RANDOM_DEFAULT_START_YEAR = 1850;
+
+/** Phase 99 (owner's OK, 2026-12-23): shares of a random map's places that start as cities and as towns; the rest are villages. Was two
+ * cities and a fifth towns: the median place had 4,000 people, against about 60,000 in Central Europe and Great Britain. */
+export const RANDOM_CITY_SHARE = 0.2;
+export const RANDOM_TOWN_SHARE = 0.4;
+
 /** Start year choices offered on the Random tab of the new-game screen (SPEC §4.4). */
 export const RANDOM_START_YEAR_CHOICES = [1830, 1850, 1870, 1900, 1930, 1950] as const;
 
