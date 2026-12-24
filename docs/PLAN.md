@@ -3492,3 +3492,9 @@ bell [x] Off / Low / Normal [x] owner has listened: fewer waves [ ] music (not p
 Owner (2026-12-24): "after the merge, start on the remaining fixes from the list" (items 13, 14, 16-18, 25). Branch `claude/remaining-fixes`.
 Status: [x] undo for the last builds [x] the build bar never covers a line's end [x] captions and plain words for the numbers [x] one station price
 [x] smaller train picture on phones, none above the stats [x] station signs in the game's colours
+
+## Phase 105 — A better intro: the train coming
+
+Owner (2026-12-24): "create better intro sequence, the train coming". Branch `claude/intro`.
+Status: [x] three shots with coaches, landscape and a station [x] crest closes in as before [x] tap still skips
+[x] later launches show only the arrival [ ] owner has seen it

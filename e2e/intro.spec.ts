@@ -104,6 +104,26 @@ test.describe("Phase 85-88 — intro: the train arrives, the green closes in as 
     await expect(intro).toBeHidden({ timeout: 12000 });
   });
 
+  test("the second launch shows only the arrival shot", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 360 });
+    await page.goto("/", { waitUntil: "commit" });
+    const video = page.locator("#intro-video");
+    const intro = page.locator("#intro");
+    await expect(video).toHaveClass(/intro-playing/, { timeout: 5000 });
+    const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+    expect(await time()).toBeLessThan(3);
+    await page.mouse.click(400, 180); // skipped counts as seen
+    await expect(intro).toHaveClass(/intro-crest/);
+
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(video).toHaveClass(/intro-playing/, { timeout: 5000 });
+    await expect.poll(time, { timeout: 2000 }).toBeGreaterThanOrEqual(3.9);
+    await expect(intro).toHaveAttribute("data-intro-phase", "clip");
+    await page.screenshot({ path: "docs/screenshots/phase-105-intro-second-launch.png" });
+    await expect(intro).toHaveAttribute("data-intro-phase", "close", { timeout: 6000 });
+    await expect(intro).toBeHidden({ timeout: 8000 });
+  });
+
   test("reduced motion shows the end state only (no clip)", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 800, height: 360 });

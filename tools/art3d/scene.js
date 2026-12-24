@@ -20,6 +20,7 @@ const zAt = (t) =>
 const CAM = num("cam", [0.0, 1.0, 13.5]);
 const LOOK = num("look", [0, 2.15, -3]);
 const FOV = num("fov", [27])[0];
+const FILM = Q.has("film"); // the intro film (film.js): the page then renders any moment on request
 const BG = Q.get("bg") || "night"; // night | crest (transparent background)
 
 // seeded random
@@ -593,7 +594,7 @@ add(cylZ(0.1, 0.02, 40), M.lens, LAMP.x, LAMP.y - 0.01, LAMP.z + 0.13, E).castSh
   E.add(fire);
 }
 // tender behind
-add(box(2.6, 1.9, 5), M.green, 0, PL + 0.7, -12.6, E);
+const TENDER = add(box(2.6, 1.9, 5), M.green, 0, PL + 0.7, -12.6, E);
 
 // ---------- lights ----------
 scene.add(new THREE.HemisphereLight(0x2b3d40, 0x0a0806, 0.25));
@@ -654,7 +655,7 @@ const puffs = Array.from({ length: 8 }, (_, i) => puffTexture(i));
 const CH = new THREE.Vector3(0, SB + SR + 0.95, -1.0);
 const NSTEAM = Number(Q.get("steam") || 220);
 const SOP = Number(Q.get("sop") || 0.8);
-for (let i = 0; T === null && i < NSTEAM; i++) {
+for (let i = 0; T === null && !FILM && i < NSTEAM; i++) {
   const t = Math.pow(i / NSTEAM, 1.2);
   // rises out of the chimney, then rolls back over the engine and spreads
   const up = 0.15 + 3.6 * Math.sqrt(t) + t * 1.2 + (rnd() - 0.5) * (0.25 + t),
@@ -768,6 +769,34 @@ composer.addPass(
   new UnrealBloomPass(new THREE.Vector2(W, H), Number(Q.get("bloom") || 0.35), 0.5, 0.9),
 );
 composer.addPass(new OutputPass());
-if (BG === "crest") renderer.render(scene, camera);
-else composer.render();
-window.done = renderer.domElement.toDataURL("image/png");
+if (FILM) {
+  const { setUpFilm } = await import("./film.js");
+  window.shoot = setUpFilm({
+    THREE,
+    scene,
+    camera,
+    renderer,
+    composer,
+    E,
+    WHEELS,
+    M,
+    phys,
+    add,
+    box,
+    cylX,
+    cylZ,
+    rnd,
+    puffs,
+    CH,
+    LAMP,
+    TENDER,
+    lights: { key, rim, rim2, warm, head, nearPt },
+    W,
+    H,
+  });
+  window.done = "film";
+} else {
+  if (BG === "crest") renderer.render(scene, camera);
+  else composer.render();
+  window.done = renderer.domElement.toDataURL("image/png");
+}
