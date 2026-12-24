@@ -204,7 +204,7 @@ describe("5. taxes", () => {
     };
     expect(tax("hard")).toBeGreaterThan(tax("normal"));
     expect(tax("normal")).toBeGreaterThan(tax("easy"));
-    expect(DIFFICULTY.hard.revenueMult).toBe(0.9); // Phase 87 (owner-approved): Hard also pays less (20 %; 10 % since Phase 99, owner's OK 2026-12-23), the only lever the bots cannot adapt away
+    expect(DIFFICULTY.hard.revenueMult).toBe(0.85); // Phase 87 (owner-approved): Hard also pays less (20 %; 10 % in Phase 99; 15 % since Phase 106), the only lever the bots cannot adapt away
   });
 
   it("Hard's schedule runs a decade ahead: a 1905 profit is already taxed, on Normal it is not", () => {

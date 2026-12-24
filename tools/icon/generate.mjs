@@ -1,7 +1,7 @@
 /**
  * Phase 86: the app icon is the crest. Resizes the masters in `art/icon/` (headless Chromium + Canvas, no image
  * dependency) into every Android launcher PNG, the 512 store icon and the intro's crest.
- *   - legacy `ic_launcher` (square) and `ic_launcher_round` (circle mask) from `crest-1024.png`
+ *   - legacy `ic_launcher` (square) from `crest-1024.png`, and `ic_launcher_round`: the foreground fitted into a green circle
  *   - adaptive foreground from `crest-foreground-1024.png`, scaled so the whole shield + banner (its box corners) fits
  *     the 66/108 safe-zone circle; the adaptive background is the crest's green
  *   - `docs/store/icon-512.png`
@@ -21,7 +21,7 @@ const FG = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 };
 const BG = "#0F3828";
 /** Box of the shield and banner in the foreground master (1024 px, shadow excluded). The adaptive safe zone is a
  * 66 dp circle, so the box's corners (the banner tips) must fit the circle, not just a 66 dp square. */
-const FG_BOX = { x: 75, y: 60, w: 875, h: 860 };
+const FG_BOX = { x: 75, y: 59, w: 874, h: 868 };
 const SAFE = 66 / 108;
 
 const b64 = (p) => fs.readFileSync(path.join(root, p)).toString("base64");
@@ -34,7 +34,7 @@ const page = await browser.newPage();
 /** Runs in the page: draws `src` (data URL) into a size x size canvas; `mode` is square | round | fg | crest. */
 async function render(src, size, mode) {
   const url = await page.evaluate(
-    async ({ src, size, mode, box, safe }) => {
+    async ({ src, size, mode, box, safe, bg }) => {
       const img = new Image();
       img.src = src;
       await img.decode();
@@ -46,9 +46,11 @@ async function render(src, size, mode) {
         ctx.beginPath();
         ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
         ctx.clip();
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
       }
-      if (mode === "fg") {
-        // Scale the master so its opaque box fits the safe zone, centred on the canvas.
+      if (mode === "fg" || mode === "round") {
+        // Scale the master so its opaque box fits the safe zone (round: the circle), centred on the canvas.
         const k = (safe * size) / 2 / Math.hypot(box.w / 2, box.h / 2);
         const cx = box.x + box.w / 2;
         const cy = box.y + box.h / 2;
@@ -58,7 +60,7 @@ async function render(src, size, mode) {
       }
       return c.toDataURL("image/png");
     },
-    { src, size, mode, box: FG_BOX, safe: SAFE },
+    { src, size, mode, box: FG_BOX, safe: mode === "round" ? 0.97 : SAFE, bg: BG },
   );
   return Buffer.from(url.split(",")[1], "base64");
 }
@@ -71,7 +73,7 @@ for (const [d, size] of Object.entries(LEGACY)) {
   write(`android/app/src/main/res/mipmap-${d}/ic_launcher.png`, await render(full, size, "square"));
   write(
     `android/app/src/main/res/mipmap-${d}/ic_launcher_round.png`,
-    await render(full, size, "round"),
+    await render(fg, size, "round"),
   );
 }
 for (const [d, size] of Object.entries(FG))

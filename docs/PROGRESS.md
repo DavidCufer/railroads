@@ -8135,3 +8135,18 @@ No balance number, goal or test bound changed.
   a name board, clock, awning, gas lamps, luggage and passengers; torn steam; real depth of field and a little film grain. Textures in
   `tools/art3d/film-textures.js`, drawn from noise and strokes, no picture files.
 - Clip 1.19 MB (was 0.36). Checks: typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed (one new).
+
+
+## Phase 106: Hard by start year (branch `claude/hard-balance`)
+- **Numbers and results:** `docs/explore/balance-106.md`, `docs/BALANCE_REPORT.md`. Targets met: first line 8 of 8, Hard 8 of 8 (was 5), start years 2 of 2, gold 9 of 9.
+- Hard pays 15 % less (was 10 %); its starting cash is a share of Normal's by start year (`HARD_START_CASH_SHARE`).
+- Changed tests, same bounds: the Hard fare factor, Hard's starting cash by year, "-15%" in the difficulty note. The canary passes without a new record.
+- The balance report's simple player reads the passenger figures the game shows; that alone ended its bankruptcies in 1950.
+
+
+## Phase 107: the app icon in the film's look (branch `claude/crest-icon`)
+- The icon still had the shiny engine of Phase 86 on flat green. Now it is a portrait of the film's worn engine before the evening sky (`shotPortrait` in
+  `tools/art3d/film.js`), lit so that it reads at 48 pixels. Rim of aged brass with screws, painted ribbon (`crest.html`, redrawn; font from the repo).
+- The outline of the field is unchanged, so the intro's shield close fits. The round legacy icon no longer cuts off the ribbon.
+- The store graphic shows the train on the viaduct; the old night still is gone (nothing else used it).
+- Checks (with Phase 106): typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed.

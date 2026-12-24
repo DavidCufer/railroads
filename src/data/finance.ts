@@ -76,7 +76,7 @@ export const DIFFICULTY: Record<Difficulty, DifficultyDef> = {
   },
   hard: {
     startingCash: 600_000,
-    revenueMult: 0.9, // Phase 99 (owner's OK, 2026-12-23): was 0.8
+    revenueMult: 0.85, // 0.8 in Phase 87, 0.9 in Phase 99; Phase 106: between them, with more starting cash from 1840
     buildCostMult: 1.2,
     landMult: 1.5,
     breakdownMult: 1.5,
@@ -115,18 +115,30 @@ export function isExpertStart(startYear: number, randomMap: boolean): boolean {
   return (startYear >= from && startYear <= to) || (randomMap && startYear <= EXPERT_RANDOM_UNTIL);
 }
 
-/** Phase 99 (owner's OK, 2026-12-23): from this start year Hard gets Normal's starting cash. With $600k its first line in 1900 took
- * nearly all of it, and ten years earned 5 % of Normal's; Hard stays harder by fares, credit, taxes and crises. */
-export const HARD_FULL_CASH_YEARS: readonly [number, number] = [1900, 1949];
+/** Phase 106: Hard's starting cash as a share of Normal's, by start year. Rows are [first start year, share], ascending. One figure
+ * for all starts made Hard earn 66 % of Normal's on the rich maps of 1830 and 32 % in 1850, where $600k hardly pays for a first line
+ * (target 40-60 %, docs/BALANCE_REPORT.md). From 1900 track and engines cost so much that Hard needs all of Normal's cash (Phase 99);
+ * in 1950 the grown mines and farms make up for less (Phase 100). */
+export const HARD_START_CASH_SHARE: ReadonlyArray<readonly [number, number]> = [
+  [1830, 0.6],
+  [1840, 0.8],
+  [1900, 1],
+  [1950, 0.6],
+];
 
-/** The cash a company starts with: the difficulty's figure (Hard: Normal's in `HARD_FULL_CASH_YEARS`; not in 1950, whose grown mines and
- * farms give even $1.2M a good first line: Phase 100) times the era's multiple. */
+const rowFor = (rows: ReadonlyArray<readonly [number, number]>, year: number): number => {
+  let value = rows[0]![1];
+  for (const [y, v] of rows) if (year >= y) value = v;
+  return value;
+};
+
+/** The cash a company starts with: the difficulty's figure (Hard: its share of Normal's) times the era's multiple. */
 export function startingCashFor(difficulty: Difficulty, startYear: number): number {
-  let mult = 1;
-  for (const [y, m] of ERA_START_CASH_MULT) if (startYear >= y) mult = m;
-  const [from, to] = HARD_FULL_CASH_YEARS;
-  const own = difficulty === "hard" && startYear >= from && startYear <= to ? "normal" : difficulty;
-  return DIFFICULTY[own].startingCash * mult;
+  const own =
+    difficulty === "hard"
+      ? DIFFICULTY.normal.startingCash * rowFor(HARD_START_CASH_SHARE, startYear)
+      : DIFFICULTY[difficulty].startingCash;
+  return Math.round(own * rowFor(ERA_START_CASH_MULT, startYear));
 }
 
 export const DEFAULT_DIFFICULTY: Difficulty = "normal";

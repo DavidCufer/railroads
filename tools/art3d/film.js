@@ -9,6 +9,8 @@
 export const CUT_1 = 1.8;
 export const CUT_2 = 3.9;
 export const END = 7.2;
+/** The "frame" that is the engine's portrait for the app icon. */
+export const PORTRAIT = 3000;
 
 import { makeTextures } from "./film-textures.js";
 
@@ -1828,6 +1830,53 @@ export function setUpFilm(ctx) {
     return n;
   }
 
+  /** The engine's portrait for the app icon: the film's engine and evening sky, nothing else beside the line, and lit so that it still
+   * reads at 48 pixels. Not a moment of the film: `shoot(PORTRAIT)`. */
+  function shotPortrait() {
+    show(false, false);
+    poles.visible = false;
+    E.position.z = 0;
+    turn(0);
+    // the hinge straps lie on the dished door here (in the film they sink into it, too small to see)
+    for (const c of E.children)
+      if (c.geometry?.parameters?.width === 0.95 && c.geometry.parameters.height === 0.07)
+        Object.assign(c, {
+          material: phys({ color: 0x26282a, roughness: 0.7, metalness: 0.4 }),
+        }).position.z = -0.142;
+    M.steel.color.set(0x7d8082);
+    driver.visible = fireman.visible = false;
+    beam.visible = false;
+    key.position.set(-7, 6.5, 11);
+    key.intensity = 170;
+    key.color.set(0xffe6c8);
+    dusk.intensity = 0.9;
+    rim.intensity = 1.6;
+    rim2.intensity = 0.7;
+    rim2.color.set(0xd6dde2);
+    rim2.position.set(5, 3, 10);
+    warm.intensity = 0;
+    sunAt(0, 0, -4, 12, 4);
+    scene.fog.density = 0.004;
+    const n = chimneySteam(
+      4,
+      () => 0,
+      () => 0,
+      {
+        rise: 2.0,
+        wind: 0.75,
+        tint: [0.98, 0.94, 0.89],
+        grow: 0.85,
+        alpha: 0.6,
+        beat: 24,
+        dt: 0.025,
+      },
+    );
+    aim(26.5, [0.35, 1.15, 10.2], [0, 2.42, -3]);
+    lens.focus = camera.position.z - 0.2;
+    lens.aperture = 0.01;
+    return n;
+  }
+
   const out = document.createElement("canvas");
   out.width = W;
   out.height = H;
@@ -1839,7 +1888,13 @@ export function setUpFilm(ctx) {
 
   function drawAt(t, s, S) {
     const n =
-      t < CUT_1 ? shotViaduct(t) : t < CUT_2 ? shotTrackside(t - CUT_1) : shotStation(t - CUT_2);
+      t >= PORTRAIT / 30
+        ? shotPortrait()
+        : t < CUT_1
+          ? shotViaduct(t)
+          : t < CUT_2
+            ? shotTrackside(t - CUT_1)
+            : shotStation(t - CUT_2);
     for (let i = n; i < pool.length; i++) pool[i].visible = false;
     // every sample looks through another point of the lens at the same sharp plane: real depth of field
     camera.updateMatrixWorld();
@@ -1876,6 +1931,8 @@ export function setUpFilm(ctx) {
   /** One film frame: moments of the open shutter averaged (motion blur, lens blur), then graded like a print. */
   return function shoot(frame, fps = 30, samples = 0) {
     const t = frame / fps;
+    const portrait = frame >= PORTRAIT;
+    const gain = portrait ? 1.35 : GAIN;
     const inPass = t >= CUT_1 && t < CUT_2;
     const rush = inPass && t > CUT_1 + 0.7 && t < CUT_1 + 1.65;
     const S = samples || (rush ? 26 : inPass ? 16 : t >= CUT_2 ? 16 : 5);
@@ -1905,13 +1962,13 @@ export function setUpFilm(ctx) {
       for (let x = 0; x < W; x++, i += 4, k += 3) {
         const u = x / W - 0.5,
           v = y / H - 0.5;
-        const vig = 1 - 0.62 * Math.max(0, u * u + v * v - 0.1);
-        let R = (sum[k] / S / 255) * GAIN,
-          G = (sum[k + 1] / S / 255) * GAIN,
-          B = (sum[k + 2] / S / 255) * GAIN;
+        const vig = portrait ? 1 : 1 - 0.62 * Math.max(0, u * u + v * v - 0.1);
+        let R = (sum[k] / S / 255) * gain,
+          G = (sum[k + 1] / S / 255) * gain,
+          B = (sum[k + 2] / S / 255) * gain;
         const l = 0.3 * R + 0.59 * G + 0.11 * B;
         // print stock: a little less colour, soft blacks, highlights that roll off instead of clipping
-        const sat = 0.86;
+        const sat = portrait ? 1.05 : 0.86;
         const tone = (c) => {
           c = l + (c - l) * sat;
           c = 0.022 + 0.978 * c;

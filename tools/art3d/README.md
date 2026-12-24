@@ -22,12 +22,15 @@ rendered in headless Chromium. three.js is NOT a project dependency; install it 
   0 = as designed.
 - `crest.html` + `shoot-crest.mjs`: composes the crest (SVG shield, banner and text around `art/icon/crest-engine-1024.png`).
 
-## Commands used (2026-11-04)
-    node shoot.mjs "size=2048&bg=crest&exp=1.1&cam=0.4,0.65,9.6&fov=31&look=0,2.4,-3" engine.png   # then downscale to 1024
-    node shoot.mjs "size=2048&exp=1.05&cam=0.4,0.65,9.6&fov=31&look=0,2.4,-3" night.png           # the night still
+## Commands used
+
+The icon (2026-12-24; frame 3000 = `PORTRAIT` in `film.js`: the film's engine and evening sky, lit for small sizes):
+
+    node shoot-film.mjs out 3000 1024 1024 14 && cp out/f3000.png ../../art/icon/crest-engine-1024.png
     node shoot-crest.mjs "$PWD/crest.html?bg=1" ../../art/icon/crest-1024.png
     node shoot-crest.mjs "$PWD/crest.html?bg=0" ../../art/icon/crest-foreground-1024.png
-    node shoot-crest.mjs "$PWD/crest.html?bg=frame" ../../art/icon/crest-frame-1024.png
+    node shoot-crest.mjs "$PWD/crest.html?bg=frame" ../../art/icon/crest-frame-1024.png    # copy to public/intro/crest-frame.png
+    node ../icon/generate.mjs && node ../icon/check.mjs                                     # launcher PNGs, store icon, mask sheet
 
 The intro film (2026-12-24):
 
@@ -45,8 +48,8 @@ The last frame must keep the engine where it is (`CLIP_ANCHOR` in `src/ui/intro.
 - `art/icon/crest-1024.png`: the full icon (green square), source for the legacy mipmaps and the 512 store icon.
 - `art/icon/crest-foreground-1024.png`: shield + banner on transparent, source for the adaptive-icon foreground and
   the intro's crest.
-- `art/icon/crest-engine-1024.png`: the 3D engine alone (transparent), used inside the crest.
-- `art/intro/night-still-1024.png`: the night arrival still (for the store feature graphic).
+- `art/icon/crest-engine-1024.png`: the engine's portrait, used inside the crest.
+- `art/intro/viaduct-still.jpg`: frame 12 of the film (for the store feature graphic, `tools/store/feature.mjs`).
 - `art/intro/arrival.webm`: the intro film, 1280x720, 30 fps, VP9, no sound.
 - `art/intro/arrival-last.jpg`: the clip's last frame (frame 215), for the intro's still fallback (Phase 88).
 - `art/icon/crest-frame-1024.png`: the brass rim + banner with the shield's field cut out (`crest.html?bg=frame`): the
