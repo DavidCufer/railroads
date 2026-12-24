@@ -5,6 +5,7 @@
  * - `openStationPanel` — tapping a built station (Station or Info mode): name + rename, type +
  *   upgrade, supplies/accepts, a waiting-cargo placeholder (Phase 7 does real cargo flow).
  */
+import { play } from "../audio/engine";
 import { waitingInfo, type WaitingInfo } from "./waitingSplit";
 import { renderRouteStation } from "./routeView";
 import { CARGO, CARGO_TYPES, type CargoType } from "../data/cargo";
@@ -785,6 +786,7 @@ export function openStationPlacementPanel(
       showToast(container, strings.build.reasons[result.reason], "warn");
       return;
     }
+    play("station");
     rememberStationType(selectedType);
     closePanel();
   });

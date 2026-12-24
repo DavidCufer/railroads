@@ -46,7 +46,8 @@ import { RULE_ICONS } from "./routeTimeline";
 import { startLive } from "./live";
 import { openSheet, type SheetHandle } from "./sheet";
 import { formatDistance, loadSettings } from "./settings";
-import { playSound } from "./sound";
+import { play } from "../audio/engine";
+import { engineSound } from "../audio/eventSounds";
 import { strings } from "./strings";
 import { showToast } from "./toast";
 import { heroPlate, locoArt, tractionIcon, wheelGlyphEl } from "./trainArt";
@@ -818,7 +819,7 @@ export function openBuyTrainPanel(
         showToast(container, strings.build.reasons[bought.reason], "warn");
         return;
       }
-      playSound("whistle");
+      play(engineSound(selected.id));
       const train = state.trains[state.trains.length - 1];
       if (train) {
         const result = setOrders(state, train.id, route());

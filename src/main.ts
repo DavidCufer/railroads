@@ -189,7 +189,9 @@ import { renderSaveLoadScreen } from "./ui/saveLoadScreen";
 import { drawGridOverlay } from "./render/overlays";
 import { getTipStationId, showFirstGameHints, showHintCard } from "./ui/hints";
 import { finishIntro, startIntro, withIntro } from "./ui/intro";
-import { initSound, playSound } from "./ui/sound";
+import { audioState, initAudio, play, setSoundLevel } from "./audio/engine";
+import { coinSound, newsSound } from "./audio/eventSounds";
+import { updateMapSounds } from "./audio/mapSounds";
 
 const RIVER_ID = terrainId("river");
 const WATER_ID = terrainId("water");
@@ -391,6 +393,7 @@ function main(): void {
     }
     if (fresh.length === 0) return;
     // One toast for the batch, so a burst of unlocks never stacks over the map.
+    play("fanfare", { volume: 0.6 });
     const first = strings.achievements.toast(achievementName(fresh[0] as string));
     showToast(ui, fresh.length > 1 ? strings.achievements.more(first, fresh.length - 1) : first);
   }
@@ -1018,6 +1021,7 @@ function main(): void {
       showToast(ui, strings.build.reasons[result.reason], "warn");
     } else {
       invalidateAlongPath(path);
+      play(mode === "bulldoze" ? "bulldoze" : "build");
       if (mode === "bulldoze") refreshStationTiles();
     }
     cancelDrag();
@@ -1054,6 +1058,7 @@ function main(): void {
         const result = removeStation(state, station.id);
         if (!result.ok) showToast(ui, strings.build.reasons[result.reason], "warn");
         else {
+          play("bulldoze");
           refreshStationTiles();
           trackRenderer.invalidateTiles([station.tile]);
         }
@@ -1225,9 +1230,14 @@ function main(): void {
    * only these two need an explicit push). */
   function applySettings(): void {
     ui.style.setProperty("--ui-scale", String(settings.uiScale));
-    initSound(settings.sound);
+    setSoundLevel(settings.sound);
   }
   applySettings();
+  initAudio();
+  ui.addEventListener("click", (e) => {
+    const on = (e.target as Element | null)?.closest("button, [role='button'], .toggle-row");
+    if (on && !(on as HTMLButtonElement).disabled) play("click");
+  });
 
   /** Mounts a full-screen overlay (matching the title screen's own look) above the live game —
    * used for the in-game ☰ menu's Settings and Save Game entries, both of which reuse the same
@@ -1276,11 +1286,15 @@ function main(): void {
     if (state.pendingDeliveries.length > 0) {
       const now = performance.now();
       for (const delivery of state.pendingDeliveries) queueDeliveryLabel(delivery, now);
-      if (state.pendingDeliveries.some((d) => !d.transferred)) playSound("cashDing");
+      const paid = state.pendingDeliveries.reduce((m, d) => m + (d.transferred ? 0 : d.revenue), 0);
+      if (paid > 0) play("coin", coinSound(paid));
       state.pendingDeliveries.length = 0;
     }
 
     if (state.pendingNews.length > 0) {
+      const sounds = new Set(state.pendingNews.map(newsSound));
+      if (sounds.has("alarm")) play("alarm");
+      else if (sounds.has("telegraph")) play("telegraph");
       for (const item of state.pendingNews) {
         // A new locomotive model gets an announcement card (STYLE §11.4) instead of a toast.
         if (item.kind === "newLocomotive") {
@@ -1316,7 +1330,7 @@ function main(): void {
                 : at
                   ? () => focusTile(at)
                   : undefined;
-          showToast(ui, formatNewsItem(state, item), "warn", onTap);
+          showToast(ui, formatNewsItem(state, item), "warn", onTap, false);
         }
       }
       state.pendingNews.length = 0;
@@ -1326,7 +1340,10 @@ function main(): void {
 
     if (state.pendingGoalCelebrations.length > 0 && !isPanelOpen()) {
       const goal = state.pendingGoalCelebrations.shift();
-      if (goal) openGoalCelebration(ui, state, goal);
+      if (goal) {
+        openGoalCelebration(ui, state, goal);
+        play("fanfare");
+      }
     }
 
     if (isYearBoundary(state.ticks)) {
@@ -1442,6 +1459,15 @@ function main(): void {
         now,
         stationTiles,
         calendarFromTicks(state.startYear, state.ticks).year,
+      );
+      updateMapSounds(
+        state,
+        camera,
+        viewportW,
+        viewportH,
+        alpha,
+        loop.getSpeed(),
+        ui.querySelector(".title-screen") !== null,
       );
       drawRepairCrews(
         ctx,
@@ -1787,6 +1813,8 @@ function main(): void {
           /** Test-only: opens a train's panel. */
           debugOpenTrain: (trainId: number) => void;
           debugOpenCity: (cityId: number) => void;
+          /** Test-only (Phase 103): which sounds have played and which loops are on. */
+          getAudio: () => ReturnType<typeof audioState>;
           /** Test-only: shows a toast. */
           debugToast: (message: string, kind?: "info" | "warn") => void;
           debugBreakdown: (trainId: number, days: number) => void;
@@ -2060,6 +2088,7 @@ function main(): void {
       debugPickStation: (stationId) => deliverStationPick(stationId),
       debugOpenTrain: (trainId) => openTrainPanel(ui, state, trainId),
       debugOpenCity: (cityId) => openCityPanel(ui, state, cityId, openStationById),
+      getAudio: audioState,
       debugToast: (message, kind) => showToast(ui, message, kind),
       debugBreakdown: (trainId, days) => {
         const t = state.trains.find((tr) => tr.id === trainId);

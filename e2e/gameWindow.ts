@@ -141,6 +141,7 @@ export interface GameWindow {
   debugPickStation: (stationId: number) => void;
   debugOpenTrain: (trainId: number) => void;
   debugOpenCity: (cityId: number) => void;
+  getAudio: () => { level: string; state: string; loops: string[]; played: string[] };
   debugToast: (message: string, kind?: "info" | "warn") => void;
   debugBreakdown: (trainId: number, days: number) => void;
   getStationTransfer: (stationId: number) => Array<{

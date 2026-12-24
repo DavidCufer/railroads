@@ -1213,7 +1213,7 @@ export const strings = {
     quickBuild: "Quick build",
     quickBuildDesc: "Skip the confirm bar — releasing a drag builds immediately",
     sound: "Sound",
-    soundDesc: "Whistle, chug and cash-register sound effects",
+    soundNames: { off: "Off", low: "Low", normal: "Normal" },
     grid: "Show tile grid",
     uiScale: "UI scale",
     uiScaleNames: { "0.85": "Small", "1": "Normal", "1.15": "Large" },
