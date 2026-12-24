@@ -210,7 +210,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: 2_000_000, // measured (Phase 100): best years by 1880 $2.2M, $2.1M, $1.9M
+        amount: 1_600_000, // Phase 108 (owner: lower), was $2.0M; best years by 1880 $2.2M, $2.1M, $1.9M
         byYear: 1880,
       },
     },
@@ -218,7 +218,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualRevenue",
-        amount: 2_700_000, // measured (Phase 100): best years by 1900 $2.9M, $2.8M, $2.4M
+        amount: 2_500_000, // Phase 108 (owner: lower), was $2.7M; best years by 1900 $2.9M, $2.8M, $2.4M
         byYear: 1900,
       },
     },
