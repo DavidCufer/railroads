@@ -18,7 +18,7 @@ const b = await chromium.launch({
   executablePath: "/opt/pw-browsers/chromium",
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const p = await b.newPage({ viewport: { width: 1300, height: 760 } });
+const p = await b.newPage({ viewport: { width: 1300, height: 1100 } });
 p.on("pageerror", (e) => console.log("ERR", e.message));
 p.on("console", (m) => m.type() === "error" && console.log("LOG", m.text().slice(0, 600)));
 await p.route("http://art.local/**", (r) => {

@@ -48,6 +48,6 @@ First release of Iron & Steam. Build railways from the steam age to electric tra
 
 ## Graphics
 - App icon: `docs/store/icon-512.png` (512×512): the crest (brass shield, 3D engine, "IRON & STEAM" banner)
-- Feature graphic: `docs/store/feature-graphic.png` (1024×500): the night arrival still with the crest
+- Feature graphic: `docs/store/feature-graphic.png` (1024×500): the train on the viaduct (a frame of the intro film) with the crest
 - Phone screenshots (1920×1080): `docs/store/screenshots/phone-*.png`
 - 10-inch tablet screenshots (2560×1600): `docs/store/screenshots/tablet10-*.png`
