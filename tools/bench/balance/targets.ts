@@ -66,8 +66,7 @@ export interface Row extends Job {
   id: string;
   /** Fingerprint of the game and player code the row was made with. */
   code: string;
-  /** How the better of the good player's two games was played. */
-  style: "simple" | "passengers" | "freight";
+  style: "simple" | "best";
   startCash: number;
   /** Operating profit and revenue per completed year, $ of that year. */
   profit: number[];

@@ -118,8 +118,11 @@ function queuedBehindWaiterOf(train: Train, other: Train, all: readonly Train[])
   return false;
 }
 
-/** Hours a train waits at a junction before it checks whether it is in a wait-for cycle. */
-export const CROSSING_PATIENCE_TICKS = 720;
+/** Hours a train waits at a junction before it checks whether it is in a wait-for cycle (Phase 109: a week; it was a month, in which a busy
+ * line stood still although the check is sure of the cycle). */
+export const CROSSING_PATIENCE_TICKS = 168;
+/** Phase 109: hours between two such checks for a train that merely lets others go first: nobody holds the junction, so it may simply go. */
+const COURTESY_CHECK_TICKS = 24;
 
 let crossingForcedReporter: ((message: string) => void) | undefined;
 /** Diagnostics hook (tests count calls; `?debug=1` may log). Never used by game logic. */
@@ -280,7 +283,8 @@ export function updateCrossing(
     const stopAt = first.dist - first.clearance;
     const leaderInTheWay = leaderHeadDist() < first.dist;
     const since = previousWait?.node === first.node ? previousWait.since : state.ticks;
-    if (blockers.size === 0 && !leaderInTheWay) {
+    const held = blockers.size > 0;
+    if (!held && !leaderInTheWay) {
       // First come, first served (PLAN 28A, Bug 4): a junction that has just come free goes to the train
       // that has waited longest for it, not to whichever happens to be checked (or arrive) first —
       // otherwise a busy junction starves the trains waiting at a terminal next to it for months.
@@ -293,6 +297,16 @@ export function updateCrossing(
         blockers.add(other.id);
       }
     }
+    // Phase 109: those let go first may themselves stand in a queue that waits for this train (a double line that several branches join):
+    // politeness alone would then stop them all for good.
+    if (
+      !held &&
+      blockers.size > 0 &&
+      state.ticks > since &&
+      (state.ticks - since) % COURTESY_CHECK_TICKS === 0 &&
+      breaksDeadlock([...blockers])
+    )
+      blockers.clear();
     if (blockers.size === 0 && !leaderInTheWay) {
       claims.push(...mine);
       continue;
@@ -306,7 +320,12 @@ export function updateCrossing(
       continue;
     }
     if (blockers.size > 0) {
-      train.crossingWait = { node: first.node, trainIds: [...blockers], since };
+      train.crossingWait = {
+        node: first.node,
+        trainIds: [...blockers],
+        since,
+        ...(held ? {} : { courtesy: true }),
+      };
       // Safety net (should never fire; the stress test asserts it does not): if the wait has
       // dragged on and it is part of a wait-for cycle, the cycle member with the lowest id goes.
       if (

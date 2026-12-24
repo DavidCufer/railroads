@@ -35,7 +35,14 @@ import {
   LONG_HAUL_CHAINS,
   longHaulChainFor,
 } from "../../src/data/industries";
-import { KMH_PER_TILE_PER_DAY } from "../../src/data/trains";
+import {
+  CAR_WEIGHT_LOADED,
+  KMH_PER_TILE_PER_DAY,
+  LOCO_WEIGHT_UNITS,
+  TICKS_PER_CAR_HANDLED,
+  turnaroundTicks,
+  type LocomotiveDef,
+} from "../../src/data/trains";
 import { computeRevenue } from "../../src/sim/trains/loading";
 import { AVERAGE_SPEED_SHARE } from "../../src/sim/trains/headway";
 import { PARTY_SIZE, ROUTE_DEMAND, tripsPerHeadPerMonth } from "../../src/data/economy";
@@ -70,7 +77,9 @@ const GENERAL_ADMIN_MARKUP =
   (economy as unknown as Record<string, number | undefined>)["GENERAL_ADMIN_MARKUP"] ?? 0;
 const { PROPERTY_TAX_RATE } = economy;
 
+type LegCache = Map<string, { tick: number; path: number[] | null }>;
 export interface BotMemory {
+  legCache?: LegCache;
   lines: unknown[];
   connected: number[];
   servedIndustries: number[];
@@ -122,6 +131,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     cargo: CargoType;
     trains: number[];
     path: number[];
+    /** Phase 109: the paths of all legs, once a line has been extended (undefined: `path` alone). */
+    legs?: number[][];
     doubled: boolean;
     /** Freight: carloads a month the source puts out when the line was built. */
     carloadsPerMonth: number;
@@ -162,7 +173,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   function reserve(): number {
     const last = state.finance.monthHistory[state.finance.monthHistory.length - 1];
     const month = last ? ledgerOperatingCosts(last) : ledgerOperatingCosts(state.finance.thisMonth);
-    return Math.max(25_000, month);
+    // Phase 109: a company with long lines runs many trains and keeps a quarter's costs, so a panic does not empty its cash
+    return Math.max(25_000, throughLines ? 3 * month : month);
   }
 
   /** Phase 83: the "cautious" difficulty-report player borrows only this share of what V2 would (1 = V2, byte-identical). */
@@ -278,7 +290,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         type,
         year(),
       );
-      const reach = Math.min(total, (seen.supply.passengers ?? 0) / PARTY_SIZE);
+      // Phase 109: the supply is in game passengers already (Phases 98-108 divided by the party once more: a third of the people)
+      const reach = Math.min(total, seen.supply.passengers ?? 0);
       return sum + Math.min((demand * reach) / total, ROUTE_DEMAND.townCap * reach);
     }, 0);
   }
@@ -309,6 +322,44 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       }
     }
     return best;
+  }
+
+  /** Phase 109: like `planPaxTrains`, but people give up after `MAX_WAIT_DAYS`, so few trains on a long line do not carry everybody. */
+  function planThroughTrains(
+    demand: number,
+    d: number,
+    cars: number,
+    fixed: number,
+    upkeep: number,
+    maxTrains: number,
+  ): { trains: number; total: number; payback: number; locoId: string } {
+    let best = { trains: 1, total: fixed, payback: Infinity, locoId: paxLocos()[0]!.id };
+    for (const l of paxLocos()) {
+      const consist = paxConsist(l.id, cars);
+      const price = commands.computeBuyTrainPlan(state, l.id, consist).cost;
+      const one = estimatePayback(state, l, consist.length, d);
+      const all = demand * 12 * PARTY_SIZE * (one.fullCarFare! / CARGO.passengers.capacity);
+      const round = roundTripDaysOf(l, consist.length, d, 2);
+      for (let n = 1; n <= maxTrains; n++) {
+        const caught = Math.min(1, (economy.MAX_WAIT_DAYS * n) / round);
+        const profit = Math.min(n * one.revenue, all * caught) - n * one.costs - upkeep;
+        const total = fixed + n * price;
+        const payback = profit > 0 ? total / profit : Infinity;
+        if (payback < best.payback) best = { trains: n, total, payback, locoId: l.id };
+      }
+    }
+    return best;
+  }
+
+  /** Days a passenger train of `cars` cars needs there and back on a line of `tiles` tiles with `stops` stops. */
+  function roundTripDaysOf(l: LocomotiveDef, cars: number, tiles: number, stops: number): number {
+    const kmh =
+      l.maxSpeedKmh * Math.min(1, l.power / (LOCO_WEIGHT_UNITS + cars * CAR_WEIGHT_LOADED));
+    return (
+      (2 * tiles * 1.15) / ((kmh * AVERAGE_SPEED_SHARE) / KMH_PER_TILE_PER_DAY) +
+      ((stops - 1) * 4 * cars * TICKS_PER_CAR_HANDLED) / 24 +
+      (2 * turnaroundTicks(l)) / 24
+    );
   }
 
   interface FreightPick {
@@ -382,19 +433,39 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     edges: number;
   }
 
+  /** Phase 109: ways found before, by their ends (null: no legal way); shared with the copies of the game that try things out. */
+  const legCache: LegCache = memory?.legCache instanceof Map ? memory.legCache : new Map();
+  const LEG_CACHE_TICKS = 24 * 30 * DAY;
   /** The first legal track between a tile of `from` and a tile of `to` (pathfinder, build rules). */
   function planLeg(from: number[], to: number[], tries = 2): Leg | null {
     const stationTiles = new Set(state.stations.map((s) => s.tile));
     const land = landPrices(state);
     for (const ta of from.slice(0, tries))
       for (const tb of to.slice(0, tries)) {
+        // Phase 109: finding the way is most of a long game's time: a way found in the last two years is priced again, not looked for
+        const key = `${ta}>${tb}`;
+        const known = throughLines ? legCache.get(key) : undefined;
+        if (known && Math.abs(state.ticks - known.tick) < LEG_CACHE_TICKS) {
+          if (!known.path) continue;
+          const plan = commands.computeBuildPlan(state, known.path);
+          if (plan.valid)
+            return {
+              ta,
+              tb,
+              path: known.path,
+              trackCost: plan.cost,
+              edges: plan.toBuild.length,
+            };
+        }
         const path = findBuildPath(state.map, ta, tb, year(), {
           respectTurns: { graph: state.trackGraph, stationTiles },
           land,
         });
-        if (!path || path.length < 4) continue;
-        const plan = commands.computeBuildPlan(state, path);
-        if (plan.valid) return { ta, tb, path, trackCost: plan.cost, edges: plan.toBuild.length };
+        const plan = path && path.length >= 4 ? commands.computeBuildPlan(state, path) : undefined;
+        if (throughLines)
+          legCache.set(key, { tick: state.ticks, path: path && plan?.valid ? path : null });
+        if (path && plan?.valid)
+          return { ta, tb, path, trackCost: plan.cost, edges: plan.toBuild.length };
       }
     return null;
   }
@@ -436,8 +507,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   const sheds = new Set<number>();
   function shed(st: Station): void {
     if (sheds.has(st.id)) return;
-    commands.buildEngineShed(state, st.id);
-    sheds.add(st.id);
+    // (refused while the cash is short: tried again when the line wants its train)
+    if (ok(commands.buildEngineShed(state, st.id)) || st.hasEngineShed) sheds.add(st.id);
   }
 
   function setLineOrders(line: Line, trainId: number, index: number): void {
@@ -492,7 +563,10 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     const cars = lineConsist(line, locoId);
     const cost = commands.computeBuyTrainPlan(state, locoId, cars).cost;
     if (!ensureCash(cost + reserve())) return false;
-    if (!ok(commands.buyTrain(state, line.stops[0]!.id, locoId, cars))) return false;
+    // the engine shed stands where the line began: no longer its first stop once it grew at that end (Phase 109)
+    const at = line.stops.find((st) => st.hasEngineShed) ?? line.stops[0]!;
+    if (!at.hasEngineShed) shed(at);
+    if (!ok(commands.buyTrain(state, at.id, locoId, cars))) return false;
     const train = state.trains[state.trains.length - 1]!;
     line.trains.push(train.id);
     setLineOrders(line, train.id, line.trains.length - 1);
@@ -534,8 +608,8 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     }
     const typeFor = (c: City): StationType =>
       year() >= 1870 && c.population >= 40_000 && state.cash > 2_500_000 ? "terminal" : "station";
-    const ta = typeFor(city);
-    const tb = typeFor(hub);
+    let ta = typeFor(city);
+    let tb = typeFor(hub);
     const d = dist(leg.ta, leg.tb);
     const loco = bestPaxLoco([city, hub], d);
     const cars = paxConsist(loco.id, paxCars([city, hub]));
@@ -560,7 +634,37 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         leg.trackCost + stationCost(leg.ta, ta) + stationCost(leg.tb, tb),
       );
     let payback = profit > 0 ? total / profit : Infinity;
-    if (readsDemand) {
+    if (throughLines) {
+      // Phase 109: a terminal reaches more of a big town than a station: whichever pays back sooner, one or two trains (a single track holds up more)
+      let best = Infinity;
+      const types: StationType[] = year() >= 1870 ? ["station", "terminal"] : ["station"];
+      for (const x of types)
+        for (const y of types) {
+          const cost =
+            leg.trackCost +
+            stationCost(leg.ta, x) +
+            stationCost(leg.tb, y) +
+            yardCost("passengers");
+          const demand = legDemandPerMonth(
+            [
+              { city, tile: leg.ta, type: x },
+              { city: hub, tile: leg.tb, type: y },
+            ],
+            d,
+          );
+          const upkeep = lineUpkeepPerYear(leg.edges, [x, y], cost);
+          const plan = planThroughTrains(demand, d, paxCars([city, hub]), cost, upkeep, 2);
+          if (plan.payback >= best && Number.isFinite(best)) continue;
+          // a dearer line only if the company can pay for it
+          if (Number.isFinite(best) && plan.total + reserve() > state.cash + borrowRoom()) continue;
+          best = plan.payback;
+          ta = x;
+          tb = y;
+          trainsNow = plan.trains;
+          total = plan.total;
+          payback = plan.payback;
+        }
+    } else if (readsDemand) {
       const demand = legDemandPerMonth(
         [
           { city, tile: leg.ta, type: ta },
@@ -698,6 +802,131 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
       },
     };
   }
+
+  /** Phase 109 (`setThroughLines`): what a passenger line through `cities` earns a year with `n` trains, before track and stations: the people of
+   * every pair of its towns, as far as the trains have seats and come before the people give up (they wait `MAX_WAIT_DAYS`). */
+  function lineIncome(
+    ends: ReadonlyArray<{ city: City; tile: number; type: StationType }>,
+    locoId: string,
+    cars: number,
+    n: number,
+  ): number {
+    const l = locomotiveById(locoId)!;
+    let tiles = 0;
+    let fares = 0;
+    for (let i = 0; i < ends.length; i++) {
+      const a = ends[i]!;
+      if (i > 0) tiles += dist(ends[i - 1]!.tile, a.tile);
+      for (const b of ends.slice(i + 1)) {
+        const d = dist(a.tile, b.tile);
+        const fare = estimatePayback(state, l, cars, d).fullCarFare!;
+        fares +=
+          12 * PARTY_SIZE * (fare / CARGO.passengers.capacity) * legDemandPerMonth([a, b], d);
+      }
+    }
+    const whole = estimatePayback(state, l, cars, tiles);
+    const round = roundTripDaysOf(l, cars, tiles, ends.length);
+    const caught = Math.min(1, (economy.MAX_WAIT_DAYS * n) / round);
+    return Math.min(n * whole.revenue, fares * caught) - n * whole.costs;
+  }
+
+  /** Phase 109: the lines grow from either end to the town that adds the most, with the trains the longer line needs. */
+  function throughProjects(): Project[] {
+    const out: Project[] = [];
+    for (const line of lines) {
+      if (line.kind !== "pax" || line.feeder || line.stops.length >= THROUGH_STOPS) continue;
+      if (line.trains.length === 0) continue;
+      const ends = line.stops.map((st, i) => ({
+        city: line.cities[i]!,
+        tile: st.tile,
+        type: st.type,
+      }));
+      const locoId = line.locoId ?? bestPaxLoco(line.cities, lineDistance(line)).id;
+      const cars = paxConsist(locoId, lineCarCount(line)).length;
+      const price = commands.computeBuyTrainPlan(state, locoId, paxConsist(locoId, cars)).cost;
+      const now = lineIncome(ends, locoId, cars, line.trains.length);
+      const picks: Array<{ city: City; front: boolean; score: number }> = [];
+      for (const front of [false, true]) {
+        const end = line.cities[front ? 0 : line.cities.length - 1]!;
+        const before = line.cities[front ? 1 : line.cities.length - 2]!;
+        for (const c of state.cities) {
+          if (c.tiles.length === 0 || c.population < 4_000 || line.cities.includes(c)) continue;
+          if (joined(c, line)) continue;
+          const d = dist(cityCentre(end), cityCentre(c));
+          if (d < 8 || d > MAX_LINE_TILES) continue;
+          // a line does not double back
+          if (dist(cityCentre(before), cityCentre(c)) < dist(cityCentre(before), cityCentre(end)))
+            continue;
+          let worth = 0;
+          for (const o of line.cities) {
+            const far = dist(cityCentre(o), cityCentre(c));
+            worth += far * routeDemandPerMonth(o.population, c.population, far, year());
+          }
+          picks.push({ city: c, front, score: worth / (d + 10) });
+        }
+      }
+      picks.sort((p, q) => q.score - p.score);
+      for (const { city, front } of picks.slice(0, 3)) {
+        const key = `thr${city.id}-${line.stops[0]!.id}-${line.stops.length}${front ? "f" : ""}`;
+        if (failed.has(key)) continue;
+        const endStation = front ? line.stops[0]! : line.stops[line.stops.length - 1]!;
+        const leg = planLeg([endStation.tile], cityTilesToward(city, endStation.tile));
+        if (!leg) {
+          failed.add(key);
+          continue;
+        }
+        const type: StationType = "station";
+        const stop = { city, tile: leg.tb, type };
+        const next = front ? [stop, ...ends] : [...ends, stop];
+        const fixed = leg.trackCost + stationCost(leg.tb, type);
+        const upkeep = lineUpkeepPerYear(leg.edges, [type], fixed);
+        let best = { more: 0, total: fixed, payback: Infinity };
+        for (let more = 0; more <= 3; more++) {
+          const gain = lineIncome(next, locoId, cars, line.trains.length + more) - now - upkeep;
+          const total = fixed + more * price;
+          if (gain > 0 && total / gain < best.payback)
+            best = { more, total, payback: total / gain };
+        }
+        if (!Number.isFinite(best.payback)) continue;
+        out.push({
+          label: `through ${line.cities.map((c) => c.name).join("-")} ${front ? "<" : ">"} ${city.name} +${best.more}`,
+          payback: best.payback,
+          total: best.total,
+          build: () => {
+            if (!ensureCash(best.total + reserve())) return false;
+            if (!ok(commands.buildTrack(state, leg.path))) return false;
+            if (!ok(commands.buildStation(state, leg.tb, type))) return false;
+            const st = state.stations.find((x) => x.tile === leg.tb)!;
+            if (front) {
+              line.stops.unshift(st);
+              line.cities.unshift(city);
+            } else {
+              line.stops.push(st);
+              line.cities.push(city);
+            }
+            (line.legs ??= [line.path]).push(leg.path);
+            line.doubled = false;
+            line.samples = 0;
+            line.blocked = 0;
+            connected.add(city.id);
+            line.trains.forEach((id, i) => setLineOrders(line, id, i));
+            for (let i = 0; i < best.more; i++) addTrain(line);
+            return true;
+          },
+        });
+      }
+    }
+    return out;
+  }
+  /** Whether a line already carries people between `city` and one of the towns of `line`. */
+  const joined = (city: City, line: Line): boolean =>
+    lines.some(
+      (l) =>
+        l !== line &&
+        l.kind === "pax" &&
+        l.cities.includes(city) &&
+        l.cities.some((c) => line.cities.includes(c)),
+    );
 
   function feederProject(city: City): Project | null {
     let best: { line: Line; st: Station; hubCity: City; d: number } | undefined;
@@ -1352,8 +1581,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         .filter((x) => x.d <= MAX_LINE_TILES)
         .sort((p, q) => q.score - p.score)
         .slice(0, 3);
+      if (throughLines) projects.push(...throughProjects(), ...doubleProjects());
       for (const t of towns) {
-        const e = extendProject(t.c);
+        const e = throughLines ? null : extendProject(t.c);
         if (e) projects.push(e);
         const p = paxProject(t.c, t.hub);
         if (p) projects.push(p);
@@ -1681,6 +1911,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
   let smartTrains = false;
   /** Phase 95: also look at pairs of big towns away from the network (off by default: the canary's player keeps to its lines). */
   let separateLines = false;
+  /** Phase 109: grows long lines through several towns, as the best way to earn on most maps (off by default: older benches). */
+  let throughLines = false;
+  const THROUGH_STOPS = 5; // there and back is 8 stops, all that a train's orders hold
   /** Phase 98: plans passenger lines with the people the station preview and route sheet show, one crowd per line and not per
    * train, ranks freight by its real payback and may start with it (off by default: the canary's player and older benches). */
   let readsDemand = false;
@@ -1694,7 +1927,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     for (const line of lines) {
       if (line.kind !== "pax" || line.trains.length === 0) continue;
       if (saving && !readsDemand && line.trains.length >= 3) continue;
-      if (state.ticks - (line.lastAddTick ?? -1e9) < 2 * MONTH) continue;
+      if (state.ticks - (line.lastAddTick ?? -1e9) < (throughLines ? 1 : 2) * MONTH) continue;
       const t = state.trains.find((x) => x.id === line.trains[0]);
       if (!t || t.orders.length < 2) continue;
       const locoId = line.locoId ?? bestPaxLoco(line.cities, lineDistance(line)).id;
@@ -1801,8 +2034,48 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     }
   }
 
+  /** Phase 109: a second track on every leg of a line whose trains stand for each other, as a project of its own: the trains then earn in the
+   * time they stood. */
+  function doubleProjects(): Project[] {
+    const out: Project[] = [];
+    for (const line of lines) {
+      if (line.doubled || line.trains.length < 2 || line.samples < 12) continue;
+      const held = line.blocked / line.samples / 2; // a sample counts when one of the trains stands, not all
+      if (held < 0.1) continue;
+      const legs = line.legs ?? [line.path];
+      let total = 0;
+      let valid = true;
+      for (const path of legs) {
+        const plan = commands.computeUpgradePlan(state, path);
+        if (plan.valid) total += plan.cost;
+        else valid = false;
+      }
+      if (!valid && total === 0) continue;
+      let revenue = 0;
+      for (const id of line.trains) {
+        const b = state.trains.find((t) => t.id === id)?.profit;
+        if (b) revenue += Math.max(b.lastYear.revenue, b.thisYear.revenue);
+      }
+      const gain = revenue * held;
+      if (gain <= 0) continue;
+      out.push({
+        label: `double ${line.cities.map((c) => c.name).join("-")}`,
+        payback: total / gain,
+        total,
+        build: () => {
+          if (!ensureCash(total + reserve())) return false;
+          for (const path of legs) commands.upgradeTrack(state, path);
+          line.doubled = true;
+          return true;
+        },
+      });
+    }
+    return out;
+  }
+
   function doubleBusyTrack(): boolean {
     for (const line of lines) {
+      if (throughLines && line.kind === "pax") continue; // a project (doubleProjects)
       if (line.doubled || line.trains.length < 3 || line.samples < 24) continue;
       if (line.blocked / line.samples < 0.12) continue;
       const plan = commands.computeUpgradePlan(state, line.path);
@@ -1957,12 +2230,14 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
 
   function exportMemory(): BotMemory {
     return {
+      legCache,
       lines: lines.map((l): SavedLine => ({
         ...l,
         stops: l.stops.map((s) => s.id),
         cities: l.cities.map((c) => c.id),
         trains: [...l.trains],
         path: [...l.path],
+        ...(l.legs ? { legs: l.legs.map((x) => [...x]) } : {}),
       })),
       connected: [...connected],
       servedIndustries: [...servedIndustries],
@@ -1985,6 +2260,7 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
         cities: l.cities.map((id) => state.cities.find((c) => c.id === id)!),
         trains: [...l.trains],
         path: [...l.path],
+        ...(l.legs ? { legs: l.legs.map((x) => [...x]) } : {}),
       });
     for (const x of memory.connected) connected.add(x);
     for (const x of memory.servedIndustries) servedIndustries.add(x);
@@ -2072,6 +2348,9 @@ export function createStrongBot(state: GameState, memory?: BotMemory) {
     /** Phase 94: passenger trains by the estimate instead of the 8-a-line limit. */
     setSeparateLines: (on: boolean): void => {
       separateLines = on;
+    },
+    setThroughLines: (on: boolean): void => {
+      throughLines = on;
     },
     setReadsDemand: (on: boolean): void => {
       readsDemand = on;

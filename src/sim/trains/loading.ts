@@ -41,10 +41,10 @@ import { handlingCost } from "../finance/costs";
 import { addExpense, addRevenue } from "../finance/ledger";
 import { recordCarried } from "../stations/routeCarried";
 import { addLot, Boarding, lotFate, takePassengers, upcomingStops } from "../stations/boarding";
-import { stampDeparture } from "../stations/waiting";
+import { serviceKey, stampDeparture } from "../stations/waiting";
 import { recordDelivered, recordLoadedRevenue, recordSent } from "../stations/flow";
 import { carCapacity } from "./capacity";
-import { reversesAtOrder } from "./headway";
+import { reversesAtOrder, timetableGapDays } from "./headway";
 import { recordTrainRevenue, recordTrainRunning } from "./profit";
 import { accrueCityGrowthScore } from "../economy/cityGrowth";
 import { cityTileAcceptance } from "../economy/cityStats";
@@ -62,6 +62,8 @@ import type { Train, TrainCar, TrainOrder } from "./types";
 
 /** A train waits at most this many headways for its departure slot (a queue of trains cannot stall for ever). */
 const HEADWAY_QUEUE_MAX = 4;
+/** A train held by its line's own timetable looks this often whether it may go or is in another train's way (hours). */
+const TIMETABLE_CHECK_TICKS = 6;
 
 interface LoadPlan {
   unload: number[];
@@ -799,6 +801,22 @@ export function stepLoading(state: GameState, train: Train, station: Station): b
       train.headwayHold = true;
       train.headwayWaitTicks = waited + 1;
       train.loadTicksLeft = 0;
+      return false;
+    }
+  }
+  // Phase 109: without a gap set by the player the trains of a passenger line keep an even one, for at most one gap, and
+  // never while another train stands in the yard waiting for a platform.
+  const gap = timetableGapDays(state, train);
+  if (gap !== undefined && !state.trains.some((t) => t.inYardOf === station.id)) {
+    const next = train.orders[(train.currentOrderIndex + 1) % train.orders.length]!.stationId;
+    const last = state.departures.get(serviceKey(station.id, next))?.last;
+    const left = last === undefined ? 0 : Math.ceil(gap * HOURS_PER_DAY - (state.ticks - last));
+    const waited = train.headwayWaitTicks ?? 0;
+    if (left > 0 && waited < gap * HOURS_PER_DAY) {
+      const ticks = Math.min(left, TIMETABLE_CHECK_TICKS);
+      train.headwayHold = true;
+      train.headwayWaitTicks = waited + ticks;
+      train.loadTicksLeft = ticks;
       return false;
     }
   }

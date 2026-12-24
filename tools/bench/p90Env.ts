@@ -3,6 +3,7 @@
  *   PAX_PAIRSHARE=<x>   route-demand pair share (`ROUTE_DEMAND.pairShare`)
  *   FREIGHT_OUT=<x>     monthly output of every raw producer x this (coal, ore, wood, grain, livestock, oil, silver and uranium ore)
  *   FREIGHT_RATE=<x>    base rate of every freight cargo (not passengers or mail) x this
+ *   ALL_RATE=<x>        base rate of every cargo, passengers and mail too, x this (Phase 109)
  *   CASH_1950=<x>       starting cash of a 1950 start x this (`ERA_START_CASH_MULT`)
  *   GROWN=<x>           how far mines and farms have grown by 1930 (`STARTING_GROWTH_ANCHORS`)
  */
@@ -22,6 +23,8 @@ const rate = Number(process.env["FREIGHT_RATE"] ?? 1);
 if (rate !== 1)
   for (const c of Object.keys(CARGO) as CargoType[])
     if (c !== "passengers" && c !== "mail") CARGO[c].baseRate *= rate;
+const all = Number(process.env["ALL_RATE"] ?? 1);
+if (all !== 1) for (const c of Object.keys(CARGO) as CargoType[]) CARGO[c].baseRate *= all;
 if (process.env["CASH_1950"])
   (ERA_START_CASH_MULT[2] as unknown as [number, number])[1] = Number(process.env["CASH_1950"]);
 if (process.env["GROWN"])
