@@ -1,5 +1,5 @@
 /** Phase 84: prints every goal that follows the strong-player medians (for the old -> new table). */
-import { REGION_GOALS, strongPlayerAmount } from "../../src/data/goals";
+import { REGION_GOALS, randomGoldAmount, strongPlayerAmount } from "../../src/data/goals";
 import { scenarioById } from "../../src/data/scenarios";
 const f = (n: number): string => (n / 1e6).toFixed(2) + "M";
 for (const [r, gs] of Object.entries(REGION_GOALS))
@@ -13,7 +13,7 @@ for (const s of ["semmering", "coalTrieste", "transcontinental", "silverRush", "
 for (const start of [1830, 1840, 1870, 1900, 1930, 1950]) {
   const gy = start + 50;
   console.log(
-    `random ${start} gold (year 16, in ${gy} money): profit ${f(strongPlayerAmount("profit", 16, gy, start))}  revenue ${f(strongPlayerAmount("revenue", 16, gy, start))}`,
+    `random ${start} gold by ${gy}: profit ${f(randomGoldAmount("profit", start))}  revenue ${f(randomGoldAmount("revenue", start))}`,
   );
 }
 console.log(

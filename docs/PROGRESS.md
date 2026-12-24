@@ -8076,3 +8076,11 @@ No balance number, goal or test bound changed.
 - **Goal test:** the region goals are held against the report's games, no longer against the table they were computed from; it fails when a goal changes without a new report. A random map's generated gold still uses the reference operator.
 - **E2E:** seed 12345 now has Falside where Dunville was, so `phase17`, `stations` and `trains` use its tiles. The goals panel says "Connect A – B" (word ceiling 27, was 28 words).
 - Checks: typecheck and lint clean; unit tests 997 passed, 1 skipped; e2e 156 + 155 passed.
+
+
+## Phase 100: first lines and late starts (branch `claude/first-lines`)
+- **Numbers and results:** `docs/explore/balance-100.md`, `docs/BALANCE_REPORT.md`. Targets met: first line 8 of 8, Hard 5 of 8, start years 2 of 2, gold 9 of 9.
+- **Report:** 280 games; every likely opening line is built on its own, random maps' goals are played from all six start years, expert starts are not judged.
+- **Tests:** a random map's gold is held against the report's games (a third to two thirds reach it) instead of the reference operator's 0.8-3x. `startCash` states Hard's cash for 1900-1949 only; `phase41.spec` expects no expert label on 1950. New `startingGrowth.test.ts`.
+- `us-west.json`: three works appended by hand, everything else unchanged (a full regeneration would move other industries).
+- Checks: typecheck and lint clean; unit tests 1004 passed, 1 skipped; e2e 156 + 155 passed.

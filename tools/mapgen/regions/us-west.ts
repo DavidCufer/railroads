@@ -317,4 +317,11 @@ export const usWest: RegionDef = {
       foundingYear: 1871,
     },
   ],
+
+  // Phase 100: the draw next to the cities gave this map no buyer at all for its grain, livestock, coal and iron ore.
+  works: [
+    { name: "Stockton flour mills", type: "foodPlant", lon: -121.29, lat: 37.96 },
+    { name: "Denver packing houses", type: "foodPlant", lon: -104.98, lat: 39.78 },
+    { name: "Pueblo steel works", type: "steelMill", lon: -104.61, lat: 38.25 },
+  ],
 };

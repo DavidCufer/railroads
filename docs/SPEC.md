@@ -156,7 +156,7 @@ positions and relative sizes for the start year) but are allowed to be stylized.
 
 Tabs: **Real World** (card per region, with a small preview thumbnail rendered from the map data,
 default start year, difficulty hint) and **Random** (seed field with 🎲 button, size, water level,
-roughness, cities, resources, start year 1830/1850/1870/1900/1930/1950, 1850 preselected; 1830 and from 1930 are marked expert). Common options:
+roughness, cities, resources, start year 1830/1850/1870/1900/1930/1950, 1850 preselected; 1830 and 1930 are marked expert). Common options:
 difficulty (Easy/Normal/Hard, §9.6), starting cash shown.
 
 ---
@@ -562,7 +562,8 @@ station on each delivery (color = cargo color), and add to the train's lifetime/
 - **Industry dynamics** (monthly, deterministic; Phase 36): a raw producer's output changes smoothly each month
   with the **share of it that trains carried** (units loaded at covering stations ÷ output, smoothed over ~6 months;
   `INDUSTRY_GROWTH_RATE_ANCHORS`): 0 % carried → −4 %/yr, 40 % → flat, ≥ 80 % → +8 %/yr (a well-served mine roughly
-  doubles in 10 years), clamped to 0.5×–3× base. The station panel shows one line under the supply chip ("↑ 6 %/yr",
+  doubles in 10 years), clamped to 0.5×–3× base. A company that starts after 1900 finds them grown already, 2.3× from 1930 on (ranches 1.2×, from 1950 1.6×)
+  (`STARTING_GROWTH_ANCHORS`, Phase 100). The station panel shows one line under the supply chip ("↑ 6 %/yr",
   nothing when flat). A new industry appears somewhere with 0.5%/month chance
   (higher near served cities). Industries never close entirely in v1.
 - Industries render as small multi-tile-looking icons on their tile (mine headframe, trees+saw, silo, etc.).
@@ -621,9 +622,9 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
 
 ### 9.1 Starting conditions
 
-- Starting cash: $1,000,000 (Easy $1.5M, Hard $600k, from a 1900 start $1.0M as Normal: Phase 99) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
+- Starting cash: $1,000,000 (Easy $1.5M, Hard $600k, for 1900-1949 starts $1.0M as Normal: Phases 99 and 100) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
   (`ERA_START_CASH_MULT`, Phase 41: the first line and its first train cost the same share of the cash as in 1900). The New
-  Game screen labels those starts "Expert: few, expensive first lines".
+  Game screen labels a 1930 start (and a random map's 1830) "Expert: few, expensive first lines"; 1950 no longer (Phase 100).
 - Loans: take in $100k increments up to a credit limit = the lower of 50% of company net worth and 5× the last twelve
   months' operating profit before interest (lenders lend against cash flow), never below $500k (Phase 30A, §9.5c).
   Interest = base rate 6%/year (Easy 4%, Hard 8%) **plus a leverage premium** (§9.5c), charged monthly on the whole loan
@@ -1028,17 +1029,18 @@ ui-bg rgba(24,28,34,0.88) ui-accent #F2B544 good #5BC27A bad #E05A4F
 ## 11. Scenarios & goals
 
 Each real-world region ships with 1–2 optional goal sets (bronze/silver/gold), e.g.:
-- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $2.5M by 1880", "Chicago reaches Metropolis".
+- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $4.0M by 1880", "Chicago reaches Metropolis".
 - `gb`: "Connect London–Birmingham–Manchester–Liverpool by 1845", "Deliver 1,000 carloads of coal in a year".
 - `central-eu`: "Cross the Alps: connect Munich/Vienna to Milan or Venice/Trieste", "Electrify 120 tiles by 1930".
-- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $1.2M by 1880" (Phase 99: amounts that two of the balance report's three games on the map reach in time).
-- `us-west`: "Connect Sacramento to Salt Lake City by 1870", "Annual revenue $1.7M by 1920".
+- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $2.0M by 1880", gold "Annual revenue $2.7M by 1900"; `us-east` silver: "Annual revenue $4.0M by 1880" (Phases 99 and 100: amounts that two of the balance report's three games on the map reach in time; `us-east` silver: all three).
+- `us-west`: "Connect Sacramento to Salt Lake City by 1870".
 
 **No goal counts cash or net worth** (Phase 64; owner: "we want players to spend money to build things, not hoard it" —
 net worth counted construction at half, so every dollar of track lowered it). Money goals are `annualProfit` (operating
 profit of the last completed calendar year: revenue minus running costs, no construction) or `annualRevenue`. Amounts
-follow one formula in `src/data/goals.ts` from the strong-player medians of Phase 77, bot V2 (`STRONG_PLAYER_MEDIANS`; Phase 69 before, `docs/bench/phase77.md`; gold goals ask the bot's year-16 level; the calibration's reference operator plays at that bot's level (Phase 77)): `round-down-2sf(median(metric, era row,
-year) x priceIndex(goal year) / priceIndex(year earned))`; a saved net-worth goal loads as the matching yearly-profit goal.
+are measured (Phases 99 and 100): the balance report's good player plays whole games on the map, and the amount is one that a third to two
+thirds of the games reach in time; `tests/sim/goalCalibration.test.ts` holds every money goal against `docs/bench/balance.jsonl`. A random
+map's gold has one row per start year (`RANDOM_GOLD`); a saved net-worth goal loads as the matching yearly-profit goal.
 
 Goal types (data-driven): `connect(cityA, cityB, byYear)`, `annualRevenue(amount, byYear)`,
 `annualProfit(amount, byYear)`, `cityTier(city, tier, byYear)`, `delivered(cargo, amount, withinYear)`,
@@ -1290,3 +1292,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 95] §7 the estimate counts nothing for cargo whose only takers at the stop need another input that no train of the company brings (Steel Mill: coal and iron ore), and names that input. §8.2 is unchanged: such works still take the first cargo until their store is full.
 - [Phase 96] §9.5d trips per head (`TRIPS_PER_HEAD_ANCHORS`) grow from 1850 to 1880 (0.0113, 0.0165 in 1860, 0.0220 in 1870, 0.0332 in 1880) instead of tripling by 1860; unchanged before 1850 and practically from 1880 on.
 - [Phase 99] Balance tuned together against `docs/BALANCE_REPORT.md` (owner OK 2026-12-23): §8 `TRIPS_GAME_SCALE` (0.8) and §9.5 `PASSENGER_FARE_FACTOR` (0.92) removed, `FREIGHT_RATE_FACTOR` 2 -> 1.4; §4.2 random maps start with a fifth cities and two fifths towns; Hard pays 10 % less (was 20 %); §4.4 random maps preselect 1850 and mark 1830 as expert; §9.1 Hard starts with Normal's cash from 1900 on; §11 gb gold $2.9M profit by 1865 (was $1.0M), central-eu gold $6.1M by 1875 (was $1.1M), us-west silver $1.2M revenue by 1880 (was $1.9M), set from the report's games.
+- [Phase 100] First lines: US West has three real works at their real places (Stockton flour mills, Denver packing houses, Pueblo steel works; `works` in `tools/mapgen/regions/us-west.ts`), because the draw next to the cities gave it no buyer for grain, livestock, coal or iron ore. §8.2 raw producers of a company that starts after 1900 start grown, up to 2.3x from 1930 (ranches 1.6x from 1950; `STARTING_GROWTH_ANCHORS`). §9.1 Hard no longer gets Normal's cash in 1950. §4.4 1950 is no longer marked expert. §11 us-west silver $2.0M revenue by 1880 and gold $2.7M by 1900, us-east silver $4.0M by 1880, a random map's gold by start year (`RANDOM_GOLD`), all measured with whole games.

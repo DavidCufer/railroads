@@ -3,21 +3,15 @@
  * guessed. The reference operator
  * (tests/sim/referenceOperator.ts) is an able player compounding the balance report's measured per-train profit;
  * gold goals must sit above it (PLAYTEST-1: "gold goals are trivially reachable"), silver near it, and nothing
- * may be out of reach. Phase 99 (owner's OK, 2026-12-23): the region goals are held against the balance report's games instead;
- * only a random map's generated gold still uses the reference operator.
+ * may be out of reach. Phase 99 (owner's OK, 2026-12-23): the goals are held against the balance report's games instead;
+ * Phase 100: a random map's generated gold too.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DIFFICULTY } from "../../src/data/finance";
-import { REGION_GOALS, strongPlayerAmount, type GoalDefByName } from "../../src/data/goals";
-import { generateRandomGoals } from "../../src/sim/goals/generate";
+import { REGION_GOALS, randomGoldAmount, strongPlayerAmount } from "../../src/data/goals";
 import { createGameState } from "../../src/sim/state";
 import { TARGETS, reachedInTime, type Row as BalanceRow } from "../../tools/bench/balance/targets";
 import { OLD_ECONOMY, ROUTE_QUALITY, referenceOperator } from "./referenceOperator";
-
-function reference(start: number, byYear: number, cash: number) {
-  return referenceOperator(start, byYear, cash).pop()!;
-}
 
 describe("reference operator", () => {
   it("reproduces the play-test's Central Europe game on the old economy (16 trains, ~$1.1M revenue in 1869)", () => {
@@ -61,47 +55,38 @@ describe("a region's money goals against the balance report's games on it", () =
   }
 });
 
-describe("generated goals", () => {
-  it("random maps: the gold goal is out of the able player's easy reach and within sight, Easy to Hard", () => {
-    for (const difficulty of ["easy", "normal", "hard"] as const) {
-      for (let seed = 1; seed <= 12; seed++) {
-        const state = createGameState({
+describe("a random map's gold goal", () => {
+  it("is reached in time in a third to two thirds of the report's games, and is the one a new game gets", () => {
+    const played = GAMES.filter((r) => r.map === "random").flatMap((r) => {
+      const g = r.goals.find((x) => x.tier === "gold")!;
+      if (g.type !== "annualProfit" && g.type !== "annualRevenue") return [];
+      expect(g.amount, "the goal changed after the report: run `npm run balance`").toBe(
+        randomGoldAmount(g.type === "annualProfit" ? "profit" : "revenue", r.start),
+      );
+      return [reachedInTime(r, g) !== null];
+    });
+    expect(played.length).toBeGreaterThanOrEqual(15);
+    const share = played.filter(Boolean).length / played.length;
+    expect(share, "in reach").toBeGreaterThanOrEqual(TARGETS.goldShare[0]);
+    expect(share, "not trivial").toBeLessThanOrEqual(TARGETS.goldShare[1]);
+  });
+
+  it("asks the same on every difficulty", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const [easy, normal, hard] = (["easy", "normal", "hard"] as const).map((difficulty) =>
+        createGameState({
           seed,
           size: "small",
           waterLevel: "normal",
           roughness: "normal",
           difficulty,
-        });
-        const gold = generateRandomGoals(state).find((g) => g.tier === "gold")!;
-        if (gold.def.type !== "annualProfit" && gold.def.type !== "annualRevenue") continue;
-        checkMoneyGoal(
-          gold.def as Extract<GoalDefByName, { type: "annualProfit" | "annualRevenue" }>,
-          "gold",
-          state.startYear,
-          DIFFICULTY[difficulty].startingCash,
-        );
-      }
+        }).goals.find((g) => g.tier === "gold"),
+      );
+      expect(easy).toEqual(normal);
+      expect(hard).toEqual(normal);
     }
   });
 });
-
-function checkMoneyGoal(
-  def: Extract<GoalDefByName, { type: "annualProfit" | "annualRevenue" }>,
-  tier: "bronze" | "silver" | "gold",
-  startYear: number,
-  startCash: number,
-): void {
-  const ref = reference(startYear, def.byYear, startCash);
-  const reached = def.type === "annualProfit" ? ref.profit : ref.revenue;
-  const ratio = def.amount / reached;
-  if (tier === "gold") {
-    expect(ratio, "gold must not be trivial").toBeGreaterThanOrEqual(0.8);
-    expect(ratio, "gold must stay reachable").toBeLessThanOrEqual(3);
-  } else {
-    expect(ratio, "silver/bronze must not be trivial").toBeGreaterThanOrEqual(0.3);
-    expect(ratio, "silver must stay reachable").toBeLessThanOrEqual(1.5);
-  }
-}
 
 describe("goal amounts follow the Phase 65 strong-player formula", () => {
   it("restates the bench median in the goal year's money and rounds down to two figures", () => {

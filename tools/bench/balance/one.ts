@@ -32,6 +32,7 @@ function play(style: Style): Row {
       quick: true,
       smartTrains: good,
       separateLines: good,
+      heedsNeeds: true,
       readsDemand: style === "freight",
       onYear: (s, bot) => {
         revenue.push(Math.round(ledgerRevenue(s.finance.lastYear)));

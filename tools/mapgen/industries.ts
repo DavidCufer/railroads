@@ -6,7 +6,7 @@ import type { City, Industry } from "../../src/sim/economy/types";
 import { terrainId, terrainName } from "../../src/sim/map/terrain";
 import type { GameMap } from "../../src/sim/map/types";
 import { nextFloat, type RngState } from "../../src/sim/rng";
-import { pointInAnyPolygon, projectPath, type TileXY } from "./geo";
+import { pointInAnyPolygon, project, projectPath, type TileXY } from "./geo";
 import type { RegionDef } from "./regionDef";
 
 const WATER_ID = terrainId("water");
@@ -63,6 +63,24 @@ function chooseSpaced(map: GameMap, rng: RngState, pool: number[], target: numbe
   return chosen;
 }
 
+/** The region's named works, each on the free dry tile nearest to its real place. */
+export function placeWorks(map: GameMap, def: RegionDef, nextId: () => number): Industry[] {
+  return (def.works ?? []).map((w) => {
+    const [px, py] = project(def.bounds, [w.lon, w.lat]);
+    let best = -1;
+    let bestD = Infinity;
+    for (let idx = 0; idx < map.width * map.height; idx++) {
+      if (map.terrain[idx] === WATER_ID || map.cityId[idx] !== -1 || map.industryId[idx] !== -1)
+        continue;
+      const d = Math.hypot((idx % map.width) + 0.5 - px, Math.floor(idx / map.width) + 0.5 - py);
+      if (d < bestD) [best, bestD] = [idx, d];
+    }
+    const id = nextId();
+    map.industryId[best] = id;
+    return { id, type: w.type, x: best % map.width, y: Math.floor(best / map.width) };
+  });
+}
+
 export function placeRegionIndustries(
   map: GameMap,
   rng: RngState,
@@ -103,5 +121,5 @@ export function placeRegionIndustries(
     nextId,
     def.startYear,
   );
-  return [...placed, ...processed];
+  return [...placed, ...processed, ...placeWorks(map, def, nextId)];
 }
