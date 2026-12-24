@@ -97,34 +97,17 @@ export function openFinancePanel(container: HTMLElement, state: GameState): void
           statTile({
             icon: "coin",
             value: formatMoney(state.cash),
-            caption: "",
-            title: strings.finance.cash,
+            caption: strings.finance.cash,
             tone: state.cash < 0 ? "signal" : "brass",
           }),
           statTile({
             icon: "trendUp",
             value: formatMoney(netWorth(state)),
-            caption: "",
-            title: strings.finance.netWorth,
-          }),
-          statTile({
-            icon: "finance",
-            value: formatMoney(loans),
-            caption: "",
-            title: strings.finance.loans,
-            tone: loans > 0 ? "signal" : undefined,
+            caption: strings.finance.netWorth,
           }),
         ),
       );
-      canvas = h("canvas", {
-        className: "finance-chart",
-        width: String(CHART_W * 2),
-        height: String(CHART_H * 2),
-        role: "img",
-        "aria-label": strings.finance.chartTitle,
-      });
       body.push(
-        canvas,
         h(
           "div",
           { className: "credit-row", title: strings.finance.creditNote },
@@ -133,9 +116,8 @@ export function openFinancePanel(container: HTMLElement, state: GameState): void
             {
               className: "panel-section-title",
               title: strings.finance.creditLimit,
-              "aria-label": strings.finance.creditLimit,
             },
-            icon("finance", "icon-sm"),
+            strings.finance.debt,
           ),
           meter(
             loans,
@@ -145,6 +127,14 @@ export function openFinancePanel(container: HTMLElement, state: GameState): void
           ),
         ),
       );
+      canvas = h("canvas", {
+        className: "finance-chart",
+        width: String(CHART_W * 2),
+        height: String(CHART_H * 2),
+        role: "img",
+        "aria-label": strings.finance.chartTitle,
+      });
+      body.push(canvas);
       const rate = creditTerms(state, netWorth(state)).rate;
       body.push(
         h(

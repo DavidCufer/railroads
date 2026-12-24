@@ -89,7 +89,11 @@ export function renderRouteStation(view: RouteStationView): HTMLElement {
 }
 
 /** The train panel's block: for the train's first two route legs, the pair's demand, what is carried and what another train adds. */
-export function renderRouteTrain(state: GameState, train: Train): HTMLElement | null {
+export function renderRouteTrain(
+  state: GameState,
+  train: Train,
+  sentence: boolean,
+): HTMLElement | null {
   if (!train.cars.some((c) => c.cargoType === "passengers")) return null;
   const stops = [...new Set(train.orders.map((o) => o.stationId))];
   if (stops.length < 2) return null;
@@ -124,7 +128,9 @@ export function renderRouteTrain(state: GameState, train: Train): HTMLElement | 
           h(
             "span",
             { className: "dest-name" },
-            t.trainLine(r(carried), r(demand), more < 2 ? undefined : r(more)),
+            sentence
+              ? t.trainSentence(r(carried), r(demand), more < 2 ? undefined : r(more))
+              : t.trainLine(r(carried), r(demand)),
           ),
         ),
         routeBar(carried / Math.max(1, demand)),

@@ -64,6 +64,7 @@ import { missingInputs } from "./sim/trains/loading";
 import { closePanel } from "./ui/panel";
 import { initBackButton } from "./ui/backButton";
 import { showToast } from "./ui/toast";
+import { recordBuild, undoable, undoLast } from "./undo/undo";
 import { networkCentre } from "./sim/stations/cluster";
 import { strings } from "./ui/strings";
 import {
@@ -73,7 +74,10 @@ import {
   type OverlayToggle,
 } from "./ui/menuPanel";
 import {
+  confirmBarTop,
+  createUndoButton,
   hideConfirmBar,
+  isConfirmBarOpen,
   hideDragCostLabel,
   showConfirmBar,
   showDragCostLabel,
@@ -986,6 +990,7 @@ function main(): void {
         cycleBridge();
       },
     });
+    clearConfirmBar(dragState.path);
   }
 
   function cycleBridge(): void {
@@ -1008,14 +1013,15 @@ function main(): void {
   function commit(): void {
     if (!dragState) return;
     const { mode, path, bridgeOverride } = dragState;
-    const result =
+    const result = recordBuild(state, () =>
       mode === "track"
         ? buildTrack(state, path, bridgeOverride ?? undefined)
         : mode === "double"
           ? upgradeTrack(state, path)
           : mode === "electrify"
             ? electrifyTrack(state, path)
-            : bulldoze(state, path);
+            : bulldoze(state, path),
+    );
 
     if (!result.ok) {
       showToast(ui, strings.build.reasons[result.reason], "warn");
@@ -1025,6 +1031,47 @@ function main(): void {
       if (mode === "bulldoze") refreshStationTiles();
     }
     cancelDrag();
+  }
+
+  /** Phase 104: takes the last build back; says why when a train is already using it. */
+  function undoBuild(): void {
+    const result = undoLast(state);
+    if (!result.ok) {
+      showToast(ui, strings.build.reasons[result.reason], "warn");
+      return;
+    }
+    play("bulldoze");
+    refreshStationTiles();
+    trackRenderer.invalidateTiles(result.tiles);
+  }
+
+  /** Phase 104: glides the map so that the ends of the line just drawn are not under the confirm bar. */
+  function clearConfirmBar(path: readonly number[]): void {
+    const top = confirmBarTop();
+    if (top === null) return;
+    const w = state.map.width;
+    const hidden = [path[0], path[path.length - 1]].flatMap((t) => {
+      if (t === undefined) return [];
+      const p = camera.worldToScreen(
+        ((t % w) + 0.5) * TILE_SIZE,
+        (Math.floor(t / w) + 0.5) * TILE_SIZE,
+        window.innerWidth,
+        window.innerHeight,
+      );
+      const under = p.x > top.left - 24 && p.x < top.right + 24 && p.y > top.y - 24;
+      return under ? [p.y - (top.y - 24)] : [];
+    });
+    if (hidden.length === 0) return;
+    let left = Math.max(...hidden);
+    const drawn = dragState;
+    const step = (): void => {
+      if (dragState !== drawn || left < 0.5) return;
+      const move = Math.max(1, left * 0.25);
+      left -= move;
+      camera.pan(0, -move);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /** Bulldoze + tap a station: explain if it can't go, else confirm with the refund (Phase 28B). */
@@ -1055,7 +1102,7 @@ function main(): void {
       title: strings.build.removeStationTitle(station.name),
       confirmLabel: strings.build.removeStation,
       onConfirm: () => {
-        const result = removeStation(state, station.id);
+        const result = recordBuild(state, () => removeStation(state, station.id));
         if (!result.ok) showToast(ui, strings.build.reasons[result.reason], "warn");
         else {
           play("bulldoze");
@@ -1498,9 +1545,11 @@ function main(): void {
         currentTool === "track" || currentTool === "double" || currentTool === "station";
       floatingPill.classList.toggle("floating-hidden", panelOpen);
       quickBuildToggle.classList.toggle("floating-hidden", panelOpen || !placing);
+      const undo = panelOpen || dragState || isConfirmBarOpen() ? null : undoable(state);
+      undoButton.update(undo ? undo.refund : null);
       const reserved: ReservedScreenRect[] = [];
       if (!panelOpen) {
-        for (const el of [floatingPill, quickBuildToggle]) {
+        for (const el of [floatingPill, quickBuildToggle, undoButton.element]) {
           if (el.classList.contains("floating-hidden")) continue;
           const r = el.getBoundingClientRect();
           reserved.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
@@ -1627,6 +1676,7 @@ function main(): void {
   const quickBuildToggle = createQuickBuildToggle(ui, (enabled) => {
     quickBuild = enabled;
   });
+  const undoButton = createUndoButton(ui, undoBuild);
   const floatingPill = createFloatingPill(ui);
   createGoalsButton(floatingPill, () => openGoalsPanel(ui, state));
   const contractsButton = createContractsButton(floatingPill, () => {

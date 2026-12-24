@@ -3486,3 +3486,9 @@ Status: [x] mountains as ranges [x] smooth rivers [x] cargo badges and texture w
 Owner (2026-12-24): start on the sound. Branch `claude/sound`.
 Status: [x] trains in view (steam, diesel, electric, whistles, rail joints) [x] building, money, news, goals, buttons [x] wind, birds, waves, church
 bell [x] Off / Low / Normal [x] owner has listened: fewer waves [ ] music (not planned)
+
+## Phase 104 — The last fixes of the December game check
+
+Owner (2026-12-24): "after the merge, start on the remaining fixes from the list" (items 13, 14, 16-18, 25). Branch `claude/remaining-fixes`.
+Status: [x] undo for the last builds [x] the build bar never covers a line's end [x] captions and plain words for the numbers [x] one station price
+[x] smaller train picture on phones, none above the stats [x] station signs in the game's colours

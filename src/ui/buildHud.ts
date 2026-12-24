@@ -143,3 +143,45 @@ export function hideConfirmBar(): void {
 export function isConfirmBarOpen(): boolean {
   return confirmBarEl !== null;
 }
+
+/** Where the open bar (with its note) starts, in screen px: whatever is below that is covered. */
+export function confirmBarTop(): { y: number; left: number; right: number } | null {
+  if (!confirmBarEl) return null;
+  const rects = [confirmBarEl, ...confirmBarEl.querySelectorAll(".confirm-bar-note")].map((el) =>
+    el.getBoundingClientRect(),
+  );
+  return {
+    y: Math.min(...rects.map((r) => r.top)),
+    left: Math.min(...rects.map((r) => r.left)),
+    right: Math.max(...rects.map((r) => r.right)),
+  };
+}
+
+/** Phase 104: "Undo +$50k", beside the round buttons, while the last build can be taken back. */
+export function createUndoButton(
+  container: HTMLElement,
+  onUndo: () => void,
+): { element: HTMLElement; update: (refund: number | null) => void } {
+  const label = h("span", null);
+  const element = h(
+    "button",
+    { className: "undo-build floating-hidden", onClick: onUndo },
+    icon("undo", "icon-sm"),
+    label,
+  );
+  container.appendChild(element);
+  let shown: string | null = null;
+  return {
+    element,
+    update: (refund) => {
+      const text =
+        refund === null
+          ? null
+          : strings.build.undo(`${refund < 0 ? "−" : "+"}${formatMoney(Math.abs(refund))}`);
+      if (text === shown) return;
+      shown = text;
+      element.classList.toggle("floating-hidden", text === null);
+      if (text !== null) label.textContent = text;
+    },
+  };
+}

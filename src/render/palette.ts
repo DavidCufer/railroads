@@ -66,6 +66,9 @@ export const STATION_BUILDING_COLOR = "#8A6A4A";
 export const STATION_BUILDING_ROOF_COLOR = "#5E3B25";
 export const STATION_PLATFORM_COLOR = "#B8AA8C";
 export const STATION_LABEL_COLOR = "#F4F1E8";
+/** Station signs (Phase 104): `--ink-800` and `--brass` of theme.css. */
+export const STATION_SIGN_PLATE = "#16241F";
+export const STATION_SIGN_RIM = "#C8A04A";
 
 /** Locomotive body colors by type (SPEC §7 rendering: "steam: dark body...; diesel: colored hood;
  * electric: boxy + pantograph"). */

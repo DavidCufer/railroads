@@ -8,9 +8,12 @@ export const strings = {
     row: (carried: number, demand: number) => `carried ${carried}/${demand}`,
     rowTitle: (name: string, carried: number, demand: number, days: number) =>
       `${name}: carried ${carried} of ${demand} a month; the platform holds ${days} days of arrivals`,
-    /** Train panel, first leg: "55/57 +2" (carried / the route's people a month, another train adds about 2), "55/57 full" when it adds nothing. */
-    trainLine: (carried: number, demand: number, more?: number) =>
-      more === undefined ? `${carried}/${demand} full` : `${carried}/${demand} +${more}`,
+    /** Train panel, first leg. The Route tab has room for the first figure only. */
+    trainLine: (carried: number, demand: number) => `Carries ${carried}/${demand}`,
+    trainSentence: (carried: number, demand: number, more?: number) =>
+      more === undefined
+        ? `Carries ${carried} of ${demand} a month: full`
+        : `Carries ${carried} of ${demand} a month, one more train +${more}`,
     trainTitle: (carried: number, demand: number, more?: number) =>
       more === undefined
         ? `Carried ${carried} of ${demand} a month: the route is full, another train adds nothing`
@@ -195,6 +198,8 @@ export const strings = {
     bridgeSteel: "Steel bridge",
     tapToChangeBridge: "Tap to change bridge type",
     quickBuild: "Quick build",
+    /** Phase 104: takes the last build back at its full price ("Undo +$50k"; after bulldozing "Undo -$3k"). */
+    undo: (refund: string) => `Undo ${refund}`,
   },
   station: {
     /** PLAN Phase 29 D: what a demand tile's tap says, e.g. "Accepted by: Trieste Port (export)". */
@@ -301,6 +306,8 @@ export const strings = {
     buildEngineShed: "Build Engine Shed",
     waterTowerBuilt: "Water Tower",
     buildWaterTower: "Build Water Tower",
+    /** Under the station types: part of the price above. */
+    landIncluded: (land: string) => `${land} of it is land`,
     rename: "Name",
     upgradeToPrefix: "Upgrade to ",
     build: "Build",
@@ -326,23 +333,21 @@ export const strings = {
     results: {
       title: "Results",
       none: "Nothing sent from or delivered to this station yet — run a train that loads here.",
-      revenue: "Fares earned",
       /** Shown instead of "$0" when cargo was sent but the trip has not been paid yet (fares are paid on arrival). */
-      pending: "paid on arrival",
-      unservedCaption: "Unserved demand",
+      pending: "on arrival",
       unservedHint: "Platform full \u2014 run more trains.",
-      sent: (n: number, _unit: string, fares?: string) => `\u2191 ${n}${fares ? ` ${fares}` : ""}`,
-      deliveredHere: (n: number, _unit: string, fares: string) =>
-        `\u2193 ${n}${fares === "$0" ? "" : ` ${fares}`}`,
-      unserved: (n: number, fares: string) => `${n} unserved \u00b7 ${fares}`,
-      lastMonthNote:
-        "Last month. \u2191 sent from here, \u2193 delivered here. Fares go to the station that loaded the cargo, paid on arrival.",
+      /** Heads of the results table. */
+      sentHead: "Sent",
+      faresHead: "Fares",
+      deliveredHead: "Delivered",
+      deliveredTitle: (fares: string) => `Fares for these: ${fares}`,
+      unserved: (n: number, fares: string) => `${n} unserved, ${fares}`,
+      lastMonthNote: "Last month. Fares go to the station that loaded the cargo, paid on arrival.",
       thisMonthNote:
-        "This month so far. \u2191 sent from here, \u2193 delivered here. Fares go to the station that loaded the cargo, paid on arrival.",
+        "This month so far. Fares go to the station that loaded the cargo, paid on arrival.",
       thisYearNote:
-        "This year so far. \u2191 sent from here, \u2193 delivered here. Fares go to the station that loaded the cargo, paid on arrival.",
-      lastYearNote:
-        "Last year. \u2191 sent from here, \u2193 delivered here. Fares go to the station that loaded the cargo, paid on arrival.",
+        "This year so far. Fares go to the station that loaded the cargo, paid on arrival.",
+      lastYearNote: "Last year. Fares go to the station that loaded the cargo, paid on arrival.",
     },
     estimate: (money: string) => `≈ +${money}/yr at current traffic`,
     waterTowerBenefit: "Steam engines refill water here",
@@ -692,7 +697,7 @@ export const strings = {
     tabs: { overview: "Overview", year: "This year" },
     noneYet: "Nothing yet",
     cash: "Cash",
-    loans: "Loans",
+    debt: "Debt",
     creditLimit: "Credit",
     borrow: "Borrow",
     repay: "Repay",
@@ -701,7 +706,7 @@ export const strings = {
     creditNote: "Loans come in $100k steps",
     /** `yearly` is the first year's interest and repayment together; it falls as the loan is paid down. */
     borrowTerms: (step: string, rate: string, years: number, yearly: string) =>
-      `Borrow ${step}: ${rate} a year, ${years} years, first year ${yearly}`,
+      `Borrow ${step}: ${rate}, ${years} years, first year ${yearly}`,
     netWorth: "Net worth",
     thisYear: "This year",
     lastYear: "Last year",

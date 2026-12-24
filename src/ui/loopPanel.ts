@@ -1,6 +1,7 @@
 /** One-tap passing loop (Phase 41): the jam toast opens this at the suggested tile. */
 import { buildPassingLoop, computePassingLoopPlan } from "../sim/commands";
 import type { GameState } from "../sim/state";
+import { recordBuild } from "../undo/undo";
 import { footerButton } from "./components/footer";
 import { formatMoney } from "./format";
 import { h } from "./h";
@@ -25,7 +26,7 @@ export function openPassingLoopPanel(container: HTMLElement, state: GameState, t
           className: "loop-build-btn",
           disabled: !plan.valid || plan.cost > state.cash,
           onClick: () => {
-            const result = buildPassingLoop(state, tile);
+            const result = recordBuild(state, () => buildPassingLoop(state, tile));
             if (!result.ok) {
               showToast(container, strings.build.reasons[result.reason], "warn");
               render();

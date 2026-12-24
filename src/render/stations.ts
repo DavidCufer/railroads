@@ -12,8 +12,8 @@ import type { TrackGraph } from "../sim/track/graph";
 import type { TrackEdge } from "../sim/track/types";
 import { Camera, MIN_ZOOM, TILE_SIZE } from "./camera";
 import { ChunkCache } from "./chunkCache";
-import { cityWorldCenter, measureTextWidthCached } from "./labels";
-import { STATION_LABEL_COLOR } from "./palette";
+import { CITY_LABEL_FONT_FAMILY, cityWorldCenter, measureTextWidthCached } from "./labels";
+import { STATION_LABEL_COLOR, STATION_SIGN_PLATE, STATION_SIGN_RIM } from "./palette";
 import {
   drawStationArt,
   stationArtBottom,
@@ -319,7 +319,7 @@ export function drawStationLabels(
   if (camera.zoom < MIN_ZOOM) return; // the town names already fill a view of the whole map
   const mapWidth = world.map.width;
   const stations = world.stations;
-  ctx.font = `600 ${FONT_PX}px sans-serif`;
+  ctx.font = `600 ${FONT_PX}px ${CITY_LABEL_FONT_FAMILY}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.lineJoin = "round";
@@ -370,7 +370,7 @@ export function drawStationLabels(
       continue;
     }
 
-    // Enamel sign: navy rounded plate, cream hairline border, cream sans text.
+    // Cast sign in the colours of the panels: dark green plate, brass rim, cream lettering (Phase 104).
     const plateW = halfWidth * 2 + 4;
     const plateH = FONT_PX + 6;
     const px = s.x - plateW / 2;
@@ -378,10 +378,10 @@ export function drawStationLabels(
     ctx.fillStyle = "rgba(10, 12, 16, 0.25)";
     roundRectPath(ctx, px + 1, py + 1.5, plateW, plateH, 4);
     ctx.fill();
-    ctx.fillStyle = "#1F3A5F";
+    ctx.fillStyle = STATION_SIGN_PLATE;
     roundRectPath(ctx, px, py, plateW, plateH, 4);
     ctx.fill();
-    ctx.strokeStyle = "#F2E8D5";
+    ctx.strokeStyle = STATION_SIGN_RIM;
     ctx.lineWidth = 1;
     roundRectPath(ctx, px + 1.5, py + 1.5, plateW - 3, plateH - 3, 3);
     ctx.stroke();

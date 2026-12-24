@@ -29,6 +29,7 @@ export type IconName =
   | "menu"
   | "close"
   | "back"
+  | "undo"
   | "dice"
   | "settings"
   | "sound"
@@ -114,6 +115,7 @@ const ICONS: Record<IconName, string> = {
   dice: `<svg viewBox="0 0 24 24" ${STROKE}><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>`,
   settings: `<svg viewBox="0 0 24 24" ${STROKE}><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M4.2 4.2l1.8 1.8M17.9 17.9l1.8 1.8M3 12h2.5M18.5 12H21M4.2 19.8l1.8-1.8M17.9 6.1l1.8-1.8"/></svg>`,
   sound: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16.2 9.2a4 4 0 0 1 0 5.6"/><path d="M18.8 6.8a7.6 7.6 0 0 1 0 10.4"/></svg>`,
+  undo: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M9 6 4 11l5 5"/><path d="M4 11h10a5 5 0 0 1 0 10h-3"/></svg>`,
   soundOff: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M4 10v4h4l5 4V6l-5 4H4z"/><line x1="16" y1="9" x2="21" y2="15"/><line x1="21" y1="9" x2="16" y2="15"/></svg>`,
   play: `<svg viewBox="0 0 24 24" ${STROKE} stroke-linejoin="round"><polygon points="6,4 20,12 6,20"/></svg>`,
   pause: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>`,
