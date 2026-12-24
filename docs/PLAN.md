@@ -3504,3 +3504,14 @@ Status: [x] three shots with coaches, landscape and a station [x] crest closes i
 
 Owner (2026-12-24): "start with the balance, then redraw the icon". Branch `claude/hard-balance`; details in `docs/explore/balance-106.md`.
 Status: [x] Hard within 40-60 % of Normal on all 8 judged starts [x] 1950 bankruptcies explained (the test player, not the game) [x] full report
+
+## Phase 107 — The app icon in the film's look
+
+Owner (2026-12-24): "start with the balance, then redraw the icon". Branch `claude/crest-icon`.
+Status: [x] the film's engine at dusk in the shield [x] aged brass and painted ribbon [x] every launcher size, store icon and store graphic [x] intro's shield
+[x] owner has seen it
+
+## Phase 108 — Lower US West goals
+
+Owner (2026-12-24): "lower the US West goals". Branch `claude/us-west-goals-107`.
+Status: [x] silver $1.6M by 1880, gold $2.5M by 1900 [x] US West games replayed, all targets still met

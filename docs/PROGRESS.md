@@ -8144,6 +8144,14 @@ No balance number, goal or test bound changed.
 - The balance report's simple player reads the passenger figures the game shows; that alone ended its bankruptcies in 1950.
 
 
+## Phase 107: the app icon in the film's look (branch `claude/crest-icon`)
+- The icon still had the shiny engine of Phase 86 on flat green. Now it is a portrait of the film's worn engine before the evening sky (`shotPortrait` in
+  `tools/art3d/film.js`), lit so that it reads at 48 pixels. Rim of aged brass with screws, painted ribbon (`crest.html`, redrawn; font from the repo).
+- The outline of the field is unchanged, so the intro's shield close fits. The round legacy icon no longer cuts off the ribbon.
+- The store graphic shows the train on the viaduct; the old night still is gone (nothing else used it).
+- Checks (with Phase 106): typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed.
+
+
 ## Phase 108: lower US West goals (branch `claude/us-west-goals-107`)
 - Silver $1.6M yearly revenue by 1880 (was $2.0M), gold $2.5M by 1900 (was $2.7M). In the report's three games silver comes in all (median 1875, was 2 of 3 and
   1879), gold in two (median 1885, was 1887). $2.3M would have come in all three, which the target for gold (a third to two thirds) rules out.
