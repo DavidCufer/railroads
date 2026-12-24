@@ -108,6 +108,9 @@ export const strings = {
     and: "and",
     nearestSources: "Nearest sources",
     nearestBuyers: "Nearest buyers",
+    /** A works that needs several inputs, before anything is built for it (Phase 101). */
+    needsInputs: (works: string, cargos: string) => `${works} stops buying without ${cargos}`,
+    needsBoth: (works: string, cargos: string) => `${works} needs both ${cargos}`,
     accepts: "Accepts",
     chainHere: (name: string) => `${name} (this one)`,
     chainShow: (name: string) => `Show nearest ${name}`,

@@ -116,6 +116,26 @@ function townTakes(state: GameState, station: Station, cargo: CargoType): boolea
   return false;
 }
 
+/** The inputs of a works that needs all of them (Steel Mill) which no running train of the company brings (Phase 101); empty for other works.
+ * With only some of them its store fills up and it stops buying. */
+export function missingInputs(state: GameState, industryId: number): CargoType[] {
+  const industry = state.industries[industryId];
+  if (!industry || INDUSTRIES[industry.type].recipeMode !== "all") return [];
+  const brought = (input: CargoType): boolean =>
+    state.trains.some(
+      (t) =>
+        !t.laidUp &&
+        t.cars.some((c) => c.cargoType === input) &&
+        t.orders.some((o) => {
+          const st = state.stations.find((s) => s.id === o.stationId);
+          return st !== undefined && industriesConsuming(state, st, input).includes(industryId);
+        }),
+    );
+  return (Object.keys(INDUSTRIES[industry.type].consumes) as CargoType[]).filter(
+    (c) => !brought(c),
+  );
+}
+
 /** The input that `cargo` waits for at a station (Phase 95): its only takers are works that need every input (Steel Mill), and no
  * train of the company brings this one there. Such works take `cargo` until their store is full, then refuse it. */
 export function missingPartner(
@@ -127,25 +147,10 @@ export function missingPartner(
   if (!station) return undefined;
   const consumers = industriesConsuming(state, station, cargo);
   if (consumers.length === 0) return undefined;
-  const brought = (industryId: number, input: CargoType): boolean =>
-    state.trains.some(
-      (t) =>
-        !t.laidUp &&
-        t.cars.some((c) => c.cargoType === input) &&
-        t.orders.some((o) => {
-          const st = state.stations.find((s) => s.id === o.stationId);
-          return st !== undefined && industriesConsuming(state, st, input).includes(industryId);
-        }),
-    );
   let missing: { industryId: number; cargo: CargoType } | undefined;
   for (const id of consumers) {
-    const industry = state.industries[id];
-    if (!industry) continue;
-    const def = INDUSTRIES[industry.type];
-    const other =
-      def.recipeMode === "all"
-        ? (Object.keys(def.consumes) as CargoType[]).find((c) => c !== cargo && !brought(id, c))
-        : undefined;
+    if (!state.industries[id]) continue;
+    const other = missingInputs(state, id).find((c) => c !== cargo);
     if (!other) return undefined; // this one can use the cargo for good
     missing ??= { industryId: id, cargo: other };
   }

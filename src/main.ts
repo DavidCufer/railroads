@@ -59,7 +59,8 @@ import {
   type PickCandidate,
   type PickOutcome,
 } from "./ui/picking";
-import { openStationPanel, openStationPlacementPanel } from "./ui/stationPanels";
+import { openStationPanel, openStationPlacementPanel, trackEndsNote } from "./ui/stationPanels";
+import { missingInputs } from "./sim/trains/loading";
 import { closePanel } from "./ui/panel";
 import { initBackButton } from "./ui/backButton";
 import { showToast } from "./ui/toast";
@@ -667,6 +668,7 @@ function main(): void {
           industries: state.industries,
           cities: state.cities,
           startYear: state.startYear,
+          missingInputs: (id) => missingInputs(state, id),
           onCenter: (target) => {
             camera.x = (target.x + 0.5) * TILE_SIZE;
             camera.y = (target.y + 0.5) * TILE_SIZE;
@@ -963,10 +965,12 @@ function main(): void {
         if (active) bridgeLabel = bridgeLabelFor(active);
       }
     }
+    const note = mode === "track" && ok ? trackEndsNote(state, dragState.path) : null;
     showConfirmBar(ui, {
       mode,
       cost,
       ok,
+      ...(note ? { note } : {}),
       ...(dragState.suggested ? { title: strings.build.suggestedTitle } : {}),
       ...(bridgeLabel !== undefined ? { bridgeLabel } : {}),
       onConfirm: () => {

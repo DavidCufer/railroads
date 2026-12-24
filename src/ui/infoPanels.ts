@@ -342,6 +342,28 @@ export interface IndustryPanelContext {
   cities?: readonly City[];
   /** Centres the map on an industry or town (the nearest-source / buyer / chain rows are tappable). */
   onCenter?: (target: { x: number; y: number }) => void;
+  /** Inputs of a works that needs all of them and that no train brings (Phase 101). */
+  missingInputs?: (industryId: number) => CargoType[];
+}
+
+/** Phase 101: "Steel Mill stops buying without iron ore", shown before the player pays for the line. `missing` holds the inputs nobody
+ * brings, `carrying` the one this line would. Null when nothing is missing. */
+export function missingInputNote(
+  works: Industry["type"],
+  missing: readonly CargoType[],
+  carrying?: CargoType,
+): HTMLElement | null {
+  const others = missing.filter((c) => c !== carrying);
+  if (others.length === 0) return null;
+  const t = strings.industry;
+  const names = others.map((c) => CARGO[c].name.toLowerCase()).join(` ${t.and} `);
+  const name = INDUSTRIES[works].name;
+  return h(
+    "div",
+    { className: "works-note", "data-testid": "missing-input" },
+    icon("warning", "icon-sm"),
+    h("span", null, others.length > 1 ? t.needsBoth(name, names) : t.needsInputs(name, names)),
+  );
 }
 
 /** Cargo an industry takes in: its inputs plus whatever it only accepts (Mint, Nuclear Power Plant, Port). */
@@ -375,26 +397,32 @@ function nearestRow(
 }
 
 /** "Nearest buyers": for each cargo this industry makes, the nearest industry or town that takes it. */
-function nearestBuyerRows(industry: Industry, ctx: IndustryPanelContext): HTMLElement {
+function nearestBuyerRows(industry: Industry, ctx: IndustryPanelContext): HTMLElement[] {
   const def = INDUSTRIES[industry.type];
+  const notes: HTMLElement[] = [];
   const rows = (Object.keys(def.produces) as CargoType[]).map((cargo) => {
-    let best: { name: string; x: number; y: number; distance: number } | undefined;
-    const consider = (name: string, x: number, y: number): void => {
+    let best:
+      | { name: string; x: number; y: number; distance: number; works?: Industry | undefined }
+      | undefined;
+    const consider = (name: string, x: number, y: number, works?: Industry): void => {
       const distance = Math.hypot(x - industry.x, y - industry.y);
-      if (!best || distance < best.distance) best = { name, x, y, distance };
+      if (!best || distance < best.distance) best = { name, x, y, distance, works };
     };
     for (const other of ctx.industries) {
       if (other === industry || INDUSTRIES[other.type].era > ctx.startYear) continue;
       if (acceptedCargo(other.type).includes(cargo))
-        consider(INDUSTRIES[other.type].name, other.x, other.y);
+        consider(INDUSTRIES[other.type].name, other.x, other.y, other);
     }
     for (const city of ctx.cities ?? []) {
       if ((CITY_TIER_DEMAND_POINTS[city.tier][cargo] ?? 0) > 0)
         consider(city.name, city.anchorX, city.anchorY);
     }
+    const works = best?.works;
+    const note = works && missingInputNote(works.type, ctx.missingInputs?.(works.id) ?? [], cargo);
+    if (note) notes.push(note);
     return nearestRow(cargo, best, ctx, "industry-buyer");
   });
-  return cardList(...rows);
+  return [cardList(...rows), ...notes];
 }
 
 /** The whole long-haul chain as icons with arrows, this industry highlighted, each step tappable to the nearest one. */
@@ -560,7 +588,7 @@ export function openIndustryPanel(
     body.push(section(strings.industry.nearestSources, [nearestSourceRows(industry, ctx)]));
   }
   if (ctx && produces.length > 0) {
-    body.push(section(strings.industry.nearestBuyers, [nearestBuyerRows(industry, ctx)]));
+    body.push(section(strings.industry.nearestBuyers, nearestBuyerRows(industry, ctx)));
   }
 
   const firstOutput = produces[0]?.[0];

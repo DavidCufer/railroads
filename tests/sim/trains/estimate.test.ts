@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CargoType } from "../../../src/data/cargo";
 import { buyTrain, setOrders } from "../../../src/sim/commands";
 import { estimateNewTrain } from "../../../src/sim/trains/estimate";
+import { missingInputs } from "../../../src/sim/trains/loading";
 import { booksProfit } from "../../../src/sim/trains/profit";
 import { buildRoute, tickDays, type RouteSpec } from "../balanceRoutes";
 
@@ -101,7 +102,13 @@ describe("estimateNewTrain", () => {
     expect(alone.revenue).toBe(0);
     expect(alone.gain).toBeLessThan(0);
     expect(alone.needs).toEqual({ industryId: 1, cargo: "ironOre" });
+    expect(missingInputs(state, 1)).toEqual(["ironOre"]); // the coal train already runs
+    expect(missingInputs(state, 0)).toEqual([]); // a mine needs nothing
     train.cars.push({ cargoType: "ironOre", loadedUnits: 0 }); // a train that brings the ore
+    expect(missingInputs(state, 1)).toEqual([]);
+    train.laidUp = true;
+    expect(missingInputs(state, 1)).toEqual(["coal", "ironOre"]);
+    train.laidUp = false;
     const paired = estimateNewTrain(state, train.locoModelId, coal, train.orders)!;
     expect(paired.revenue).toBeGreaterThan(0);
     expect(paired.needs).toBeUndefined();
