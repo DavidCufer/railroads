@@ -230,7 +230,7 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     out.push(
       "## 4. The simple player (no target yet)",
       "",
-      "The same starts by a player who keeps to one network and at most 8 trains a line. Median yearly profit in 1830 dollars.",
+      "The same starts by a player who keeps to one network and at most 8 trains a line, and reads the passenger figures the game shows. Median yearly profit in 1830 dollars.",
       "",
     );
     const body = CASES.flatMap(({ name, map, start }) => {
