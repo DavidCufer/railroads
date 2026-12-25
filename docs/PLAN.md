@@ -3524,3 +3524,9 @@ people usually do it for other games. Maybe do some research first. And then dec
 Status: [x] research [x] trains no longer freeze at junctions, a line's trains keep their distance [x] test player grows lines and reads passengers right
 [x] a rate level for every map [x] goals measured on the map [x] `npm run balance:map` [x] report judges every single map [x] simulation twice as fast on
 large networks
+
+## Phase 110 — UI and UX polish
+
+Owner (2026-12-24): "Maybe polish ui/ux a bit more." Branch `claude/ux-polish`. Found by playing two big saves on a phone-size screen (800 x 360).
+Status: [x] station signs never cover each other [x] panels on a phone show more content than frame [x] the map glides to what is looked at
+[x] news folds repeats [x] New Game shows the random map before it starts [x] revenue against last year in the yearly report

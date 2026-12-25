@@ -1116,16 +1116,10 @@ export function openTrainListPanel(
                 return cardRow({
                   className: "train-list-row",
                   thumb: h("div", { className: "eng-thumb" }, locoThumbFor(t)),
-                  title: t.name,
-                  meta: h(
+                  title: h(
                     "span",
-                    { className: "card-meta-inline" },
-                    icon(st.icon, `icon-xs tone-${st.tone}`),
-                    statusText(state, t),
-                  ),
-                  trailing: h(
-                    "span",
-                    { className: "train-trailing" },
+                    { className: "train-list-line" },
+                    h("span", { className: "train-list-text" }, t.name),
                     h(
                       "span",
                       {
@@ -1137,6 +1131,12 @@ export function openTrainListPanel(
                         ? "—"
                         : `${perYear >= 0 ? "+" : "−"}${formatMoney(Math.abs(perYear))}${L.perYear}`,
                     ),
+                  ),
+                  meta: h(
+                    "span",
+                    { className: "train-list-line" },
+                    icon(st.icon, `icon-xs tone-${st.tone}`),
+                    h("span", { className: "train-list-text" }, statusText(state, t)),
                     t.loadShare !== undefined && t.cars.length > 0
                       ? h(
                           "span",

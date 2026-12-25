@@ -634,8 +634,33 @@ function main(): void {
     if (p.x >= left + 30 && p.x <= right - 30 && p.y >= top + 20 && p.y <= vh - 30) return;
     const wantX = (left + right) / 2;
     const wantY = (top + vh) / 2;
-    camera.x += (p.x - wantX) / camera.zoom;
-    camera.y += (p.y - wantY) / camera.zoom;
+    glideTo(camera.x + (p.x - wantX) / camera.zoom, camera.y + (p.y - wantY) / camera.zoom);
+  }
+
+  /** Moves the view there in a quarter of a second, so the eye can follow (Phase 110). At once when the player asked for less motion, and in
+   * debug runs, where tests read positions right away. A finger on the map stops it. */
+  let glide = 0;
+  function glideTo(x: number, y: number): void {
+    window.cancelAnimationFrame(glide);
+    if (DEBUG || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      camera.x = x;
+      camera.y = y;
+      return;
+    }
+    const from = { x: camera.x, y: camera.y };
+    let last = { ...from };
+    const started = performance.now();
+    const step = (now: number): void => {
+      if (Math.abs(camera.x - last.x) + Math.abs(camera.y - last.y) > 0.5 && now > started) return; // moved by hand
+      const t = Math.min(1, Math.max(0, (now - started) / 260));
+      const k = 1 - (1 - t) ** 3;
+      camera.x = from.x + (x - from.x) * k;
+      camera.y = from.y + (y - from.y) * k;
+      camera.clampToMap();
+      last = { x: camera.x, y: camera.y };
+      if (t < 1) glide = window.requestAnimationFrame(step);
+    };
+    glide = window.requestAnimationFrame(step);
   }
 
   function showTrainPanel(trainId: number): void {
@@ -662,6 +687,9 @@ function main(): void {
   }
 
   function openCityById(cityId: number): void {
+    const city = state.cities[cityId];
+    const at = city && cityWorldCenter(city, state.map.width);
+    if (at) keepVisibleBesidePanel(at.x / TILE_SIZE - 0.5, at.y / TILE_SIZE - 0.5);
     openCityPanel(ui, state, cityId, openStationById);
   }
 
@@ -671,6 +699,7 @@ function main(): void {
     else if (pick.kind === "industry") {
       const industry = state.industries[pick.id];
       if (industry) {
+        keepVisibleBesidePanel(industry.x + 0.5, industry.y + 0.5);
         openIndustryPanel(ui, industry, {
           industries: state.industries,
           cities: state.cities,

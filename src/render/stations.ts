@@ -306,6 +306,28 @@ function roundRectPath(
   ctx.closePath();
 }
 
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const hits = (a: Box, b: Box): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+/** Signs this far outside the view still take their place, so a sign does not jump when its neighbour scrolls out. */
+const SIGN_MARGIN = 260;
+/** How many sign heights a sign may move down to clear its neighbours before it is left out (tapping the station still names it). */
+const SIGN_STEPS = 3;
+
+/** The first free place for a sign: where it belongs, else up to `SIGN_STEPS` lines lower, else none. Exported for tests. */
+export function freeSignPlace(want: Box, taken: readonly Box[]): Box | null {
+  const step = want.y1 - want.y0 + 1;
+  for (let i = 0; i <= SIGN_STEPS; i++) {
+    const box = { ...want, y0: want.y0 + i * step, y1: want.y1 + i * step };
+    if (!taken.some((t) => hits(t, box))) return box;
+  }
+  return null;
+}
+
 export function drawStationLabels(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
@@ -324,10 +346,17 @@ export function drawStationLabels(
   ctx.textBaseline = "top";
   ctx.lineJoin = "round";
 
+  const signs: Box[] = [];
   for (const station of stations) {
     const [wx, wy] = tileWorldOrigin(station.tile, mapWidth);
     const s = camera.worldToScreen(wx + TILE_SIZE / 2, wy + TILE_SIZE, viewportW, viewportH);
-    if (s.x < -80 || s.y < -20 || s.x > viewportW + 80 || s.y > viewportH + 20) continue;
+    if (
+      s.x < -SIGN_MARGIN ||
+      s.y < -SIGN_MARGIN ||
+      s.x > viewportW + SIGN_MARGIN ||
+      s.y > viewportH + SIGN_MARGIN
+    )
+      continue;
 
     // A station inside a city's footprint can land its label right on top of the city's own name
     // (drawn at the footprint centroid, which the station tile may sit very close to) — if so,
@@ -358,6 +387,19 @@ export function drawStationLabels(
     }
 
     const halfWidth = measureTextWidthCached(ctx, ctx.font, station.name) / 2 + 5;
+    // Stations side by side: the later sign moves down until both can be read (Phase 110).
+    const place = freeSignPlace(
+      {
+        x0: s.x - halfWidth - 2,
+        y0: labelY - 2,
+        x1: s.x + halfWidth + 2,
+        y1: labelY + FONT_PX + 4,
+      },
+      signs,
+    );
+    if (!place) continue;
+    signs.push(place);
+    labelY = place.y0 + 2;
     if (
       intersectsReserved(
         reserved,
