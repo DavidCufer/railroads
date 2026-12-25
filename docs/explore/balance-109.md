@@ -99,3 +99,9 @@ needed, because the simple player feels every step more.
 
 316 whole games (`docs/BALANCE_REPORT.md`): first line 8 of 8, Hard 8 of 8, every start 10 of 10, random maps 4 of 4, start years 2 of 2, gold 9 of 9. Weak spots that no target covers:
 the simple player goes bankrupt in 2 of 6 games that start in 1930 (an expert start), on Normal and on Hard, and in 1 of 6 on Hard in 1850.
+
+**The gold figure is weaker than it looks.** The goals were set from the good player's games with seeds 1 to 3 (random maps: 1 to 6), and the report judges them on the same seeds, so
+"9 of 9" is partly built in. The same games played again with one more thing in them (Phase 111's town events) reached gold just as often in all, 11 of 31 instead of 12 of 31, but
+only 4 of the 9 single counts were still between a third and two thirds: a goal sits right at what the middle game reaches, and three games are too few to count. Taken together gold
+is reached in a little over a third of the games, the hard end of what is wanted. The goal of 1900 looks too high (the middle game reached 66 and 83 % of it). Better: more games for
+each map, and other seeds for setting a goal than for judging it. Earnings, first lines, Hard and start years stayed on target in both runs.
