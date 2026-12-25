@@ -2,6 +2,7 @@
  * Borrowing (SPEC §9.1, Phase 30A): the interest rate rises with leverage and the credit limit follows earnings.
  * Pure functions of the state, used by the monthly ledger, the loan commands and the Finance panel.
  */
+import { courseMult } from "../board";
 import {
   COVER_PREMIUM_MAX,
   INTEREST_COVER_FULL,
@@ -81,7 +82,7 @@ export function interestRate(state: GameState, netWorth: number): number {
   const diff = DIFFICULTY[state.difficulty];
   const l = leverage(state, netWorth);
   return (
-    diff.interestRate +
+    diff.interestRate * courseMult(state, "interest") +
     diff.leveragePremium * l * l +
     coverPremium(state) +
     diff.riskPremiumMax * riskExcess(state, netWorth)

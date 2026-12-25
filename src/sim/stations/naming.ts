@@ -63,8 +63,20 @@ function nextToJunction(graph: TrackGraph, tile: number): boolean {
   return graph.neighborsOf(tile).some((n) => graph.edgesAt(n).length >= 3);
 }
 
-/** Picks a default name for a new station at `tile`, avoiding any name already in `existingNames`
- * by appending " 2", " 3", etc. */
+/** Which side of the town the tile is on: "North" ... "West", or "Central" near its middle. */
+function sideOf(map: GameMap, city: City, tile: number): string {
+  const dx = (tile % map.width) - city.anchorX;
+  const dy = Math.floor(tile / map.width) - city.anchorY;
+  if (Math.hypot(dx, dy) < 2) return "Central";
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "East" : "West";
+  return dy > 0 ? "South" : "North";
+}
+
+/** Second names in the manner of real stations, once the side of the town is taken as well. */
+const MORE_NAMES = ["Road", "Park", "Bridge", "Gate", "Hill", "Market", "Green", "Yard"] as const;
+
+/** Picks a default name for a new station at `tile`. When it is taken, a town's next station is called after its side ("Harlow North"), then
+ * "Harlow Road", "Harlow Park" and so on (Phase 111: not "Harlow 2" ... "Harlow 8"); numbers only when all of those are used. */
 export function defaultStationName(
   map: GameMap,
   graph: TrackGraph,
@@ -74,28 +86,24 @@ export function defaultStationName(
   type: StationType,
   existingNames: ReadonlySet<string>,
 ): string {
-  let base: string;
-  const cityId = map.cityId[tile] as number;
-  if (cityId >= 0 && cities[cityId]) {
-    base = (cities[cityId] as City).name;
-  } else {
-    const nearest = nearestCity(map, cities, tile);
-    if (!nearest) {
-      base = STATION_TYPE_DEFS[type].name;
-    } else {
-      const industry = nearestIndustryInCatchment(map, industries, tile, type);
-      if (industry) {
-        base = `${nearest.name} ${INDUSTRIES[industry.type].name}`;
-      } else if (nextToJunction(graph, tile)) {
-        base = `${nearest.name} Junction`;
-      } else {
-        base = `${nearest.name} Crossing`;
-      }
-    }
-  }
+  const named = (town: City, what: string): string => {
+    const join = (extra: string): string => [town.name, extra, what].filter(Boolean).join(" ");
+    const options = ["", sideOf(map, town, tile), ...MORE_NAMES].map(join);
+    const free = options.find((name) => !existingNames.has(name));
+    return free ?? numbered(join(""));
+  };
+  const numbered = (base: string): string => {
+    if (!existingNames.has(base)) return base;
+    let n = 2;
+    while (existingNames.has(`${base} ${n}`)) n++;
+    return `${base} ${n}`;
+  };
 
-  if (!existingNames.has(base)) return base;
-  let n = 2;
-  while (existingNames.has(`${base} ${n}`)) n++;
-  return `${base} ${n}`;
+  const town = cities[map.cityId[tile] as number];
+  if (town) return named(town, "");
+  const nearest = nearestCity(map, cities, tile);
+  if (!nearest) return numbered(STATION_TYPE_DEFS[type].name);
+  const industry = nearestIndustryInCatchment(map, industries, tile, type);
+  if (industry) return named(nearest, INDUSTRIES[industry.type].name);
+  return named(nearest, nextToJunction(graph, tile) ? "Junction" : "Crossing");
 }

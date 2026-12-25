@@ -8,6 +8,9 @@
  * The `compute*Plan` functions are the pure, non-mutating halves of each command — the UI reuses
  * them to price the live drag preview (SPEC §5.2's floating cost label) without side effects.
  */
+import { chooseCourseImpl, courseMult } from "./board";
+import { applyTownEvent } from "./townEvents";
+import type { CourseId } from "../data/board";
 import { estimateRoundTripDays, evenGapDays } from "./trains/headway";
 import { addRoute, registerBuildRoutes, removeRoute, snapshotLegs } from "./track/routes";
 import { DIFFICULTY, LOAN_INCREMENT } from "../data/finance";
@@ -124,7 +127,8 @@ export type CommandReasonCode =
   | "city-not-connected"
   | "civic-investment-cooldown"
   | "invalid-contract"
-  | "too-many-contracts";
+  | "too-many-contracts"
+  | "course-not-offered";
 
 export type CommandResult = { ok: true; cost: number } | { ok: false; reason: CommandReasonCode };
 
@@ -132,7 +136,7 @@ export function costContext(state: GameState): CostContext {
   const year = calendarFromTicks(state.startYear, state.ticks).year;
   return {
     year,
-    buildCostMult: DIFFICULTY[state.difficulty].buildCostMult,
+    buildCostMult: DIFFICULTY[state.difficulty].buildCostMult * courseMult(state, "building"),
     land: landPrices(state),
   };
 }
@@ -737,6 +741,7 @@ export function refreshStationEconomy(state: GameState): void {
     passengerNetwork(state),
     collectPickups(state),
   );
+  applyTownEvent(state);
 }
 
 export interface StationBuildPlan {
@@ -1638,6 +1643,13 @@ export function repayLoan(state: GameState, amount: number): CommandResult {
 }
 
 // --- Contracts (Phase 45) -----------------------------------------------------------------------------------------
+
+/** Chooses one of the courses the board has on the table (Phase 111). */
+export function chooseCourse(state: GameState, course: CourseId): CommandResult {
+  return chooseCourseImpl(state, course)
+    ? { ok: true, cost: 0 }
+    : { ok: false, reason: "course-not-offered" };
+}
 
 /** Accepts an open offer; only deliveries and track after this moment count towards it. */
 export function acceptContract(state: GameState, contractId: number): CommandResult {

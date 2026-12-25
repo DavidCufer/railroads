@@ -2,6 +2,7 @@
  * Contract generation (Phase 45): offers are drawn from the current game state — towns and producers near the network,
  * real unmet demand, era cargo — and priced from what they would cost to fulfil. Uses only `state.contracts.rng`.
  */
+import { courseMult } from "../board";
 import { CARGO, type CargoType } from "../../data/cargo";
 import { CITY_TIERS } from "../../data/cities";
 import {
@@ -73,7 +74,8 @@ export function linkCost(state: GameState, coveredBy: boolean, tile: number): nu
   const from = nearestStation(state, tile);
   if (!from) return null;
   const y = year(state);
-  const land = landPrices(state);
+  // The usual prices: a course that makes building cheaper must not make the reward smaller.
+  const land = landPrices(state, { discounted: false });
   const ctx = { year: y, buildCostMult: DIFFICULTY[state.difficulty].buildCostMult, land };
   const path = findBuildPath(state.map, from.station.tile, tile, y, { land });
   if (!path || path.length < 2) return null;
@@ -147,7 +149,11 @@ function roundMoney(v: number): number {
 
 /** Reward = effort × (1 + margin) × difficulty, capped at a share of net worth. Null when below the smallest offer. */
 export function rewardFor(state: GameState, effort: number, margin: number): number | null {
-  const raw = effort * (1 + margin) * DIFFICULTY_REWARD_MULT[state.difficulty];
+  const raw =
+    effort *
+    (1 + margin) *
+    DIFFICULTY_REWARD_MULT[state.difficulty] *
+    courseMult(state, "contracts");
   const cap = REWARD_CAP_NET_WORTH * Math.max(0, netWorth(state));
   const reward = roundMoney(Math.min(raw, cap));
   return reward >= MIN_REWARD_1830 * priceIndex(year(state)) ? reward : null;

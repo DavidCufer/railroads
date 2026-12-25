@@ -105,7 +105,7 @@ describe("defaultStationName", () => {
     expect(name).toBe("Harlow Crossing");
   });
 
-  it("disambiguates a repeated default name with a trailing number", () => {
+  it("calls a second station after its side of the town, then other names, and numbers them only at the end", () => {
     const map = makeTestMap(["ppppp"]);
     const state = makeTestState(map);
     const city = makeCity({ tiles: [tileAt(map, 2, 0)] });
@@ -115,16 +115,25 @@ describe("defaultStationName", () => {
       [0, 1, 2, 3, 4].map((x) => tileAt(map, x, 0)),
     );
 
-    const name = defaultStationName(
-      map,
-      state.trackGraph,
-      [city],
-      [],
-      tileAt(map, 2, 0),
-      "depot",
-      new Set(["Harlow"]),
-    );
-    expect(name).toBe("Harlow 2");
+    city.anchorX = 0;
+    city.anchorY = 0;
+    const taken = new Set<string>();
+    const names = Array.from({ length: 12 }, () => {
+      const name = defaultStationName(
+        map,
+        state.trackGraph,
+        [city],
+        [],
+        tileAt(map, 2, 0),
+        "depot",
+        taken,
+      );
+      taken.add(name);
+      return name;
+    });
+    expect(names.slice(0, 4)).toEqual(["Harlow", "Harlow East", "Harlow Road", "Harlow Park"]);
+    expect(new Set(names).size).toBe(12);
+    expect(names.at(-1)).toMatch(/^Harlow \d$/);
   });
 
   it("falls back to the station type name when there are no cities at all", () => {

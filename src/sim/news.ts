@@ -10,6 +10,7 @@ import type { CityTier } from "../data/cities";
 import type { GoalTier } from "../data/goals";
 import type { Contract } from "./contracts/types";
 import type { GameState } from "./state";
+import type { TownEvent } from "./townEvents";
 import { HOURS_PER_DAY } from "./time";
 
 /** A news item's kind-specific data — `keyof` over a union only yields the *common* keys, so this
@@ -42,6 +43,10 @@ export type NewsPayload =
   | { kind: "discovery"; industryId: number }
   | { kind: "goalCompleted"; goalId: string; tier: GoalTier; grant?: number }
   | { kind: "competition"; mode: "road" | "truck" | "air" }
+  /** Phase 111: the board has three courses on the table. */
+  | { kind: "board" }
+  /** Phase 111: a town event announced (`ahead`) or begun; `event` is a snapshot. */
+  | { kind: "townEvent"; phase: "ahead" | "start"; event: TownEvent }
   /** Phase 45: `contract` is a snapshot at the time; `money` is the reward offered/paid, or the penalty. */
   | {
       kind: "contract";

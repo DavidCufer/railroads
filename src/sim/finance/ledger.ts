@@ -3,6 +3,7 @@
  * src/sim/tick.ts at month/year boundaries, and from src/sim/commands.ts and
  * src/sim/trains/loading.ts for individual revenue/expense events.
  */
+import { courseMult } from "../board";
 import { rollCargoLoadMonth } from "../trains/profit";
 import {
   DIFFICULTY,
@@ -117,6 +118,7 @@ export function monthlyFinanceStep(state: GameState): void {
   let trainMaint = 0;
   let crewWages = 0;
   let trackWear = 0;
+  const courseRunning = courseMult(state, "running");
   for (const train of state.trains) {
     const loco = locomotiveById(train.locoModelId);
     if (!loco) continue;
@@ -130,10 +132,11 @@ export function monthlyFinanceStep(state: GameState): void {
     delete train.laidUpTicks;
     rollCargoLoadMonth(train); // Phase 74: the Stats panel's load history
     const running =
-      ((locoRunningCostPerYear(loco, ageYears, year) + carsUpkeepPerYear(train.cars, year)) / 12) *
+      courseRunning *
+      (((locoRunningCostPerYear(loco, ageYears, year) + carsUpkeepPerYear(train.cars, year)) / 12) *
         (1 - idle * (1 - LAID_UP_SERVICING_SHARE)) +
-      fuel +
-      repairs;
+        fuel +
+        repairs);
     const wages = (trainWagesPerYear(loco, train.cars, year) / 12) * (1 - idle);
     trainMaint += running;
     crewWages += wages;

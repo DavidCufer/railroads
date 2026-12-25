@@ -15,6 +15,7 @@ import { creditTerms, currentLoanTermMonths, firstYearLoanCost } from "../sim/fi
 import { netWorth } from "../sim/finance/ledger";
 import { operatingLast30Days, operatingTrailing } from "../sim/finance/operating";
 import type { GameState } from "../sim/state";
+import { boardRow } from "./boardPanel";
 import { drawSparkline, stackedBar } from "./components/charts";
 import { costParts, incomeParts } from "./components/ledgerParts";
 import { infoTip } from "./components/infoTip";
@@ -108,6 +109,8 @@ export function openFinancePanel(container: HTMLElement, state: GameState): void
           }),
         ),
       );
+      const board = boardRow(container, state);
+      if (board) body.push(board);
       body.push(
         h(
           "div",

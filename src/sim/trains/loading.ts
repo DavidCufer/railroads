@@ -4,6 +4,8 @@
  * time on first use, decrements it, and performs the actual unload/load batch (and, for "Wait for
  * full load", may loop for extra days) once it reaches zero.
  */
+import { courseMult } from "../board";
+import { boomMult } from "../townEvents";
 import {
   CARGO,
   cargoUnitFactor,
@@ -319,7 +321,11 @@ export function computeRevenue(
   return (
     fareOf(year, cargo, distanceTiles, days, trainKmh) *
     DIFFICULTY[state.difficulty].revenueMult *
-    (state.rateLevel ?? 1)
+    (state.rateLevel ?? 1) *
+    courseMult(
+      state,
+      cargo === "passengers" || cargo === "mail" ? "passengerFares" : "freightRates",
+    )
   );
 }
 
@@ -471,6 +477,7 @@ function payDelivery(
     if (cargo === "passengers" && hasImprovement(station, "hotel")) {
       revenue *= HOTEL_PASSENGER_REVENUE_MULT;
     }
+    revenue *= boomMult(state, station, cargo);
 
     deliveredRevenue = revenue;
     state.cash += revenue;

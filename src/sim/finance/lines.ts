@@ -2,6 +2,7 @@
  * Per-line books (PLAN Phase 30B): a *line* is the set of trains that share the same set of stops.
  * Pure aggregation over the per-train books; nothing here is saved or feeds back into the sim.
  */
+import { courseMult } from "../board";
 import { LAID_UP_SERVICING_SHARE, priceIndex } from "../../data/economy";
 import { locomotiveById } from "../../data/trains";
 import type { GameState } from "../state";
@@ -64,16 +65,18 @@ function accruedCosts(state: GameState, train: Train): number {
   const owned = Math.min(sinceMonthStart, state.ticks - booksStartTick(train));
   // Phase 66: the part of the month spent laid up pays no crew and only the stored engine's care.
   const idle = Math.min(1, (train.laidUpTicks ?? 0) / monthTicks);
+  const course = courseMult(state, "running");
   const monthly =
     ((locoRunningCostPerYear(loco, mechanicalAgeYears(state, train), year) +
       carsUpkeepPerYear(train.cars, year)) *
+      course *
       (1 - idle * (1 - LAID_UP_SERVICING_SHARE)) +
       trainWagesPerYear(loco, train.cars, year) * (1 - idle)) /
     12;
   const fuel = (train.fuelUnits ?? 0) * priceIndex(year) * fuelPriceMult(state, loco.type);
   const repairs =
     (train.repairUnits ?? 0) * repairCostPerUnit(loco, mechanicalAgeYears(state, train), year);
-  return (monthly * Math.max(0, owned)) / monthTicks + fuel + repairs;
+  return (monthly * Math.max(0, owned)) / monthTicks + (fuel + repairs) * course;
 }
 
 /** Lines sorted by profit rate, best first (lines too new for a rate last). Trains with fewer than two distinct

@@ -3,6 +3,7 @@
  * that rises with the density of nearby population, times the year's land index and the difficulty's land factor.
  * The density field is derived from the cities (cached per state, recomputed when they grow), never saved.
  */
+import { courseMult } from "../board";
 import {
   LAND_BASE_PER_TILE,
   LAND_DENSITY_EXPONENT,
@@ -93,8 +94,9 @@ function citiesKey(state: GameState): string {
   return `${state.cities.length}:${sum}:${tiles}`;
 }
 
-/** The land price field of the current game (cheap after the first call until a city grows). */
-export function landPrices(state: GameState): LandPrices {
+/** The land price field of the current game (cheap after the first call until a city grows). `discounted: false` = without what the board's
+ * course takes off (Phase 111). */
+export function landPrices(state: GameState, { discounted = true } = {}): LandPrices {
   const key = citiesKey(state);
   let cache = caches.get(state);
   if (!cache || cache.key !== key) {
@@ -103,7 +105,11 @@ export function landPrices(state: GameState): LandPrices {
   }
   const density = cache.density;
   const year = calendarFromTicks(state.startYear, state.ticks).year;
-  const rate = LAND_BASE_PER_TILE * landYearIndex(year) * DIFFICULTY[state.difficulty].landMult;
+  const rate =
+    LAND_BASE_PER_TILE *
+    landYearIndex(year) *
+    DIFFICULTY[state.difficulty].landMult *
+    (discounted ? courseMult(state, "land") : 1);
   const premium = interpolateYear(URBAN_LAND_PREMIUM_ANCHORS, year); // the same for every tile
   const multiplierAt = (tile: number): number => multiplier(density[tile] ?? 0, premium);
   return { priceAt: (tile) => rate * multiplierAt(tile), multiplierAt };

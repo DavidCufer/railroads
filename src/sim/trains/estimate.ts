@@ -4,6 +4,7 @@
  * prices the trips and the running costs with the formulas of the real books (`computeRevenue`, `costs.ts`). Left out,
  * because it can't be known ahead: breakdowns, waiting behind other trains, and the growth of towns and mines.
  */
+import { courseMult } from "../board";
 import type { CargoType } from "../../data/cargo";
 import { CARGO, MIN_REVENUE_DISTANCE_TILES } from "../../data/cargo";
 import {
@@ -321,14 +322,15 @@ export function estimateNewTrain(
     );
   const tilesPerYear = tilesPerRound * rounds;
   const loaded = probe.cars.map((c) => ({ ...c, loadedUnits: carCapacity(c) * round.load }));
+  const course = courseMult(state, "running");
   const costs =
-    locoRunningCostPerYear(loco, 0, year) +
-    carsUpkeepPerYear(probe.cars, year) +
+    (locoRunningCostPerYear(loco, 0, year) + carsUpkeepPerYear(probe.cars, year)) * course +
     trainWagesPerYear(loco, probe.cars, year) +
     handlingCost(round.fares * rounds, year) +
     tilesPerYear *
-      (fuelUnitsPerTile(loco, loaded) * priceIndex(year) * fuelPriceMult(state, loco.type) +
-        repairUnitsPerTile(loco) * repairCostPerUnit(loco, 0, year) +
+      ((fuelUnitsPerTile(loco, loaded) * priceIndex(year) * fuelPriceMult(state, loco.type) +
+        repairUnitsPerTile(loco) * repairCostPerUnit(loco, 0, year)) *
+        course +
         wearUnitsPerTile(loco, loaded, loco.maxSpeedKmh * AVERAGE_SPEED_SHARE) *
           wearCostPerUnit(year) *
           WEAR_ROUTINE_SHARE);

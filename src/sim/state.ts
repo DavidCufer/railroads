@@ -21,7 +21,9 @@ import type { NewsItem } from "./news";
 import { getRegion, loadRegion, type PendingCityFounding, type RegionId } from "./regions";
 import { createGoalsForNewGame } from "./goals/generate";
 import type { Goal } from "./goals/types";
+import { createBoard, type BoardState } from "./board";
 import { createContractsState, type ContractsState } from "./contracts/types";
+import { createTownEvents, type TownEventsState } from "./townEvents";
 import { applyScenarioStart, type ScenarioRun } from "./scenario";
 import { createHistory, startHistory, type HistoryState } from "./history";
 import { scenarioById } from "../data/scenarios";
@@ -183,6 +185,10 @@ export interface GameState {
   cargoDeliveredBestYear: Partial<Record<CargoType, number>>;
   /** Contract offers, accepted contracts and their stats (Phase 45, src/sim/contracts). */
   contracts: ContractsState;
+  /** Board meetings and the course chosen (Phase 111, src/sim/board.ts). Absent in a save from before: starts at the next New Year. */
+  board?: BoardState;
+  /** The fair, boom or harvest announced or going on (Phase 111, src/sim/townEvents.ts). */
+  townEvents?: TownEventsState;
   /** Yearly snapshots, key events and achievements (Phase 46, src/sim/history). */
   history: HistoryState;
   /** The scenario this game was started from (Phase 46), if any. */
@@ -288,6 +294,8 @@ export function createGameState(options: NewGameOptions): GameState {
     cargoDeliveredThisYear: {},
     cargoDeliveredBestYear: {},
     contracts: createContractsState(options.seed),
+    board: createBoard(startYear),
+    townEvents: createTownEvents(options.seed),
     history: createHistory(),
   };
   startHistory(state);

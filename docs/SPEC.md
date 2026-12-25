@@ -1150,6 +1150,35 @@ bitmap per data set, and the 40 latest timeline entries.
 
 ---
 
+### 11e. Board meetings (Phase 111)
+
+Every five years, on New Year's Day, the board lays three courses on the table (`src/data/board.ts`). The one chosen holds until the next meeting; without a
+choice nothing changes. The courses come from a stream of their own (seed and year); the one that just ended is not offered again, and cheaper loans only to a
+company with loans. A company without trains is not asked, nor one that plays a scenario that is not decided yet.
+
+| Course | Gives | Costs |
+| --- | --- | --- |
+| Passengers first | passenger and mail fares +6 % | freight rates -10 % |
+| Freight first | freight rates +15 % | passenger and mail fares -3 % |
+| Expand | building costs -15 % | train running costs +15 % |
+| Tight budget | train running costs -30 % | building costs +10 % |
+| Better workshops | breakdowns -70 % | train running costs +3 % |
+| Friends at the bank | base interest -50 % | train running costs +5 % |
+| Good neighbours | land prices -50 %, contract rewards +30 % | train running costs +10 % |
+
+The toast and the news item open the meeting; the cash figure keeps its badge until a course is chosen, and Finance shows the course that holds.
+
+### 11f. Town events (Phase 111)
+
+One at a time, near the player's network (the reach of contract offers), from the 18th month and with at least two stations; 10 to 24 months between them
+(`src/data/townEvents.ts`). All are chances, none takes anything away.
+A scenario that is not decided yet has none.
+- **Great fair** (6 months, announced 6 ahead): 80 % more people travel to and from the town.
+- **Building boom** (12 months, announced 4 ahead): the town pays 50 % more for one cargo that it takes and that one of the player's stations can send.
+- **Bumper harvest** (4 months from August, announced 3 to 6 ahead): the farms within 40 tiles give 80 % more.
+
+A pennant marks the place, the Contracts panel lists the event, and the news tells of the announcement and the start.
+
 ## 12. Commands & determinism
 
 All state changes caused by the player go through `sim/commands.ts`:
@@ -1311,3 +1340,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 108] §11 us-west goals lowered at the owner's wish: silver $1.6M revenue by 1880 (was $2.0M), gold $2.5M by 1900 (was $2.7M).
 - [Phase 109] §9.7 (new) every map has its own rate level, and money goals are measured on the map (`npm run balance:map`). §7.5 passenger trains that serve the same stops keep an even gap at the ends of their line (0.7 x round trip / number of trains) unless the player set one; a train that only gives way at a junction checks daily whether that is part of a ring and then goes; rings are broken after a week (was a month), and a train below 1 km/h counts as standing; a train without orders holds no platform.
 - [Phase 110] §4.4 the Random tab shows the map before it is started (same generator, in a worker) with its towns and fares. §10 below 420 px of height panels use a compact frame. From 560 px of height the tool rail is only as tall as its tools, panels take 55 % of the width (320-440 px) and the mini-map is 180 px. §10.1 repeated trouble news is one line with a count.
+- [Phase 111] New §11e Board meetings and §11f Town events. Old saves: the first meeting comes five years after loading. §6.1 a second station of a town is named after its side ("Harlow North"), then "Harlow Road", "Harlow Park" and so on; numbers only after those. §10.1 only bad news has the red edge.

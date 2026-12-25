@@ -13,6 +13,7 @@ import { meter } from "./components/meter";
 import { contractFocusTile, contractTip, describeContract, rewardText } from "./contractStrings";
 import { tipRow } from "./components/infoTip";
 import { formatMoney } from "./format";
+import { describeTownEvent, townEventFocus } from "./townEventStrings";
 import { h } from "./h";
 import { icon } from "./icons";
 import { closePanel, openPanel } from "./panel";
@@ -155,6 +156,31 @@ export function openContractsPanel(
         ]),
       );
     }
+  }
+  const event = state.townEvents?.current;
+  if (event) {
+    const at = townEventFocus(state, event);
+    const text = describeTownEvent(state, event, state.ticks >= event.startTick);
+    body.push(
+      h("div", { className: "contract-section" }, strings.contracts.townEvents),
+      h(
+        "div",
+        { className: "contract-card", "data-testid": "town-event" },
+        at && onFocus
+          ? h(
+              "button",
+              {
+                className: "contract-desc tappable",
+                onClick: () => {
+                  closePanel();
+                  onFocus(at);
+                },
+              },
+              text,
+            )
+          : h("div", { className: "contract-desc" }, text),
+      ),
+    );
   }
   if (body.length === 0) body.push(emptyState(strings.contracts.none, "goals"));
 
