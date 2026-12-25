@@ -13,7 +13,7 @@
  * - central-eu's "connect Munich/Vienna to Milan or Venice/Trieste" is an OR of OR — simplified to
  *   one representative pair (Munich-Milan) rather than adding "any of" logic to the goal system
  *   for a single example.
- * - Phase 99 set three money goals from games on the map itself (see `REGION_GOALS`). Phase 28A re-set every money threshold from the Economic model v2 numbers with the reference operator of
+ * - Since Phase 99 money goals come from games on the map itself (see `measured`). Phase 28A re-set every money threshold from the Economic model v2 numbers with the reference operator of
  *   `tests/sim/referenceOperator.ts` (an able player compounding the balance report's measured per-train profit,
  *   calibrated to the play-test): gold sits at about 1.2–2× what that operator reaches, silver at about 0.8–1.3×
  *   (the goal test kept them there until Phase 99). The electrified-tiles goal was 400 tiles (2,000 km).
@@ -27,6 +27,7 @@ import type { CargoType } from "./cargo";
 import type { CityTier } from "./cities";
 import type { RegionId } from "../sim/regions/types";
 import { priceIndex } from "./economy";
+import { REGION_BALANCE, randomBalance } from "./mapRates";
 import { WORLD_SCALE } from "./scale";
 
 export type GoalTier = "bronze" | "silver" | "gold";
@@ -118,27 +119,13 @@ export function strongPlayerAmount(
   return Math.floor(raw / digits) * digits;
 }
 
-/**
- * Phase 100: a random map's gold, by the year the company starts: the median, over six maps, of the good player's best year within thirty
- * years (Normal, no goal credits; `docs/explore/data/goalgames100.jsonl`), in the money of those years, and a tenth more, as the goal is due after fifty.
- * [start year, yearly profit, yearly revenue].
- */
-export const RANDOM_GOLD: ReadonlyArray<readonly [start: number, profit: number, revenue: number]> =
-  [
-    [1830, 870_000, 2_200_000],
-    [1850, 3_400_000, 6_100_000],
-    [1870, 3_200_000, 5_500_000],
-    [1900, 1_200_000, 3_800_000],
-    [1930, 2_300_000, 4_400_000],
-    [1950, 3_500_000, 6_200_000],
-  ];
-/** The amount for a start in `startYear`: the latest row not after it, in the later start's money. */
+/** A random map's gold goal (yearly profit or revenue), in the later start's money when `startYear` has no row of its own: what the good player
+ * reaches in about half of its games (Phase 100; Phase 109: `npm run balance:map -- random` measures it, src/data/mapBalance.json). */
 export function randomGoldAmount(metric: GoalMetric, startYear: number): number {
-  let row = RANDOM_GOLD[0]!;
-  for (const r of RANDOM_GOLD) if (r[0] <= startYear) row = r;
+  const { year, row } = randomBalance(startYear);
   const raw =
-    ((metric === "profit" ? row[1] : row[2]) * priceIndex(startYear)) /
-    priceIndex(Math.min(row[0], startYear));
+    ((metric === "profit" ? row.goldProfit : row.goldRevenue) * priceIndex(startYear)) /
+    priceIndex(Math.min(year, startYear));
   const digits = 10 ** (Math.floor(Math.log10(raw)) - 1);
   return Math.round(raw / digits) * digits;
 }
@@ -148,12 +135,13 @@ export interface RegionGoalDef {
   def: GoalDefByName;
 }
 
-/**
- * Phase 99 (owner's OK, 2026-12-23): Great Britain's and Central Europe's gold and US West's silver are read off the map's own games:
- * the balance report's good player, Normal, three games to the goal's year, each game's best year up to then; the amount is one that two of
- * the three reach (`docs/explore/data/goalgames99.jsonl`). US West again in Phase 100, with buyers for its grain and ore (`docs/explore/data/goalgames100.jsonl`). US East's silver, too: every report game reaches it, some years before the deadline.
- * `tests/sim/goalCalibration.test.ts` holds them against the games in `docs/bench/balance.jsonl`: after a change here, run `npm run balance`.
- */
+/** Phase 109: a money goal's amount is measured on the map itself, by whole games of the good player to the goal's year, and is one that about
+ * half of them reach: `npm run balance:map -- <region>` writes it (src/data/mapBalance.json; before, set by hand after the same games, Phases
+ * 99-108). The kind of goal and its year are chosen here. */
+const measured = (region: RegionId, tier: "silver" | "gold"): number =>
+  REGION_BALANCE[region]?.goals[tier] ?? 0; // 0 only while a new map is being measured (tests/sim/mapBalance.test.ts)
+
+/** `tests/sim/goalCalibration.test.ts` holds the money goals against the games in `docs/bench/balance.jsonl`. */
 export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
   "us-east": [
     { tier: "bronze", def: { type: "connect", cities: ["New York", "Chicago"], byYear: 1860 } },
@@ -161,7 +149,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: 4_000_000, // measured (Phase 100): $4.0M comes in 1860-1876, best years by 1880 $8.1M, $7.1M, $5.5M
+        amount: measured("us-east", "silver"),
         byYear: 1880,
       },
     },
@@ -184,7 +172,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualProfit",
-        amount: 2_900_000, // measured (see REGION_GOALS): best years by 1865 $3.2M, $2.9M, $2.3M
+        amount: measured("gb", "gold"),
         byYear: 1865,
       },
     },
@@ -196,7 +184,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualProfit",
-        amount: 6_100_000, // measured: best years by 1875 $7.0M, $6.1M, $5.9M
+        amount: measured("central-eu", "gold"),
         byYear: 1875,
       },
     },
@@ -210,7 +198,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "silver",
       def: {
         type: "annualRevenue",
-        amount: 1_600_000, // Phase 108 (owner: lower), was $2.0M; best years by 1880 $2.2M, $2.1M, $1.9M
+        amount: measured("us-west", "silver"),
         byYear: 1880,
       },
     },
@@ -218,7 +206,7 @@ export const REGION_GOALS: Record<RegionId, RegionGoalDef[]> = {
       tier: "gold",
       def: {
         type: "annualRevenue",
-        amount: 2_500_000, // Phase 108 (owner: lower), was $2.7M; best years by 1900 $2.9M, $2.8M, $2.4M
+        amount: measured("us-west", "gold"),
         byYear: 1900,
       },
     },

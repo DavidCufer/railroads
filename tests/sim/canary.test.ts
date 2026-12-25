@@ -35,6 +35,14 @@
  *   1900 normal  NW 1,650,845  profit +1,152,435   (was 1,351,072 / +646,331)
  *   1930 normal  NW 1,496,140  profit   +701,392   (was 1,383,188 / +255,308)
  *   1930 hard    NW 1,319,232  profit   +758,832   (was 551,461 / +134,471)
+ *
+ * Re-recorded 2026-12-25 (Phase 109: every map has its own rate level, and trains no longer block each other at junctions; owner's standing
+ * OK for balance fixes), three rows, same bands:
+ *   1840 normal  NW 1,188,627  profit +1,013,397   (was 867,686 / +368,621)
+ *   1900 normal  NW 2,551,810  profit +2,059,449   (was 1,650,845 / +1,152,435)
+ *   1930 normal  NW 2,045,854  profit +1,387,770   (was 1,496,140 / +701,392)
+ * This is one small random map; what the start years give over many maps is in docs/BALANCE_REPORT.md.
+ *
  * Bands are wide on purpose: net worth within 0.6x..1.6x of the record, profit within 0.15 x start cash of the record,
  * bankruptcy year must match. A band is never to be widened to make a test pass: a failure means an era moved, and the
  * owner decides whether that is wanted (then re-record here, with the date).
@@ -67,8 +75,8 @@ const RECORD: Row[] = [
     start: 1840,
     difficulty: "normal",
     era: "1840 Normal (slow early railways)",
-    netWorth: 867_686,
-    profit: 368_621,
+    netWorth: 1_188_627,
+    profit: 1_013_397,
     bankruptYear: null,
   },
   {
@@ -83,16 +91,16 @@ const RECORD: Row[] = [
     start: 1900,
     difficulty: "normal",
     era: "1900 Normal",
-    netWorth: 1_650_845,
-    profit: 1_152_435,
+    netWorth: 2_551_810,
+    profit: 2_059_449,
     bankruptYear: null,
   },
   {
     start: 1930,
     difficulty: "normal",
     era: "1930 Normal (banking crisis)",
-    netWorth: 1_496_140,
-    profit: 701_392,
+    netWorth: 2_045_854,
+    profit: 1_387_770,
     bankruptYear: null,
   },
   {

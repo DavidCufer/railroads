@@ -1,4 +1,5 @@
-/** Phase 98: plays one game of the balance report (run.ts starts these). `npx tsx tools/bench/balance/one.ts '<job json>' <code>` -> `ROW {json}`. */
+/** Phase 98: plays one game of the balance report (run.ts starts these). `npx tsx tools/bench/balance/one.ts '<job json>' <code>` -> `ROW {json}`.
+ * With a third argument, the row's stamp (games.ts). */
 import { ledgerRevenue } from "../../../src/data/finance";
 import type { Goal } from "../../../src/sim/goals/types";
 import { playCompany } from "../difficulty/play";
@@ -17,6 +18,7 @@ function play(style: Style): Row {
   let goals: Goal[] = [];
   let trains = 0;
   let lines = 0;
+  let rateLevel = 1;
   const good = style !== "simple";
   const r = playCompany(
     {
@@ -36,9 +38,11 @@ function play(style: Style): Row {
       readsDemand: true,
       throughLines: good,
       triesFirstLine: good,
+      ...(job.rate !== undefined ? { rateLevel: job.rate } : {}),
       onYear: (s, bot) => {
         revenue.push(Math.round(ledgerRevenue(s.finance.lastYear)));
         goals = s.goals;
+        rateLevel = s.rateLevel ?? 1;
         for (const id of s.goalsCompleted)
           if (!reached.has(id)) reached.set(id, job.start + revenue.length - 1);
         trains = s.trains.length;
@@ -53,8 +57,10 @@ function play(style: Style): Row {
   return {
     id: jobId(job),
     code: process.argv[3] ?? "",
+    stamp: process.argv[4] ?? "",
     ...job,
     style,
+    rateLevel,
     startCash: r.startCash,
     profit: r.profit.map(Math.round),
     revenue,

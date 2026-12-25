@@ -69,7 +69,8 @@ Every push builds a debug APK via the **Android** GitHub Actions workflow:
 npm install
 npm run dev       # start the dev server
 npm run check     # typecheck + lint + unit tests
-npm run balance   # plays 280 games and writes docs/BALANCE_REPORT.md (about an hour)
+npm run balance                 # plays about 300 whole games and writes docs/BALANCE_REPORT.md (a few hours; stop and go on as you like)
+npm run balance:map -- gb       # sets one map's rates and money goals from games on it (docs/ADDING_A_MAP.md)
 npm run e2e       # Playwright e2e tests (against a production build+preview)
 npm run build     # production build (minified, no source maps) -> dist/
 ```

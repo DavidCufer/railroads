@@ -189,6 +189,8 @@ export function updateCrossing(
   for (let i = train.routeIndex; i <= last; i++) {
     const node = route[i] as number;
     if (i > train.routeIndex && nodeDist > CROSSING_CLAIM_LOOKAHEAD_TILES + length * 4 + 8) break;
+    // Nothing to claim yet: what lies farther on matters only as part of a cluster that starts within the lookahead.
+    if (conflict.length === 0 && nodeDist > CROSSING_CLAIM_LOOKAHEAD_TILES) break;
     // (`clearance` lists exactly the junction nodes: degree ≥ 3 and not a station.)
     if ((i > train.routeIndex || train.edgeProgress === 0) && conflicts.clearance.has(node))
       conflict.push({

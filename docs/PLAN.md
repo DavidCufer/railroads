@@ -3515,3 +3515,12 @@ Status: [x] the film's engine at dusk in the shield [x] aged brass and painted r
 
 Owner (2026-12-24): "lower the US West goals". Branch `claude/us-west-goals-107`.
 Status: [x] silver $1.6M by 1880, gold $2.5M by 1900 [x] US West games replayed, all targets still met
+
+## Phase 109 — Every map balanced, by one command
+
+Owner (2026-12-24): "How to fix this balance once and for all? And when we introduce new map it should be easy to get the right balance for it. How do
+people usually do it for other games. Maybe do some research first. And then decide on a way." Branch `claude/map-balance`; research, design and results in
+`docs/explore/balance-109.md`, how-to in `docs/ADDING_A_MAP.md`.
+Status: [x] research [x] trains no longer freeze at junctions, a line's trains keep their distance [x] test player grows lines and reads passengers right
+[x] a rate level for every map [x] goals measured on the map [x] `npm run balance:map` [x] report judges every single map [x] simulation twice as fast on
+large networks

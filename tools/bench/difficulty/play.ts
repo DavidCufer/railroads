@@ -52,6 +52,8 @@ export interface PlayOptions {
   /** Phase 109: tries the most promising first lines in a copy of the game for two years and takes the one that earned the most, so a wrong
    * guess about one line does not decide the whole game (a player does the same by loading a save). */
   triesFirstLine?: boolean;
+  /** Phase 109: play at this rate level instead of the map's own (src/data/mapRates.ts). */
+  rateLevel?: number;
   /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
   onYear?: (state: GameState, bot: StrongBot) => void;
   /** Phase 98: asked after every completed year: true ends the game there. */
@@ -154,6 +156,7 @@ const monthOfYear = (s: GameState): number => Math.floor(s.ticks / 720) % 12;
 export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   const t0 = Date.now();
   const state = createGameState(newGameOptionsFor(spec, o.seed));
+  if (o.rateLevel !== undefined) state.rateLevel = o.rateLevel;
   const def = spec.kind === "scenario" ? scenarioById(spec.id) : undefined;
   const bot = createStrongBot(state);
   const setUp = (b: StrongBot): void => {

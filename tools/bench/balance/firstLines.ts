@@ -2,7 +2,7 @@
  * lets the copy run two years without a player and reads the second year: operating profit against everything the line cost.
  *   npx tsx tools/bench/balance/firstLines.ts <region|random> <startYear> <seed>
  * One JSON line: the best lines the company could have paid for, and the line the test player picks itself.
- * With a job id and a code as 4th and 5th arguments (run.ts): only the report's row, `ROW {json}`. */
+ * With a job id and a code as 4th and 5th arguments (run.ts): only the report's row, `ROW {json}`; 6th its stamp, 7th a rate level to use instead of the map's own. */
 import { buildImprovement, creditLimit } from "../../../src/sim/commands";
 import { CARGO, type CargoType } from "../../../src/data/cargo";
 import { ledgerOperatingProfit } from "../../../src/data/finance";
@@ -15,7 +15,8 @@ import { createStrongBot, type StrongBot } from "../strongBot";
 import { forkBot } from "../strategist/fork";
 import type { LineRow } from "./targets";
 
-const [, , region = "random", start = "1830", seedArg = "1", rowId, code] = process.argv;
+const [, , region = "random", start = "1830", seedArg = "1", rowId, code, stamp, rate] =
+  process.argv;
 const seed = Number(seedArg);
 const year = Number(start);
 const spec0 = {
@@ -27,6 +28,7 @@ const spec0 = {
 const bot = createStrongBot(createGameState(newGameOptionsFor(spec0, seed)));
 bot.setReadsDemand(true);
 const s = bot.state;
+if (rate) s.rateLevel = Number(rate);
 const affordable = s.cash + creditLimit(s);
 type LineSpec = Parameters<StrongBot["projectFor"]>[0];
 
@@ -57,10 +59,19 @@ for (const i of s.industries)
         });
   }
 freight.sort((p, q) => q.score - p.score);
+function groups<T>(items: readonly T[], keyOf: (item: T) => string): T[][] {
+  const by = new Map<string, T[]>();
+  for (const item of items) {
+    const group = by.get(keyOf(item));
+    if (group) group.push(item);
+    else by.set(keyOf(item), [item]);
+  }
+  return [...by.values()];
+}
 /** The best three routes of each cargo, so that one cargo does not fill the list. */
-const freightPicks = [
-  ...Map.groupBy(freight, (f) => (f.spec as { cargo: CargoType }).cargo).values(),
-].flatMap((g) => g.slice(0, 3));
+const freightPicks = groups(freight, (f) => (f.spec as { cargo: CargoType }).cargo).flatMap((g) =>
+  g.slice(0, 3),
+);
 const specs = [...pairs.slice(0, 16).map((p) => p.spec), ...freightPicks.map((p) => p.spec)];
 
 function runYears(st: GameState): void {
@@ -113,14 +124,16 @@ for (const spec of specs)
 tried.sort((a, b) => (a.payback ?? 999) - (b.payback ?? 999));
 if (rowId) {
   /** Each line once, at its best number of trains. */
-  const lines = [...Map.groupBy(tried, (t) => t.what).values()].map((g) => g[0]!);
+  const lines = groups(tried, (t) => t.what).map((g) => g[0]!);
   const row: LineRow = {
     kind: "line",
     id: rowId,
     code: code ?? "",
+    stamp: stamp ?? "",
     map: region as LineRow["map"],
     start: year,
     seed,
+    ...(rate ? { rate: Number(rate) } : {}),
     payback: lines[0]?.payback ?? null,
     withinFive: lines.filter((t) => t.payback !== null && t.payback <= 5).length,
     tried: lines.length,

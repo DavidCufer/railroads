@@ -7,20 +7,12 @@
 import {
   CARGO,
   cargoUnitFactor,
-  EXPECTED_TILES_PER_DAY,
   MIN_REVENUE_DISTANCE_TILES,
-  REVENUE_DISTANCE_TILES,
   type CargoType,
 } from "../../data/cargo";
 import { DIFFICULTY } from "../../data/finance";
-import {
-  competitionLoss,
-  eraReferenceTilesPerDay,
-  fareIndex,
-  PARTY_SIZE,
-  passengerSpeedFactor,
-} from "../../data/economy";
-import { KM_PER_TILE } from "../../data/scale";
+import { PARTY_SIZE } from "../../data/economy";
+import { expectedTransitDays, fareOf } from "../economy/fare";
 import { INDUSTRIES, inputStorageCap } from "../../data/industries";
 import {
   COLD_STORAGE_REVENUE_MULT,
@@ -312,19 +304,9 @@ function computeDwellTicks(
   return Math.max(MIN_LOADING_TICKS, Math.round(handled * perCar));
 }
 
-/** Transit days after which a delivery of `cargo` over `distanceTiles` still gets its full fare (no time bonus or
- * penalty), as `computeRevenue` reckons it. */
-export function expectedTransitDays(
-  cargo: CargoType,
-  distanceTiles: number,
-  /** Mail is measured against the era's typical train (Phase 53); freight keeps the fixed 60 km/h reference. */
-  year?: number,
-): number {
-  const tilesPerDay =
-    cargo === "mail" && year !== undefined ? eraReferenceTilesPerDay(year) : EXPECTED_TILES_PER_DAY;
-  return (distanceTiles / tilesPerDay) * CARGO[cargo].urgency + 2;
-}
+export { expectedTransitDays };
 
+/** What a car-load earns in this game: the era's fare (`fareOf`), at the difficulty's and this map's level. The one place both are applied. */
 export function computeRevenue(
   state: GameState,
   cargo: CargoType,
@@ -333,30 +315,11 @@ export function computeRevenue(
   /** Top speed of the carrying locomotive, km/h: fast trains win back passengers from road and air. */
   trainKmh = 0,
 ): number {
-  const def = CARGO[cargo];
   const year = calendarFromTicks(state.startYear, state.ticks).year;
-  // Phase 53: passengers pay the era's per-distance tariff with a small speed effect; there is no lateness collapse
-  // (a change at an interchange or a stop on the way does not cut the fare). Mail keeps its urgency decay, against
-  // the era's typical train. Freight is as before.
-  let timeFactor: number;
-  if (cargo === "passengers") {
-    timeFactor = passengerSpeedFactor(year, distanceTiles, days);
-  } else {
-    const expected = expectedTransitDays(cargo, distanceTiles, year);
-    timeFactor =
-      days <= expected
-        ? def.tonnage
-          ? 1 // Phase 58: bulk freight is paid by ton-mile, a quick run earns no premium
-          : 1 + 0.25 * (1 - days / expected)
-        : Math.max(0.2, 1 - (days - expected) / (def.decayDays * 2));
-  }
   return (
-    def.baseRate *
-    (distanceTiles / REVENUE_DISTANCE_TILES) *
-    timeFactor *
-    fareIndex(year, cargo) *
-    (1 - competitionLoss(year, cargo, distanceTiles * KM_PER_TILE, trainKmh)) *
-    DIFFICULTY[state.difficulty].revenueMult
+    fareOf(year, cargo, distanceTiles, days, trainKmh) *
+    DIFFICULTY[state.difficulty].revenueMult *
+    (state.rateLevel ?? 1)
   );
 }
 

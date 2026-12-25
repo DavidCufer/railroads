@@ -57,8 +57,9 @@ function operatingSection(state: GameState): HTMLElement {
       ),
       meter(value, scale, tone, yearly(value)),
     );
+  const mapRates = Math.round(((state.rateLevel ?? 1) - 1) * 100);
   const tip = infoTip(
-    `${f.avg12(avg.months)}. ${f.last30}: ${sign(last.profit)}. ${f.investments}: ${yearly(avg.investments)} ${f.perYear} (${f.investmentsNote}).`,
+    `${f.avg12(avg.months)}. ${f.last30}: ${sign(last.profit)}. ${f.investments}: ${yearly(avg.investments)} ${f.perYear} (${f.investmentsNote}).${mapRates === 0 ? "" : ` ${f.mapRates(mapRates)}.`}`,
   );
   return h(
     "div",

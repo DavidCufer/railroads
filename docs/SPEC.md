@@ -622,7 +622,7 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
 
 ### 9.1 Starting conditions
 
-- Starting cash: $1,000,000 (Easy $1.5M; Hard $600k for an 1830 start, $800k from 1840, $1.0M as Normal for 1900-1949, $600k from 1950: `HARD_START_CASH_SHARE`, Phase 106) for starts before 1930; × 1.5 for a 1930 start and × 2 for 1950
+- Starting cash: $1,000,000 (Easy $1.5M; Hard $600k for an 1830 start, $800k from 1840, $1.0M as Normal for 1900-1949, $600k from 1950: `HARD_START_CASH_SHARE`, Phase 106) for starts before 1930; × 1.5 for a 1930 start and × 3 for 1950 (× 2 before Phase 109)
   (`ERA_START_CASH_MULT`, Phase 41: the first line and its first train cost the same share of the cash as in 1900). The New
   Game screen labels a 1930 start (and a random map's 1830) "Expert: few, expensive first lines"; 1950 no longer (Phase 100).
 - Loans: take in $100k increments up to a credit limit = the lower of 50% of company net worth and 5× the last twelve
@@ -952,6 +952,15 @@ two shuttles earn and shuttles turn round faster.
 | Insolvency grace before bankruptcy | 4 months (bankruptcy off) | 3 months | 2 months |
 | Financial panics (Phase 39, §9.4) | 50 % of them, ×0.6 deep, ×0.7 long, credit ×0.8 | 80 %, ×1, ×1, credit ×0.6 | all, ×1.3 deep, ×1.25 long, credit ×0.3 |
 
+### 9.7 Rates by map (Phase 109)
+
+Every map has its own level of fares and freight rates (`GameState.rateLevel`, x0.55-1.6), so that a rich map and a poor one offer about the same game;
+`computeRevenue` multiplies every load by it. Real maps: measured from whole games by `npm run balance:map` (`src/data/mapBalance.json`). Random maps:
+from a rating made with the map (`travelValue`: the fares between its twelve largest towns), rate = square root of (usual rating of the start year / the
+map's). Fixed for the game and saved with it; games from before Phase 109 and scenarios have x1. The Finance panel shows it when it is not x1.
+On Hard a real map's level is multiplied by the map's own Hard figure (`hard`, 0.75-1.25), measured so that Hard gives 40-60 % of Normal's profit there: Hard's
+dearer building and land weigh more on one map than on another. Adding a map: `docs/ADDING_A_MAP.md`.
+
 ---
 
 ## 10. UI
@@ -1029,10 +1038,10 @@ ui-bg rgba(24,28,34,0.88) ui-accent #F2B544 good #5BC27A bad #E05A4F
 ## 11. Scenarios & goals
 
 Each real-world region ships with 1–2 optional goal sets (bronze/silver/gold), e.g.:
-- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $4.0M by 1880", "Chicago reaches Metropolis".
+- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $12M by 1880", "Chicago reaches Metropolis".
 - `gb`: "Connect London–Birmingham–Manchester–Liverpool by 1845", "Deliver 1,000 carloads of coal in a year".
 - `central-eu`: "Cross the Alps: connect Munich/Vienna to Milan or Venice/Trieste", "Electrify 120 tiles by 1930".
-- `gb` gold: "Yearly profit $2.9M by 1865"; `central-eu` gold: "Yearly profit $6.1M by 1875"; `us-west` silver: "Annual revenue $1.6M by 1880", gold "Annual revenue $2.5M by 1900" (Phase 108); `us-east` silver: "Annual revenue $4.0M by 1880" (Phases 99 and 100: amounts that two of the balance report's three games on the map reach in time; `us-east` silver: all three).
+- Money goals are measured on the map (`src/data/mapBalance.json`, §9.7): `gb` gold "Yearly profit $7.0M by 1865"; `central-eu` gold "Yearly profit $12M by 1875"; `us-west` silver "Annual revenue $2.7M by 1880", gold "Annual revenue $5.2M by 1900"; `us-east` silver "Annual revenue $12M by 1880".
 - `us-west`: "Connect Sacramento to Salt Lake City by 1870".
 
 **No goal counts cash or net worth** (Phase 64; owner: "we want players to spend money to build things, not hoard it" —
@@ -1040,7 +1049,7 @@ net worth counted construction at half, so every dollar of track lowered it). Mo
 profit of the last completed calendar year: revenue minus running costs, no construction) or `annualRevenue`. Amounts
 are measured (Phases 99 and 100): the balance report's good player plays whole games on the map, and the amount is one that a third to two
 thirds of the games reach in time; `tests/sim/goalCalibration.test.ts` holds every money goal against `docs/bench/balance.jsonl`. A random
-map's gold has one row per start year (`RANDOM_GOLD`); a saved net-worth goal loads as the matching yearly-profit goal.
+map's gold has one row per start year; since Phase 109 `npm run balance:map` writes all these amounts (`src/data/mapBalance.json`); a saved net-worth goal loads as the matching yearly-profit goal.
 
 Goal types (data-driven): `connect(cityA, cityB, byYear)`, `annualRevenue(amount, byYear)`,
 `annualProfit(amount, byYear)`, `cityTier(city, tier, byYear)`, `delivered(cargo, amount, withinYear)`,
@@ -1300,3 +1309,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 106] §9.1/§9.6 Hard pays 15 % less than Normal (was 10 %) and its starting cash depends on the start year (`HARD_START_CASH_SHARE`): one figure made Hard too easy on the rich maps of 1830 and too hard in 1850. The §9.6 table still said Hard pays the same as Normal, which was no longer so since Phase 87.
 - [Phase 107] The app icon and the intro's shield are redrawn in the look of the Phase 105 film (same three kinds of pre-rendered files as Phase 86).
 - [Phase 108] §11 us-west goals lowered at the owner's wish: silver $1.6M revenue by 1880 (was $2.0M), gold $2.5M by 1900 (was $2.7M).
+- [Phase 109] §9.7 (new) every map has its own rate level, and money goals are measured on the map (`npm run balance:map`). §7.5 passenger trains that serve the same stops keep an even gap at the ends of their line (0.7 x round trip / number of trains) unless the player set one; a train that only gives way at a junction checks daily whether that is part of a ring and then goes; rings are broken after a week (was a month), and a train below 1 km/h counts as standing; a train without orders holds no platform.

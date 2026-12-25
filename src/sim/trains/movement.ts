@@ -286,21 +286,47 @@ function hasReversed(t: Train): boolean {
   return false;
 }
 
+/** Scratch for `nearestLeader`: the block ids the train asked about last holds carry the current mark. */
+let blockMarks = new Uint32Array(1024);
+let blockMark = 0;
+function markBlocks(held: readonly HeldBlock[]): void {
+  blockMark++;
+  for (const { blockId } of held) {
+    if (blockId >= blockMarks.length) {
+      const larger = new Uint32Array(2 * blockId);
+      larger.set(blockMarks);
+      blockMarks = larger;
+    }
+    blockMarks[blockId] = blockMark;
+  }
+}
+
 /** The nearest same-direction leader ahead of `train` in the blocks it holds, with the clear gap
  * (tiles) between the follower's nose and the leader's tail. Uses each train's monotonic
  * `distanceTraveled` marks, so it also sees a leader in a block further along the follower's
- * reserved section, not just the one it is in. */
+ * reserved section, not just the one it is in. Asked several times an hour for every train, so it first
+ * picks out the few trains that share a block (Phase 109: comparing them all was 40 % of the time a large network took). */
 export function nearestLeader(
   train: Train,
   trains: readonly Train[],
 ): { leader: Train; gap: number } | undefined {
+  if (train.heldBlocks.length === 0) return undefined;
+  markBlocks(train.heldBlocks);
+  const near: Train[] = [];
+  for (const t of trains) {
+    // A train standing at a station is no leader: the follower runs into the station's yard past it, as short trains
+    // always have (a follower stopped behind a long standing tail would hold the way out of a terminal).
+    if (t === train || t.route.length === 1) continue;
+    const held = t.heldBlocks;
+    for (let i = 0; i < held.length; i++)
+      if (blockMarks[(held[i] as HeldBlock).blockId] === blockMark) {
+        near.push(t);
+        break;
+      }
+  }
   let best: { leader: Train; gap: number } | undefined;
   for (const mine of train.heldBlocks) {
-    for (const t of trains) {
-      if (t.id === train.id) continue;
-      // A train standing at a station is no leader: the follower runs into the station's yard past it, as short trains
-      // always have (a follower stopped behind a long standing tail would hold the way out of a terminal).
-      if (t.route.length === 1) continue;
+    for (const t of near) {
       for (const hb of t.heldBlocks) {
         if (hb.blockId !== mine.blockId || hb.direction !== mine.direction) continue;
         // A train that has since turned round (it holds this block the other way, entered later)

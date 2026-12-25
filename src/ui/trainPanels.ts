@@ -200,7 +200,9 @@ export function statusText(state: GameState, train: Train): string {
   if (train.status === "loading" && orderStation) {
     return train.turning
       ? strings.trains.panel.turning()
-      : strings.trains.panel.atStop(orderStation);
+      : train.headwayHold
+        ? strings.trains.panel.keepingGap(orderStation)
+        : strings.trains.panel.atStop(orderStation);
   }
   return strings.trains.statusNames[train.status];
 }
