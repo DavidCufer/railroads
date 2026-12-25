@@ -181,6 +181,7 @@ export const strings = {
       "civic-investment-cooldown": "Civic Investment is on cooldown here",
       "invalid-contract": "That offer is gone",
       "too-many-contracts": "Two contracts at a time — finish one first",
+      "course-not-offered": "The board has moved on.",
     },
     confirmBuild: "Build",
     confirmUpgrade: "Upgrade",
@@ -973,6 +974,20 @@ export const strings = {
         truck: "Lorries now compete for short-haul freight",
         air: "Airlines now compete for long-distance trips",
       },
+      board: "Board meeting: choose a course",
+      townEvent: {
+        fair: (town: string, pct: number, date: string) =>
+          `${town} holds a great fair from ${date}: +${pct}\u00a0% travellers`,
+        fairStart: (town: string, pct: number, until: string) =>
+          `Great fair in ${town} until ${until}: +${pct}\u00a0% travellers`,
+        boom: (town: string, cargo: string, pct: number, date: string) =>
+          `${town} is building: +${pct}\u00a0% for ${cargo} from ${date}`,
+        boomStart: (town: string, cargo: string, pct: number, until: string) =>
+          `${town} pays +${pct}\u00a0% for ${cargo} until ${until}`,
+        harvest: (town: string, date: string) => `A bumper harvest near ${town} from ${date}`,
+        harvestStart: (town: string, pct: number, until: string) =>
+          `Bumper harvest near ${town}: farms +${pct}\u00a0% until ${until}`,
+      },
     },
   },
   goals: {
@@ -1011,6 +1026,8 @@ export const strings = {
   /** Phase 45: contracts. One-liners; the sentences are built in ui/contractStrings.ts. */
   contracts: {
     title: "Contracts",
+    /** Phase 111: the fair, boom or harvest announced or going on. */
+    townEvents: "In the news",
     button: "Contracts",
     none: "No offers right now. Towns and companies ask for something every few months.",
     offers: "Offers",
@@ -1051,6 +1068,35 @@ export const strings = {
       completed: (text: string, money: string) => `Done: ${text}${money ? ` \u00b7 ${money}` : ""}`,
       failed: (text: string, fine: string) =>
         `Failed: ${text}${fine ? ` \u00b7 fined ${fine}` : ""}`,
+    },
+  },
+  /** Phase 111: the board meeting every five years. */
+  board: {
+    title: "Board meeting",
+    until: (year: number) => `until ${year}`,
+    next: (year: number) => `Next meeting in ${year}.`,
+    choose: "Choose",
+    waiting: "The board is waiting",
+    none: "Business as usual",
+    toast: (course: string, year: number) => `${course} until ${year}`,
+    courses: {
+      passengers: "Passengers first",
+      freight: "Freight first",
+      expansion: "Expand",
+      thrift: "Tight budget",
+      workshops: "Better workshops",
+      bankers: "Friends at the bank",
+      neighbours: "Good neighbours",
+    },
+    effects: {
+      passengerFares: "passenger and mail fares",
+      freightRates: "freight rates",
+      building: "building costs",
+      running: "train running costs",
+      breakdowns: "breakdowns",
+      interest: "base interest rate",
+      land: "land prices",
+      contracts: "contract rewards",
     },
   },
   celebration: {

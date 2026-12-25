@@ -1,5 +1,6 @@
 /** Hand-built single routes for the balance report (docs/BALANCE.md) — one straight line on a
  * synthetic plain map, a cargo, a loco, a distance in km. Used by tests/sim/balanceReport.test.ts. */
+import { createTownEvents } from "../../src/sim/townEvents";
 import {
   buildStation,
   buildImprovement,
@@ -124,6 +125,9 @@ export function buildRoute(spec: RouteSpec): { state: GameState; cars: number } 
     rng: createRng(spec.seed ?? 1),
     ...(spec.difficulty ? { difficulty: spec.difficulty } : {}),
   });
+  // Phase 111: no town events. With one line between two towns every fair would be on the line that is measured; what they are worth to a whole
+  // railway is measured with whole games (docs/explore/board-111.md).
+  state.townEvents = { ...createTownEvents(1), nextMonth: Number.MAX_SAFE_INTEGER };
   state.cash = 1e12; // land near a big city is dear (Phase 30A); the balance routes are about operation, not capital
   const trackY = 2;
   const ax = 1;

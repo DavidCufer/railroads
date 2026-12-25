@@ -14,7 +14,9 @@ import type { Station } from "../sim/stations/types";
 import type { Train } from "../sim/trains/types";
 import type { NewsItem } from "../sim/news";
 import type { Goal } from "../sim/goals/types";
+import type { BoardState } from "../sim/board";
 import type { ContractsState } from "../sim/contracts/types";
+import type { TownEventsState } from "../sim/townEvents";
 import type { ScenarioRun } from "../sim/scenario";
 import type { HistoryState } from "../sim/history";
 import type { RegionId } from "../sim/regions";
@@ -157,6 +159,9 @@ interface SerializedGameStateBase<TTrain> {
   cargoDeliveredBestYear: Partial<Record<CargoType, number>>;
   /** Added in Phase 45 without a version bump: absent in older saves, which get no contracts until the next offer. */
   contracts?: ContractsState;
+  /** Added in Phase 111 without a version bump: absent in older saves, which get their first meeting and event later. */
+  board?: BoardState;
+  townEvents?: TownEventsState;
   /** Added in Phase 109 without a version bump: absent = a game from before maps had their own rate level (1). */
   rateLevel?: number;
   /** Added in Phase 46 without a version bump: absent = not a scenario game. */

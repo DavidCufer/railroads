@@ -10,9 +10,11 @@ import { clearAllNews } from "../sim/commands";
 import { markAllNewsRead, unreadNewsCount, type NewsItem } from "../sim/news";
 import type { GameState } from "../sim/state";
 import { describeGoal } from "./goalStrings";
+import { describeTownEvent, townEventFocus } from "./townEventStrings";
 import { contractFocusTile, describeContractShort } from "./contractStrings";
 import { formatMoney } from "./format";
 import { calendarFromTicks } from "../sim/time";
+import { openBoardPanel } from "./boardPanel";
 import { cardList, cardRow } from "./components/cardRow";
 import { emptyState } from "./components/emptyState";
 import type { Tone } from "./components/tone";
@@ -138,6 +140,10 @@ export function formatNewsItem(state: GameState, item: NewsItem): string {
     }
     case "competition":
       return strings.news.kinds.competition[item.mode];
+    case "board":
+      return strings.news.kinds.board;
+    case "townEvent":
+      return describeTownEvent(state, item.event, item.phase === "start");
     case "contract": {
       const text = describeContractShort(state, item.contract);
       const money = formatMoney(item.money);
@@ -174,6 +180,8 @@ export function newsFocusTile(state: GameState, item: NewsItem): { x: number; y:
     }
     case "contract":
       return contractFocusTile(state, item.contract);
+    case "townEvent":
+      return townEventFocus(state, item.event);
     case "washout":
     case "slowOrders":
     case "trafficJam":
@@ -209,7 +217,14 @@ const NEWS_ICONS: Record<NewsItem["kind"], { icon: IconName; tone: Tone }> = {
   goalCompleted: { icon: "trophy", tone: "brass" },
   contract: { icon: "coin", tone: "brass" },
   competition: { icon: "warning", tone: "brass" },
+  board: { icon: "goals", tone: "brass" },
+  townEvent: { icon: "city", tone: "go" },
 };
+
+/** Good and neutral news does not come with the red edge of trouble (Phase 111). */
+export function newsToastKind(item: NewsItem): "warn" | "info" {
+  return NEWS_ICONS[item.kind].tone === "signal" ? "warn" : "info";
+}
 
 /** The list as the player reads it, newest first: the same news again (a jam at the same place) is one line with its latest date and how often
  * it came, not a page of its own (Phase 110). News about money or a deal is never folded. */
@@ -288,25 +303,27 @@ export function openNewsPanel(
                         openTrainPanel(container, state, editTrain);
                       },
                     }
-                  : item.kind === "layUpHint"
-                    ? {
-                        chevron: true,
-                        onClick: () => {
-                          closePanel();
-                          openTrainListPanel(container, state, (id) =>
-                            openTrainPanel(container, state, id),
-                          );
-                        },
-                      }
-                    : focusTile && onFocus
+                  : item.kind === "board" && state.board?.offer.length
+                    ? { chevron: true, onClick: () => openBoardPanel(container, state) }
+                    : item.kind === "layUpHint"
                       ? {
                           chevron: true,
                           onClick: () => {
                             closePanel();
-                            onFocus(focusTile);
+                            openTrainListPanel(container, state, (id) =>
+                              openTrainPanel(container, state, id),
+                            );
                           },
                         }
-                      : {}),
+                      : focusTile && onFocus
+                        ? {
+                            chevron: true,
+                            onClick: () => {
+                              closePanel();
+                              onFocus(focusTile);
+                            },
+                          }
+                        : {}),
                 thumb,
                 title:
                   formatNewsItem(state, item) +

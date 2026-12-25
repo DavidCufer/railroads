@@ -160,13 +160,21 @@ import {
   setStationPickHooks,
 } from "./ui/trainPanels";
 import { createTrainListButton } from "./ui/toolbar";
-import { createNewsButton, formatNewsItem, newsFocusTile, openNewsPanel } from "./ui/newsPanel";
+import {
+  createNewsButton,
+  formatNewsItem,
+  newsFocusTile,
+  newsToastKind,
+  openNewsPanel,
+} from "./ui/newsPanel";
 import { openHelpPanel } from "./ui/helpPanel";
 import { openPassingLoopPanel } from "./ui/loopPanel";
 import { diagnoseJam } from "./ui/jamDiagnosis";
 import { suggestPassingLoop } from "./sim/loopSuggest";
 import { openFinancePanel } from "./ui/financePanel";
-import { clearYearReportBadge, setYearReportBadge } from "./ui/yearReportBadge";
+import { eventTargets } from "./ui/townEventStrings";
+import { openBoardPanel } from "./ui/boardPanel";
+import { clearYearReportBadge, setYearReportBadge, syncBoardBadge } from "./ui/yearReportBadge";
 import { createGoalsButton, openGoalCelebration, openGoalsPanel } from "./ui/goalsPanel";
 import { createContractsButton, openContractsPanel } from "./ui/contractsPanel";
 import { isPanelOpen } from "./ui/panel";
@@ -454,6 +462,7 @@ function main(): void {
     closeSheet();
     dismissNewEngineCard();
     clearYearReportBadge();
+    syncBoardBadge(state);
     gameOverEl?.remove();
     gameOverEl = null;
     lastStuckTrainId = null;
@@ -1395,18 +1404,20 @@ function main(): void {
                     () => contractsButton.refreshBadge(state),
                     focusTile,
                   )
-              : loop
-                ? () => {
-                    focusTile({
-                      x: loop.tile % state.map.width,
-                      y: Math.floor(loop.tile / state.map.width),
-                    });
-                    openPassingLoopPanel(ui, state, loop.tile);
-                  }
-                : at
-                  ? () => focusTile(at)
-                  : undefined;
-          showToast(ui, formatNewsItem(state, item), "warn", onTap, false);
+              : item.kind === "board"
+                ? () => openBoardPanel(ui, state)
+                : loop
+                  ? () => {
+                      focusTile({
+                        x: loop.tile % state.map.width,
+                        y: Math.floor(loop.tile / state.map.width),
+                      });
+                      openPassingLoopPanel(ui, state, loop.tile);
+                    }
+                  : at
+                    ? () => focusTile(at)
+                    : undefined;
+          showToast(ui, formatNewsItem(state, item), newsToastKind(item), onTap, false);
         }
       }
       state.pendingNews.length = 0;
@@ -1426,6 +1437,7 @@ function main(): void {
       // Phase 28B: never a modal — a toast plus a badge on the Finance button; the report opens from Finance.
       const reportYear = calendarFromTicks(state.startYear, state.ticks).year - 1;
       setYearReportBadge(reportYear);
+      syncBoardBadge(state);
       showToast(ui, strings.yearlyReport.toast(reportYear));
     }
   }
@@ -1556,7 +1568,10 @@ function main(): void {
         calendarFromTicks(state.startYear, state.ticks).year,
       );
       emitIndustrySmoke(camera, viewportW, viewportH, state.industries, state.industryEconomy);
-      drawGoalMarkers(ctx, camera, viewportW, viewportH, scenarioTargets(state));
+      drawGoalMarkers(ctx, camera, viewportW, viewportH, [
+        ...scenarioTargets(state),
+        ...eventTargets(state),
+      ]);
       if (ghost) drawBuildPreview(ctx, camera, viewportW, viewportH, state.map.width, ghost);
       if (stationPreview) {
         drawStationCatchment(ctx, camera, viewportW, viewportH, state.map.width, stationPreview);

@@ -8190,3 +8190,15 @@ Two saves with 14 and 59 trains, played at 800 x 360 (`docs/screenshots/phase-11
   (55 % of the width, up to 440 px; "Borrow" and "Repay" were cut off), the mini-map is 180 px, the four maps of New Game are a grid, the random map's picture stands above its
   options, the title is centred.
 - Checks: typecheck and lint clean; unit tests 1073 passed, 1 skipped; e2e 165 + 164 passed.
+
+
+## Phase 111: choices for the middle years (branch `claude/board-and-events`)
+Why and how: `docs/explore/board-111.md`; rules: SPEC §11e, §11f.
+- **Board meeting** (`src/sim/board.ts`, `src/ui/boardPanel.ts`): every five years three courses, each with a gain and a price. `courseMult` is read where the
+  figure is made (fares, building, land, running costs, breakdowns, interest, contract rewards). No choice, no change, so the balance players are not affected.
+- **Town events** (`src/sim/townEvents.ts`): fair, building boom, bumper harvest, announced 3 to 6 months ahead. Laid over the stations' supply in
+  `refreshStationEconomy`; the boom is paid at delivery.
+- Both draw from streams of their own, so maps and industries of a seed are unchanged. Old saves load; the first meeting comes five years later.
+- **Station names:** "San Francisco Port 8" was the usual name on a grown network. Now the side of the town, then Road, Park, Bridge and so on.
+- Good news no longer has the red edge of bad news. The scenario pennant is taller, so it stands above the town's name; events use the same one.
+- Checks: typecheck and lint clean; unit tests 1081 passed, 1 skipped; e2e 166 + 165 passed.

@@ -3,6 +3,7 @@
  * (0.5 if serviced at an Engine Shed in the last 60 days)". Called once per month from
  * src/sim/tick.ts, after track/station commands for the month have already applied.
  */
+import { courseMult } from "../board";
 import { DIFFICULTY } from "../../data/finance";
 import {
   PROVEN_BREAKDOWN_MULT,
@@ -89,7 +90,8 @@ export function monthlyBreakdownChance(state: GameState, train: Train): number {
     (1 + kmRun / WEAR_KM_DOUBLING) *
     (modelYearsOnMarket(loco, year) > PROVEN_YEARS ? PROVEN_BREAKDOWN_MULT : 1) *
     serviceBreakdownMult(kmSinceService(train), loco) *
-    DIFFICULTY[state.difficulty].breakdownMult
+    DIFFICULTY[state.difficulty].breakdownMult *
+    courseMult(state, "breakdowns")
   );
 }
 

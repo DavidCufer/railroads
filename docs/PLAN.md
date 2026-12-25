@@ -3530,3 +3530,9 @@ large networks
 Owner (2026-12-24): "Maybe polish ui/ux a bit more." Branch `claude/ux-polish`. Found by playing two big saves on a phone-size screen (800 x 360).
 Status: [x] station signs never cover each other [x] panels on a phone show more content than frame [x] the map glides to what is looked at
 [x] news folds repeats [x] New Game shows the random map before it starts [x] revenue against last year in the yearly report
+
+## Phase 111 — Choices for the middle years
+
+Owner (2026-12-24): "explore ways to make game more interesting." Branch `claude/board-and-events`. After the first lines a game was more of the same: nothing asked the player to
+decide anything. Status: [x] board meeting every five years, three courses, each with a gain and a price [x] town events announced ahead
+[x] station names like real ones [x] measured with the balance players

@@ -6050,6 +6050,56 @@ select {
   }
 }
 
+/* Phase 111: the board's courses, cards like the scenario ones. */
+.board-next {
+  padding: var(--gap-2) var(--gap-4) 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.course-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.course-card {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 64px;
+  padding: 6px var(--gap-3);
+  color: var(--text);
+  background: var(--ink-750);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.course-card.selected {
+  border-color: var(--brass);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+.course-card:not(.selected) .board-choose {
+  visibility: hidden;
+}
+.course-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.course-card .board-choose {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--gap-3);
+}
+.course-name {
+  font: 700 var(--fs-m) var(--font-display);
+}
+.course-effects {
+  font-size: var(--fs-s);
+  line-height: 1.3;
+}
+.board-waiting .card-title {
+  color: var(--brass);
+}
+
 /* Phase 110: nearly square screens (an unfolded phone, a tablet). The tool rail was a full-height slab with the tools afloat in the middle, and the
    panel so narrow that its buttons read "Borr…". The rail is now as tall as its tools and stands at the bottom, by the thumb, like the dock on the
    right; the panel gets the room that is there. */

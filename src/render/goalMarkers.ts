@@ -2,7 +2,8 @@
 import { Camera, TILE_SIZE } from "./camera";
 import { GHOST_CASING_COLOR, GOAL_FLAG_COLOR } from "./palette";
 
-const POLE = 34;
+/** Tall enough for the pennant to stand clear above the town's name (Phase 111). */
+const POLE = 58;
 const FLAG_W = 20;
 const FLAG_H = 14;
 
