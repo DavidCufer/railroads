@@ -1038,10 +1038,10 @@ ui-bg rgba(24,28,34,0.88) ui-accent #F2B544 good #5BC27A bad #E05A4F
 ## 11. Scenarios & goals
 
 Each real-world region ships with 1–2 optional goal sets (bronze/silver/gold), e.g.:
-- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $12M by 1880", "Chicago reaches Metropolis".
+- `us-east`: "Connect New York and Chicago by 1860", "Annual revenue $13M by 1880", "Chicago reaches Metropolis".
 - `gb`: "Connect London–Birmingham–Manchester–Liverpool by 1845", "Deliver 1,000 carloads of coal in a year".
 - `central-eu`: "Cross the Alps: connect Munich/Vienna to Milan or Venice/Trieste", "Electrify 120 tiles by 1930".
-- Money goals are measured on the map (`src/data/mapBalance.json`, §9.7): `gb` gold "Yearly profit $7.0M by 1865"; `central-eu` gold "Yearly profit $12M by 1875"; `us-west` silver "Annual revenue $2.7M by 1880", gold "Annual revenue $5.2M by 1900"; `us-east` silver "Annual revenue $12M by 1880".
+- Money goals are measured on the map (`src/data/mapBalance.json`, §9.7): `gb` gold "Yearly profit $8.9M by 1865"; `central-eu` gold "Yearly profit $10M by 1875"; `us-west` silver "Annual revenue $3.1M by 1880", gold "Annual revenue $5.4M by 1900"; `us-east` silver "Annual revenue $13M by 1880".
 - `us-west`: "Connect Sacramento to Salt Lake City by 1870".
 
 **No goal counts cash or net worth** (Phase 64; owner: "we want players to spend money to build things, not hoard it" —
@@ -1049,7 +1049,7 @@ net worth counted construction at half, so every dollar of track lowered it). Mo
 profit of the last completed calendar year: revenue minus running costs, no construction) or `annualRevenue`. Amounts
 are measured (Phases 99 and 100): the balance report's good player plays whole games on the map, and the amount is one that a third to two
 thirds of the games reach in time; `tests/sim/goalCalibration.test.ts` holds every money goal against `docs/bench/balance.jsonl`. A random
-map's gold has one row per start year; since Phase 109 `npm run balance:map` writes all these amounts (`src/data/mapBalance.json`); a saved net-worth goal loads as the matching yearly-profit goal.
+map's gold has one row per start year; since Phase 109 `npm run balance:map` writes all these amounts (`src/data/mapBalance.json`); since Phase 112 a goal is set on other games than those that judge it; a saved net-worth goal loads as the matching yearly-profit goal.
 
 Goal types (data-driven): `connect(cityA, cityB, byYear)`, `annualRevenue(amount, byYear)`,
 `annualProfit(amount, byYear)`, `cityTier(city, tier, byYear)`, `delivered(cargo, amount, withinYear)`,
@@ -1341,3 +1341,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 109] §9.7 (new) every map has its own rate level, and money goals are measured on the map (`npm run balance:map`). §7.5 passenger trains that serve the same stops keep an even gap at the ends of their line (0.7 x round trip / number of trains) unless the player set one; a train that only gives way at a junction checks daily whether that is part of a ring and then goes; rings are broken after a week (was a month), and a train below 1 km/h counts as standing; a train without orders holds no platform.
 - [Phase 110] §4.4 the Random tab shows the map before it is started (same generator, in a worker) with its towns and fares. §10 below 420 px of height panels use a compact frame. From 560 px of height the tool rail is only as tall as its tools, panels take 55 % of the width (320-440 px) and the mini-map is 180 px. §10.1 repeated trouble news is one line with a count.
 - [Phase 111] New §11e Board meetings and §11f Town events. Old saves: the first meeting comes five years after loading. §6.1 a second station of a town is named after its side ("Harlow North"), then "Harlow Road", "Harlow Park" and so on; numbers only after those. §10.1 only bad news has the red edge.
+- [Phase 112] §11 money goals measured again, with more games and judged by others than they were set on: gb gold $8.9M (was $7.0M), central-eu gold $10M (was $12M), us-west silver $3.1M (was $2.7M) and gold $5.4M (was $5.2M), us-east silver $13M (was $12M). Random gold, profit / revenue: 1830 $4.5M / $9.5M (was 4.7 / 7.5), 1850 $5.6M / $10M (6.1 / 10), 1870 $5.6M / $11M (5.6 / 9.7), 1900 $6.1M / $13M (4.0 / 9.1), 1930 $6.6M / $15M (4.7 / 11), 1950 $13M / $29M (14 / 26).

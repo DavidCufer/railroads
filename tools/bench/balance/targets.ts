@@ -3,7 +3,7 @@
  * a target is changed by the owner, never to make a result look right.
  */
 import { isExpertStart } from "../../../src/data/finance";
-import { REGION_GOALS } from "../../../src/data/goals";
+import { REGION_GOALS, randomGoldAmount } from "../../../src/data/goals";
 import { RANDOM_START_YEAR_CHOICES } from "../../../src/data/mapGen";
 import { REGIONS, REGION_IDS, type RegionId } from "../../../src/sim/regions";
 
@@ -46,25 +46,45 @@ export const RANDOM_SEEDS = [1, 2, 3, 4, 5, 6] as const;
 /** Phase 109: the good player's ten years on Normal are played on twice as many random maps, because every one of them is judged. */
 export const MAP_SEEDS = [...RANDOM_SEEDS, 7, 8, 9, 10, 11, 12] as const;
 export const REAL_SEEDS = [1, 2, 3] as const;
-/** Goal games run to the end of the gold goal's year. */
-export const REAL_GOLD_YEAR = perRegion((id) => {
-  const def = REGION_GOALS[id].find((g) => g.tier === "gold")!.def;
-  return "byYear" in def ? def.byYear : def.withinYear;
-});
-export const RANDOM_GOAL_STARTS = STARTS;
-/** Their gold is due after 50 years; games stop at 30 (late years with hundreds of trains take the longest to play and add the least). */
-export const RANDOM_GOAL_YEARS = 30;
+/** Phase 112: the long games that judge the goals. The goals are set on other games (`GOAL_SET_SEEDS`, calibrate.ts): judged on the ones it was set on, a
+ * goal looks better than it is. */
+export const GOAL_SEEDS = { real: [1, 2, 3, 4, 5, 6], random: MAP_SEEDS } as const;
+export const GOAL_SET_SEEDS = {
+  real: [101, 102, 103, 104, 105, 106],
+  random: [101, 102, 103, 104, 105, 106, 107, 108],
+} as const;
+/** Maps whose first goals the judging games showed to be off (a region, or "random/1850"). Those games are then used to set the goals too, which makes twice
+ * as many, and the new goals are judged by games not played before. */
+const SECOND_ROUND: readonly string[] = ["gb", "us-west"];
+export function goalSeeds(
+  map: Job["map"],
+  start: number,
+): { set: readonly number[]; judge: readonly number[] } {
+  const kind = map === "random" ? "random" : "real";
+  const [set, judge] = [GOAL_SET_SEEDS[kind], GOAL_SEEDS[kind]];
+  if (!SECOND_ROUND.includes(map === "random" ? `random/${start}` : map)) return { set, judge };
+  return { set: [...set, ...judge], judge: judge.map((seed) => seed + judge.length) };
+}
+/** A random map's gold is due after 50 years, and the games run that long (until Phase 112 they stopped at 30 and the rest was guessed). */
+export const RANDOM_GOAL_YEARS = 51;
 /** Only money goals are judged: the bots earn, they do not try to grow a town, reach a city or deliver a cargo. */
 export const isMoney = (type: string): boolean =>
   type === "annualProfit" || type === "annualRevenue";
+/** Years a real map's long games run: to the end of its last money goal's year. */
+export const realGoalYears = (id: RealMap): number =>
+  Math.max(
+    ...REGION_GOALS[id].map(({ def }) =>
+      isMoney(def.type) && "byYear" in def ? def.byYear - REAL_MAPS[id] + 1 : 0,
+    ),
+  );
 
 /** `simple` = the canary's player (Phase 83 "cautious"): one network, at most 8 trains a line; since Phase 106 it reads the passenger figures
  * the station sheet shows (before, it planned lines by rule of thumb and went bankrupt on them in 1950). `good` = buys trains by the game's estimate,
  * starts second lines, grows lines to several stops and tries its first line out before it chooses (Phase 109). */
 export type Player = "simple" | "good";
 export interface Job {
-  /** `free` (calibrate.ts): a goal game that does not stop when the goals are reached. */
-  kind: "era" | "goal" | "free";
+  /** `free`: a long game, played to the last money goal's year whether the goals are reached or not. */
+  kind: "era" | "free";
   map: (typeof MAPS)[number];
   start: number;
   difficulty: "normal" | "hard";
@@ -102,18 +122,62 @@ export interface Row extends Job {
   trains: number;
   seconds: number;
 }
-/**
- * The year a goal was reached in time, or null. The game books a year's profit goal on 1 January of the next year (and still counts it, whatever the
- * deadline), after the row's last look at it on 31 December, so `reached` is a year late and misses the last year; the profits themselves tell.
- */
-export function reachedInTime(row: Row, goal: Row["goals"][number]): number | null {
-  let year = goal.reached;
-  if (goal.type === "annualProfit" && goal.amount !== undefined) {
-    const i = row.profit.findIndex((p) => p >= goal.amount!);
-    year = i < 0 ? null : row.start + i;
-  }
-  return year !== null && year <= goal.byYear ? year : null;
+export interface JudgedGoal {
+  tier: string;
+  type: string;
+  byYear: number;
+  amount?: number;
+  /** The year it was reached in time, or null. */
+  inTime: number | null;
 }
+/**
+ * The goals a long game is held against, as they are in the game now. A money goal is read off the yearly figures: a new amount needs no new games
+ * (reaching a goal also earns a land grant, too little to matter), and the year is right (the game books a year's profit goal on 1 January of the
+ * next year). A random map asks for profit or for revenue, by its seed; every random game is held against both, which tells twice as much.
+ */
+export function judgedGoals(row: Row): JudgedGoal[] {
+  const money = (tier: string, type: string, amount: number, byYear: number): JudgedGoal => {
+    const year = row[type === "annualProfit" ? "profit" : "revenue"]
+      .slice(0, byYear - row.start + 1)
+      .findIndex((x) => x >= amount);
+    return { tier, type, byYear, amount, inTime: year < 0 ? null : row.start + year };
+  };
+  if (row.map !== "random")
+    return REGION_GOALS[row.map].map(({ tier, def }) => {
+      if (def.type === "annualProfit" || def.type === "annualRevenue")
+        return money(tier, def.type, def.amount, def.byYear);
+      const g = row.goals.find((x) => x.tier === tier)!;
+      return { ...g, inTime: g.reached !== null && g.reached <= g.byYear ? g.reached : null };
+    });
+  const due = row.start + RANDOM_GOAL_YEARS - 1;
+  return [
+    ...row.goals
+      .filter((g) => g.tier !== "gold")
+      .map((g) => ({
+        ...g,
+        inTime: g.reached !== null && g.reached <= g.byYear ? g.reached : null,
+      })),
+    money("gold", "annualProfit", randomGoldAmount("profit", row.start), due),
+    money("gold", "annualRevenue", randomGoldAmount("revenue", row.start), due),
+  ];
+}
+/** The chance of a count at least as far out as `hits` of `n`, if the true share were just at the nearer end of the wanted range; 1 inside it. Few
+ * games can miss the range by luck alone: a goal is clearly off when this is below `CLEARLY`. */
+export function chanceOfLuck(hits: number, n: number): number {
+  const [lo, hi] = TARGETS.goldShare;
+  const share = hits / n;
+  if (share >= lo && share <= hi) return 1;
+  // the count of those who miss above the range is the mirror image of the count of those who reach it below
+  const [p, k] = share < lo ? [lo, hits] : [1 - hi, n - hits];
+  let term = (1 - p) ** n;
+  let sum = term;
+  for (let i = 1; i <= k; i++) {
+    term *= ((n - i + 1) / i) * (p / (1 - p));
+    sum += term;
+  }
+  return sum;
+}
+export const CLEARLY = 0.1;
 /** One start's opening lines, each built on its own (firstLines.ts). */
 export interface LineRow {
   kind: "line";
@@ -169,13 +233,15 @@ export function allJobs(quick: boolean): Job[] {
   const realSeeds = quick ? REAL_SEEDS.slice(0, 1) : REAL_SEEDS;
   const real = Object.entries(REAL_MAPS) as Array<[RealMap, number]>;
   // the longest games first, so that no single one is left running at the end
-  const goal = { kind: "goal", difficulty: "normal", player: "good" } as const;
-  for (const seed of realSeeds)
-    for (const [map, start] of real)
-      out.push({ ...goal, map, start, seed, years: REAL_GOLD_YEAR[map] - start + 1 });
-  for (const seed of randomSeeds)
-    for (const start of RANDOM_GOAL_STARTS)
-      out.push({ ...goal, map: "random", start, seed, years: RANDOM_GOAL_YEARS });
+  const long = { kind: "free", difficulty: "normal", player: "good" } as const;
+  const turns = (map: Job["map"], start: number, years: number, few: readonly number[]): Job[] =>
+    (years ? goalSeeds(map, start).judge : [])
+      .slice(0, quick ? few.length : undefined)
+      .map((seed) => ({ ...long, map, start, seed, years }));
+  out.push(
+    ...real.flatMap(([map, start]) => turns(map, start, realGoalYears(map), realSeeds)),
+    ...STARTS.flatMap((start) => turns("random", start, RANDOM_GOAL_YEARS, randomSeeds)),
+  );
   for (const player of ["good", "simple"] as const)
     for (const difficulty of ["normal", "hard"] as const) {
       const era = { kind: "era", difficulty, player, years: ERA_YEARS } as const;

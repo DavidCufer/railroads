@@ -8202,3 +8202,17 @@ Why and how: `docs/explore/board-111.md`; rules: SPEC §11e, §11f.
 - **Station names:** "San Francisco Port 8" was the usual name on a grown network. Now the side of the town, then Road, Park, Bridge and so on.
 - Good news no longer has the red edge of bad news. The scenario pennant is taller, so it stands above the town's name; events use the same one.
 - Checks: typecheck and lint clean; unit tests 1081 passed, 1 skipped; e2e 166 + 165 passed.
+
+
+## Phase 112: gold goals from more games (branch `claude/gold-goals`)
+How the goals are set and judged: `docs/ADDING_A_MAP.md`; amounts: SPEC §11.
+- **Setting and judging are apart** (`goalSeeds`, `tools/bench/balance/targets.ts`): a goal judged on the games it was set on looks better than it is.
+- **More and longer games:** real maps six to set and six to judge, random starts eight and twelve. Random games run the fifty years a player has; before they stopped at
+  thirty and ten per cent was added, while in truth most companies earn far more by then.
+- **Goals are read from the yearly figures**, so a new amount needs no new games.
+- **The verdict:** all maps together must have gold in a third to two thirds of the games. A single map has few games, so it only fails when luck would give its count
+  less than once in ten times (`chanceOfLuck`). This is milder than before for a single map.
+- **Second round:** in the first check gold was reached in 1 of 6 games in Britain ($11M) and in the American West ($5.6M). Both were set again on twelve games ($8.9M,
+  $5.4M) and judged by six new ones: 2 of 6 each, the hard end of the target.
+- **Results:** 324 games in the report; gold reached in 91 of 162 (56 %). Weak spot: random 1900 is a little easy (17 of 24, 71 %; could be luck).
+- Checks: typecheck and lint clean; unit tests 1089 passed, 1 skipped; e2e 166 + 165 passed.

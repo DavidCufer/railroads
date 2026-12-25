@@ -30,13 +30,12 @@ const kept = keepCode
 const rows = [...stored.filter((r) => r.code === code), ...kept.map((r) => ({ ...r, code }))];
 if (kept.length) {
   const games = kept.filter((r): r is Row => r.kind !== "line");
-  const sample = ["goal/random/1900", "era/central-eu", "era/random/1950"].flatMap(
+  const sample = ["era/random/1900", "era/central-eu", "era/random/1950"].flatMap(
     (p) => games.find((r) => r.id.startsWith(p)) ?? [],
   );
   if (sample.length < 3) throw new Error("too few kept games to check: run without --keep");
-  // a ten-year game also outlives a new goal amount (`stampOf`), so its goals are not compared
-  const outcome = (r: Row): string =>
-    JSON.stringify([r.profit, r.revenue, r.netWorth, r.kind === "goal" ? r.goals : 0]);
+  // games outlive a new goal amount (`stampOf`), so their goals are not compared
+  const outcome = (r: Row): string => JSON.stringify([r.profit, r.revenue, r.netWorth]);
   await Promise.all(
     sample.map(async (old) => {
       if (outcome(JSON.parse(await play(old, code)) as Row) !== outcome(old))

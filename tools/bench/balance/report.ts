@@ -4,14 +4,15 @@ import { priceIndex } from "../../../src/data/economy";
 import {
   ERA_YEARS,
   JUDGED_STARTS,
-  RANDOM_GOAL_STARTS,
+  CLEARLY,
   RANDOM_GOAL_YEARS,
+  chanceOfLuck,
+  judgedGoals,
   REAL_MAPS,
   STARTS,
   TARGETS,
   isMoney,
   judged,
-  reachedInTime,
   type LineRow,
   type Player,
   type RealMap,
@@ -45,6 +46,9 @@ export const mean = (r: Row, from: number, to: number): number => {
   for (let y = from; y <= to; y++) sum += real(r, y);
   return sum / (to - from + 1);
 };
+/** The best completed year up to `byYear`. */
+export const best = (r: Row, metric: "profit" | "revenue", byYear: number): number =>
+  Math.max(0, ...r[metric].slice(0, byYear - r.start + 1));
 const k = (n: number): string =>
   Number.isFinite(n) ? `$${Math.round(n / 1000).toLocaleString("en-US")}k` : "-";
 const mark = (ok: boolean): string => (ok ? "ok" : "**off**");
@@ -225,48 +229,67 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     out.push(
       "## 4. Goals",
       "",
-      `Good player, Normal, to the end of the gold goal's year (random maps: ${RANDOM_GOAL_YEARS} years) or until the money goals are reached. Target: gold in a third to two thirds of the games. Only gold goals that ask for money are judged, and bronze and silver are shown: the bots earn, they do not aim for towns or deliveries.`,
+      `Good player, Normal, whole games to the year the last money goal is due (random maps: ${RANDOM_GOAL_YEARS - 1} years). The goals were set on other games than these. Target: gold in a third to two thirds of the games. Only gold goals that ask for money are judged, and bronze and silver are shown: the bots earn, they do not aim for towns or deliveries. A random map asks for profit or for revenue; every random game is held against both. "Middle game": the best year of the middle game, as a share of the goal. Single maps have few games: "off, could be luck" is a count that a goal within the target gives by chance more than once in ${Math.round(1 / CLEARLY)} times.`,
       "",
     );
-    const cases = CASES.filter(
-      (c) => c.map !== "random" || (RANDOM_GOAL_STARTS as readonly number[]).includes(c.start),
-    );
-    const body = cases.flatMap(({ name, map, start }) => {
-      const games = rows.filter((r) => r.kind === "goal" && r.map === map && r.start === start);
+    const totals = { hits: 0, n: 0 };
+    const body = CASES.flatMap(({ name, map, start }) => {
+      const games = rows.filter((r) => r.kind === "free" && r.map === map && r.start === start);
       if (!games.length) return [];
       const cell = (tier: string): string => {
-        const all = games.flatMap((r) => {
-          const g = r.goals.find((x) => x.tier === tier);
-          return g ? [{ ...g, inTime: reachedInTime(r, g) }] : [];
-        });
-        const money = all.filter((g) => isMoney(g.type));
-        const gs = tier === "gold" && money.length > 0 ? money : all;
-        const first = gs[0];
-        if (!first) return "-";
-        const years = gs.flatMap((g) => g.inTime ?? []);
-        const kinds = new Set(
-          gs.map((g) => `${g.type}${g.amount ? ` ${g.amount.toLocaleString("en-US")}` : ""}`),
+        const all = games.flatMap((r) =>
+          judgedGoals(r).flatMap((g) => (g.tier === tier ? [{ ...g, row: r }] : [])),
         );
-        const what = `${kinds.size === 1 ? [...kinds][0] : "varies"} by ${first.byYear}`;
-        const text = `${what}: ${years.length} of ${gs.length}${years.length ? ` (median ${Math.round(median(years))})` : ""}`;
-        if (tier !== "gold") return text;
-        if (!isMoney(first.type)) return `${what}: not judged`;
-        const ok = within(years.length / gs.length, TARGETS.goldShare);
-        res.push(ok);
-        return `${text} ${mark(ok)}`;
+        return [...new Set(all.map((g) => g.type))]
+          .map((type) => {
+            const gs = all.filter((g) => g.type === type);
+            const { amount, byYear } = gs[0]!;
+            const years = gs.flatMap((g) => g.inTime ?? []);
+            const text = `${type}${amount ? ` ${amount.toLocaleString("en-US")}` : ""} by ${byYear}: ${years.length} of ${gs.length}${years.length ? ` (median ${Math.round(median(years))})` : ""}`;
+            if (!amount || !isMoney(type)) return tier === "gold" ? `${text}, not judged` : text;
+            const metric = type === "annualProfit" ? "profit" : "revenue";
+            const middle = median(gs.map((g) => best(g.row, metric, byYear))) / amount;
+            return `${text}, middle game ${Math.round(100 * middle)} %`;
+          })
+          .join("; ");
       };
+      const gold = games.flatMap((r) =>
+        judgedGoals(r).filter((g) => g.tier === "gold" && isMoney(g.type)),
+      );
+      const hits = gold.filter((g) => g.inTime !== null).length;
+      totals.hits += hits;
+      totals.n += gold.length;
+      const ok = within(hits / gold.length, TARGETS.goldShare);
+      if (gold.length) res.push(ok);
+      // profit and revenue of one game go together, so a random game counts once
+      const luck = chanceOfLuck(
+        Math.round((hits * games.length) / Math.max(1, gold.length)),
+        games.length,
+      );
+      const judgement = !gold.length
+        ? ""
+        : ` ${ok ? "ok" : luck >= CLEARLY ? "**off**, could be luck" : "**off**"}`;
       return [
         [
           name,
           cell("bronze"),
           cell("silver"),
-          cell("gold"),
+          cell("gold") + judgement,
           `${games.filter((r) => r.bankruptYear !== null).length} of ${games.length}`,
         ],
       ];
     });
     table(["Game", "Bronze", "Silver", "Gold", "Bankrupt"], body);
-    judge("Gold reached in about half of games", res);
+    if (totals.n) {
+      const share = totals.hits / totals.n;
+      const ok = within(share, TARGETS.goldShare);
+      out.push(
+        `All gold goals together: ${totals.hits} of ${totals.n} (${Math.round(100 * share)} %) ${mark(ok)}`,
+        "",
+      );
+      judge("Gold reached in about half of games, all maps together", [ok]);
+    }
+    judge("Gold reached in about half of games, map by map", res);
   }
 
   // 5. simple player

@@ -3536,3 +3536,9 @@ Status: [x] station signs never cover each other [x] panels on a phone show more
 Owner (2026-12-24): "explore ways to make game more interesting." Branch `claude/board-and-events`. After the first lines a game was more of the same: nothing asked the player to
 decide anything. Status: [x] board meeting every five years, three courses, each with a gain and a price [x] town events announced ahead
 [x] station names like real ones [x] measured with the balance players
+
+## Phase 112 — Gold goals from more games
+
+Owner (2026-12-25): "yes, start on the gold goals", "fix the goals if they're too high, then merge". Branch `claude/gold-goals`. The goals were set on two to six
+games a map and judged by the same ones. Status: [x] six games a real map and eight a random start set them [x] other games judge them, six and twelve
+[x] random games run all fifty years [x] Britain and the American West set a second time [x] all maps together inside the target

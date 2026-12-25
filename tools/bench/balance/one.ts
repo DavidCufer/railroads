@@ -3,12 +3,9 @@
 import { ledgerRevenue } from "../../../src/data/finance";
 import type { Goal } from "../../../src/sim/goals/types";
 import { playCompany } from "../difficulty/play";
-import { isMoney, jobId, type Job, type Row } from "./targets";
+import { jobId, type Job, type Row } from "./targets";
 
 const job = JSON.parse(process.argv[2]!) as Job;
-/** A goal game may end once every money goal is reached, but not before this many years. */
-const GOAL_MIN_YEARS = 15;
-
 /** The good player tries its first line out before it chooses (Phase 109; before, it played every game twice, towns first and freight first). */
 type Style = "simple" | "best";
 
@@ -48,10 +45,6 @@ function play(style: Style): Row {
         trains = s.trains.length;
         lines = bot.lines.length;
       },
-      stopAfterYear: () =>
-        job.kind === "goal" &&
-        revenue.length >= GOAL_MIN_YEARS &&
-        goals.every((g) => reached.has(g.id) || !isMoney(g.def.type)),
     },
   );
   return {
