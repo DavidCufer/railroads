@@ -19,12 +19,13 @@ import {
 import { REGIONS } from "../sim/regions";
 import { REGION_IDS, type RegionId } from "../sim/regions/types";
 import type { NewGameOptions } from "../sim/state";
-import { renderRegionThumbnail } from "../render/regionThumbnail";
+import { drawMapThumbnail, renderRegionThumbnail } from "../render/regionThumbnail";
 import { isDepressionYear } from "../data/panics";
 import { difficultyNote } from "./difficultyNote";
 import { formatMoney } from "./format";
 import { h } from "./h";
 import { icon } from "./icons";
+import { requestMapPreview, type MapPreview } from "./mapPreview";
 import { screenHeader } from "./screenHeader";
 import { strings } from "./strings";
 
@@ -89,6 +90,45 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
 
   const root = h("div", { className: "new-game-screen" });
 
+  // Phase 110: the random map as it will be. The canvas stays the same element, so a change of options does not blink.
+  const previewCanvas = h("canvas", { className: "map-preview-canvas" });
+  const previewText = h("div", {
+    className: "map-preview-text",
+    "data-testid": "map-preview-text",
+  });
+  let previewKey = "";
+  let previewTimer = 0;
+  function showPreview(p: MapPreview): void {
+    const scale = p.width / 192;
+    drawMapThumbnail(previewCanvas, {
+      ...p,
+      dot: (population) =>
+        Math.round((population > 20_000 ? 5 : population > 4_000 ? 4 : 3) * scale),
+    });
+    const biggest = p.towns[0];
+    previewText.replaceChildren(
+      h("b", null, s.previewTowns(p.towns.length)),
+      ` · ${biggest ? biggest.name : ""}`,
+      h("br", null),
+      s.previewFares(Math.round((p.rate - 1) * 100)),
+    );
+    previewCanvas.parentElement?.classList.remove("map-preview-busy");
+  }
+  function refreshPreview(): void {
+    const { seed, size, waterLevel, roughness, cityCount, resourceDensity, startYear } = random;
+    const key = JSON.stringify(random);
+    if (key === previewKey) return;
+    previewKey = key;
+    previewCanvas.parentElement?.classList.add("map-preview-busy");
+    window.clearTimeout(previewTimer);
+    previewTimer = window.setTimeout(() => {
+      requestMapPreview(
+        { seed, size, waterLevel, roughness, cityCount, resourceDensity, startYear },
+        showPreview,
+      );
+    }, 150);
+  }
+
   function currentOptions(): NewGameOptions {
     if (tab === "realWorld") {
       return { seed: 1, region: selectedRegion, difficulty };
@@ -105,7 +145,26 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
     };
   }
 
+  function optionRow<K extends keyof RandomOptions>(
+    label: string,
+    choices: readonly RandomOptions[K][],
+    key: K,
+    nameOf: (v: RandomOptions[K]) => string,
+  ): HTMLElement {
+    return h(
+      "div",
+      { className: "option-row" },
+      h("span", { className: "option-label" }, label),
+      segmented(random[key], choices, nameOf, (v) => {
+        random = { ...random, [key]: v };
+        render();
+      }),
+    );
+  }
+
   function render(): void {
+    // Choosing an option far down the list must not jump back to its top.
+    const scroll = root.querySelector(".random-options")?.scrollTop ?? 0;
     const tabs = h(
       "div",
       { className: "new-game-tabs" },
@@ -161,115 +220,73 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
           )
         : h(
             "div",
-            { className: "random-options" },
+            { className: "random-tab" },
             h(
               "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.seed),
-              h("input", {
-                className: "seed-input",
-                type: "number",
-                value: String(random.seed),
-                onInput: (e: Event) => {
-                  const v = Number((e.target as HTMLInputElement).value);
-                  if (Number.isFinite(v)) random.seed = v;
-                },
-              }),
+              { className: "map-preview" },
               h(
-                "button",
-                {
-                  className: "dice-btn",
-                  "aria-label": s.randomizeSeed,
-                  onClick: () => {
-                    random.seed = randomSeed();
-                    render();
+                "div",
+                { className: "map-preview-frame" },
+                previewCanvas,
+                h(
+                  "button",
+                  {
+                    className: "dice-btn",
+                    "aria-label": s.randomizeSeed,
+                    onClick: () => {
+                      random = { ...random, seed: randomSeed() };
+                      render();
+                    },
                   },
-                },
-                icon("dice"),
+                  icon("dice"),
+                ),
               ),
+              previewText,
             ),
             h(
               "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.size),
-              segmented(
-                random.size,
-                ["small", "medium", "large"] as const,
-                (v) => s.sizeNames[v],
-                (v) => {
-                  random = { ...random, size: v };
-                  render();
-                },
-              ),
-            ),
-            h(
-              "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.waterLevel),
-              segmented(
-                random.waterLevel,
-                ["low", "normal", "high"] as const,
+              { className: "random-options" },
+              optionRow(s.startYear, RANDOM_START_YEAR_CHOICES, "startYear", String),
+              optionRow(s.size, ["small", "medium", "large"], "size", (v) => s.sizeNames[v]),
+              optionRow(
+                s.waterLevel,
+                ["low", "normal", "high"],
+                "waterLevel",
                 (v) => s.waterLevelNames[v],
-                (v) => {
-                  random = { ...random, waterLevel: v };
-                  render();
-                },
               ),
-            ),
-            h(
-              "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.roughness),
-              segmented(
-                random.roughness,
-                ["flat", "normal", "mountainous"] as const,
+              optionRow(
+                s.roughness,
+                ["flat", "normal", "mountainous"],
+                "roughness",
                 (v) => s.roughnessNames[v],
-                (v) => {
-                  random = { ...random, roughness: v };
-                  render();
-                },
               ),
-            ),
-            h(
-              "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.cityCount),
-              segmented(
-                random.cityCount,
-                ["few", "normal", "many"] as const,
+              optionRow(
+                s.cityCount,
+                ["few", "normal", "many"],
+                "cityCount",
                 (v) => s.cityCountNames[v],
-                (v) => {
-                  random = { ...random, cityCount: v };
-                  render();
-                },
               ),
-            ),
-            h(
-              "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.resourceDensity),
-              segmented(
-                random.resourceDensity,
-                ["low", "normal", "high"] as const,
+              optionRow(
+                s.resourceDensity,
+                ["low", "normal", "high"],
+                "resourceDensity",
                 (v) => s.resourceDensityNames[v],
-                (v) => {
-                  random = { ...random, resourceDensity: v };
-                  render();
-                },
               ),
-            ),
-            h(
-              "div",
-              { className: "option-row" },
-              h("span", { className: "option-label" }, s.startYear),
-              segmented(
-                random.startYear,
-                RANDOM_START_YEAR_CHOICES,
-                (v) => String(v),
-                (v) => {
-                  random = { ...random, startYear: v };
-                  render();
-                },
+              h(
+                "div",
+                { className: "option-row" },
+                h("span", { className: "option-label" }, s.seed),
+                h("input", {
+                  className: "seed-input",
+                  type: "number",
+                  value: String(random.seed),
+                  onInput: (e: Event) => {
+                    const v = Number((e.target as HTMLInputElement).value);
+                    if (!Number.isFinite(v)) return;
+                    random = { ...random, seed: v };
+                    refreshPreview();
+                  },
+                }),
               ),
             ),
           );
@@ -328,6 +345,11 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
         : []),
       footer,
     );
+    const options = root.querySelector(".random-options");
+    if (options) {
+      options.scrollTop = scroll;
+      refreshPreview();
+    }
   }
 
   render();

@@ -24,6 +24,15 @@ import { formatMoney, formatSigned } from "./format";
 import { clearYearReportBadge } from "./yearReportBadge";
 import { formatSpeed, loadSettings } from "./settings";
 
+/** " +12 %" against the year before (Phase 110); nothing in the first year, or when the change is too big for a percentage to say much. */
+export function revenueChange(state: GameState, year: number, revenue: number): string {
+  // a snapshot holds the revenue of the year before its own
+  const before = state.history.snapshots.find((s) => s.year === year)?.revenue ?? 0;
+  if (before <= 0) return "";
+  const pct = Math.round((revenue / before - 1) * 100);
+  return Math.abs(pct) > 300 ? "" : ` ${pct < 0 ? "\u2212" : "+"}${Math.abs(pct)}\u00a0%`;
+}
+
 export function openYearlyReport(container: HTMLElement, state: GameState): void {
   // The report opens right after the year-boundary rollover (src/sim/tick.ts), so `lastYear` is
   // the year that just finished and the current calendar year is the new one already underway.
@@ -48,7 +57,7 @@ export function openYearlyReport(container: HTMLElement, state: GameState): void
       statTile({
         icon: "arrowUp",
         value: formatMoney(ledgerRevenue(period)),
-        caption: strings.finance.revenue,
+        caption: strings.finance.revenue + revenueChange(state, year, ledgerRevenue(period)),
         tone: "go",
       }),
       statTile({

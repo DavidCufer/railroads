@@ -69,6 +69,11 @@ export interface MiniMapRect {
 }
 
 export const MINIMAP_SIZE_PX = 120;
+/** On a tall screen (an unfolded phone, a tablet; the same limit as in theme.css) there is room for more (Phase 110). */
+const MINIMAP_TALL_PX = 180;
+const TALL_VIEWPORT_PX = 560;
+export const minimapSize = (viewportH: number): number =>
+  viewportH >= TALL_VIEWPORT_PX ? MINIMAP_TALL_PX : MINIMAP_SIZE_PX;
 const MINIMAP_MARGIN_BOTTOM = 8;
 /** Clear of the left build toolbar's column (SPEC §10.1 puts both "bottom-left" — the toolbar is a
  * full-height column at `left:8px` that's ~56px wide, so the mini-map starts past it rather than
@@ -207,7 +212,7 @@ export class MiniMapRenderer {
   }
 
   /** The mini-map's fixed screen rect (bottom-left, SPEC §10.1) at the given viewport size. */
-  screenRect(viewportH: number, sizePx: number = MINIMAP_SIZE_PX): MiniMapRect {
+  screenRect(viewportH: number, sizePx: number = minimapSize(viewportH)): MiniMapRect {
     const aspect = this.map.height / this.map.width;
     const width = sizePx;
     const height = Math.max(1, Math.round(sizePx * aspect));
@@ -225,7 +230,7 @@ export class MiniMapRenderer {
     sx: number,
     sy: number,
     viewportH: number,
-    sizePx: number = MINIMAP_SIZE_PX,
+    sizePx: number = minimapSize(viewportH),
   ): { x: number; y: number } | null {
     const rect = this.screenRect(viewportH, sizePx);
     if (sx < rect.x || sx > rect.x + rect.width || sy < rect.y || sy > rect.y + rect.height) {
@@ -250,7 +255,7 @@ export class MiniMapRenderer {
     industries: readonly Industry[],
     trackVersion: number,
     mapContentVersion: number,
-    sizePx: number = MINIMAP_SIZE_PX,
+    sizePx: number = minimapSize(viewportH),
     targets: ReadonlyArray<{ x: number; y: number }> = [],
   ): void {
     const rect = this.screenRect(viewportH, sizePx);

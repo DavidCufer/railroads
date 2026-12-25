@@ -847,8 +847,9 @@ button.chip {
   color: var(--ink-900);
 }
 .fbtn-primary:disabled {
-  background: var(--ink-700);
-  color: var(--muted);
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--ink-600);
 }
 .fbtn-secondary {
   background: transparent;
@@ -1627,12 +1628,6 @@ button.chip {
   font: 700 var(--fs-s) var(--font-ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  -webkit-mask:
-    radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
 }
 .title-btn::after,
 .ticket::after {
@@ -1652,6 +1647,12 @@ button.chip {
   background: var(--brass);
   border-color: var(--brass-dk);
   color: var(--ink-900);
+  -webkit-mask:
+    radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
 }
 .title-btn-primary::after,
 .ticket-primary::after {
@@ -3690,7 +3691,6 @@ button.rule-chip:active {
 .train-status-line {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
   min-height: 22px;
   font-size: var(--fs-s);
@@ -3713,6 +3713,8 @@ button.rule-chip:active {
 .train-status-text {
   font-weight: 600;
   min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.25;
 }
 .train-route-warning {
   color: var(--signal-lt);
@@ -4205,11 +4207,22 @@ button.rule-chip:active {
 }
 
 /* Phase 43: load % under the profit figure in the train list; the over-served hint under a line */
-.train-trailing {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+/* Phase 110: two full-width lines, so the status is not cut off by the figures. */
+.train-list-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.train-list-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.train-list-line .train-profit-col {
+  font-weight: 400;
 }
 .train-load-col {
   font-size: var(--fs-xs);
@@ -4899,7 +4912,12 @@ select {
 }
 
 /* Phase 34: processor books */
+/* Only the (i): the browser's own arrow said the same twice (Phase 110). */
+.processing-details summary::-webkit-details-marker {
+  display: none;
+}
 .processing-details summary {
+  list-style: none;
   cursor: pointer;
   color: var(--paper-dim);
   font-size: var(--fs-xs);
@@ -5538,6 +5556,10 @@ select {
 .fbtn {
   border-radius: 3px;
   letter-spacing: 0.06em;
+}
+/* The ticket's punched sides: on filled buttons only, an outline would show as broken (Phase 110). */
+.fbtn-primary:not(:disabled),
+.panel-action-build:not(:disabled) {
   -webkit-mask:
     radial-gradient(circle 5px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
     radial-gradient(circle 5px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
@@ -5884,4 +5906,220 @@ select {
 .rs-estimate-needs {
   display: block;
   font-weight: 500;
+}
+
+/* Phase 110: on a phone in landscape the header, tabs and buttons took half of the panel; the content gets that room. */
+@media (max-height: 420px) {
+  .panel:not(.panel-bottom) .panel-header {
+    height: 42px;
+  }
+  .panel:not(.panel-bottom) .panel-thumb {
+    height: 34px;
+  }
+  .panel:not(.panel-bottom) .panel-close {
+    height: 42px;
+  }
+  .panel:not(.panel-bottom) .panel-title {
+    font-size: 18px;
+    line-height: 1.05;
+  }
+  .panel:not(.panel-bottom) .panel-subtitle {
+    margin-top: 0;
+    line-height: 1.15;
+  }
+  .panel:not(.panel-bottom) .tabs {
+    height: 36px;
+  }
+  .panel:not(.panel-bottom) > .panel-actions {
+    height: 48px;
+  }
+  .panel:not(.panel-bottom) .panel-body {
+    padding-top: var(--gap-2);
+    gap: var(--gap-2);
+  }
+  /* a move that is not possible leaves its room to the station's name */
+  .route-tab .tl-btn:disabled {
+    display: none;
+  }
+  .card-row.train-list-row .eng-thumb {
+    width: 58px;
+  }
+  .menu-game-grid .card-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu-game-grid .card-row {
+    border-top: none;
+    box-shadow: 0 0 0 0.5px var(--line);
+  }
+  .menu-game-grid .card-chevron {
+    display: none;
+  }
+}
+.news-clear {
+  display: flex;
+  justify-content: flex-end;
+}
+.news-clear .fbtn {
+  min-height: 40px;
+  padding: 0 var(--gap-4);
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  font: 600 var(--fs-s) var(--font-ui);
+}
+
+/* Phase 110: the random map's picture beside its options; dice on the picture. */
+.random-tab {
+  display: flex;
+  gap: var(--gap-4);
+  height: 100%;
+  min-height: 0;
+}
+.map-preview {
+  flex: 0 0 34%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.map-preview-frame {
+  position: relative;
+  border: 1px solid var(--brass-dk);
+  border-radius: 3px;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  background: var(--ink-700);
+}
+.map-preview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.15s ease;
+}
+.map-preview-busy .map-preview-canvas {
+  opacity: 0.45;
+}
+.map-preview-frame .dice-btn {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 44px;
+  height: 44px;
+  background: var(--brass);
+  color: var(--ink-900);
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.map-preview-text {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  min-height: 2.7em;
+}
+.map-preview-text b {
+  color: var(--paper);
+}
+.random-tab .option-row {
+  flex: 0 0 auto;
+}
+.random-tab .random-options {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-height: 420px) {
+  /* Title and tabs share one line. */
+  .new-game-screen > .new-game-tabs {
+    position: absolute;
+    top: calc(var(--safe-top) + 4px);
+    right: calc(var(--safe-right) + var(--gap-4));
+    width: min(420px, 52vw);
+    margin: 0;
+    z-index: 1;
+  }
+  .new-game-content .region-thumb {
+    height: 86px;
+  }
+  .map-preview {
+    flex-basis: min(236px, 32vw);
+  }
+  .map-preview-text {
+    min-height: 0;
+  }
+}
+
+/* Phase 110: nearly square screens (an unfolded phone, a tablet). The tool rail was a full-height slab with the tools afloat in the middle, and the
+   panel so narrow that its buttons read "Borr…". The rail is now as tall as its tools and stands at the bottom, by the thumb, like the dock on the
+   right; the panel gets the room that is there. */
+@media (min-height: 560px) {
+  :root {
+    --panel-w: clamp(320px, 55vw, 440px);
+  }
+  .toolbar {
+    top: auto;
+    padding: 6px 0;
+  }
+  .toolbar button {
+    height: 48px;
+  }
+}
+/* The mini-map is larger here (180 px, `minimapSize`): the bars at the bottom keep to the gap between it and the dock. */
+@media (min-height: 560px) and (max-width: 1100px) {
+  .confirm-bar,
+  .hint-card {
+    left: calc(50% + 90px);
+    max-width: calc(100% - 370px);
+    box-sizing: border-box;
+  }
+}
+/* A tablet: the map cards share the width. */
+@media (min-height: 560px) and (min-aspect-ratio: 5/4) {
+  .region-card {
+    flex: 1 1 180px;
+  }
+  .new-game-content .region-thumb {
+    height: clamp(110px, 26vh, 300px);
+  }
+}
+/* ... and the screens before the game were laid out for a wide phone: a strip of small cards over an empty page. */
+@media (min-height: 560px) and (max-aspect-ratio: 5/4) {
+  .title-menu {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    padding-top: calc(5vh + var(--safe-top));
+  }
+  .title-game-name {
+    white-space: nowrap;
+  }
+  .title-btn-grid {
+    width: min(300px, 100%);
+  }
+  .region-card-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow-x: visible;
+  }
+  .new-game-content .region-thumb {
+    height: clamp(110px, 21vh, 260px);
+  }
+  .random-tab {
+    flex-direction: column;
+  }
+  .map-preview {
+    flex: 0 0 auto;
+    max-width: none;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--gap-4);
+  }
+  .map-preview-frame {
+    flex: 0 0 min(52%, 36vh);
+  }
+  .map-preview-text {
+    font-size: var(--fs-s);
+    line-height: 1.6;
+  }
 }

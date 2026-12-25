@@ -211,6 +211,39 @@ const NEWS_ICONS: Record<NewsItem["kind"], { icon: IconName; tone: Tone }> = {
   competition: { icon: "warning", tone: "brass" },
 };
 
+/** The list as the player reads it, newest first: the same news again (a jam at the same place) is one line with its latest date and how often
+ * it came, not a page of its own (Phase 110). News about money or a deal is never folded. */
+export function foldNews(state: GameState, news: readonly NewsItem[]): NewsItem[] {
+  const seen = new Map<string, NewsItem>();
+  const out: NewsItem[] = [];
+  for (let i = news.length - 1; i >= 0; i--) {
+    const item = news[i] as NewsItem;
+    if (!REPEATS.has(item.kind)) {
+      out.push(item);
+      continue;
+    }
+    const key = `${item.kind}:${formatNewsItem(state, item)}`;
+    const newer = seen.get(key);
+    if (newer) newer.count = (newer.count ?? 1) + (item.count ?? 1);
+    else {
+      const copy = { ...item };
+      seen.set(key, copy);
+      out.push(copy);
+    }
+  }
+  return out;
+}
+const REPEATS = new Set<NewsItem["kind"]>([
+  "trafficJam",
+  "breakdown",
+  "washout",
+  "slowOrders",
+  "noRoute",
+  "undeliverable",
+  "fewStops",
+  "locoWornOut",
+]);
+
 export function openNewsPanel(
   container: HTMLElement,
   state: GameState,
@@ -218,7 +251,7 @@ export function openNewsPanel(
   onFocus?: (tile: { x: number; y: number }) => void,
 ): void {
   const unreadFrom = state.newsReadUpTo;
-  const items = [...state.news].reverse();
+  const items = foldNews(state, state.news);
   const body: Node[] =
     items.length === 0
       ? [emptyState(strings.news.empty, "news")]
@@ -287,8 +320,7 @@ export function openNewsPanel(
   markAllNewsRead(state);
   const clearBtn = footerButton({
     icon: "trash",
-    ariaLabel: strings.news.clearAll,
-    title: strings.news.clearAll,
+    label: strings.news.clearAll,
     kind: "danger",
     className: "news-clear-btn btn-danger",
     disabled: items.length === 0,
@@ -301,8 +333,8 @@ export function openNewsPanel(
   openPanel(container, {
     title: strings.news.title,
     thumb: icon("news"),
-    body,
-    footer: [clearBtn],
+    // at the end of the list, not in a bar of its own (Phase 110); a line or two need no clearing
+    body: items.length > 2 ? [...body, h("div", { className: "news-clear" }, clearBtn)] : body,
     key: "news",
   });
 }
@@ -333,7 +365,8 @@ export function createNewsButton(
   container.appendChild(btn);
 
   function refreshBadge(state: GameState): void {
-    const count = unreadNewsCount(state);
+    const unread = unreadNewsCount(state);
+    const count = unread > 1 ? foldNews(state, state.news.slice(-unread)).length : unread;
     badge.textContent = count > 0 ? String(Math.min(count, 99)) : "";
     badge.classList.toggle("visible", count > 0);
   }

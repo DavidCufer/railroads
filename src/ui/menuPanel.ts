@@ -157,7 +157,9 @@ export function openMenuPanel(container: HTMLElement, handlers: MenuPanelHandler
     overlayRows.push(overlayRow("trackType"), overlayRow("trainProfit"));
 
     const body: Node[] = [
-      section(strings.menu.game, [cardList(...gameRows)]),
+      section(strings.menu.game, [
+        h("div", { className: "menu-game-grid" }, cardList(...gameRows)),
+      ]),
       section(strings.menu.overlays, [cardList(...overlayRows)]),
       section(strings.menu.miniMap, [
         cardList(

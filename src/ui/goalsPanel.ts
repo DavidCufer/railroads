@@ -48,16 +48,16 @@ function goalCard(state: GameState, status: ReturnType<typeof evaluateGoals>[num
           icon("calendar", "icon-xs"),
           String(goalTargetYear(goal)),
         ),
+        h(
+          "span",
+          {
+            className: "goal-reward",
+            title: status.complete ? strings.goals.rewardReceived : strings.goals.reward(grant),
+          },
+          icon(status.complete ? "check" : "coin", "icon-xs"),
+          status.complete ? "" : `+${grant}`,
+        ),
         status.overdue ? h("span", { className: "goal-overdue" }, strings.goals.overdue) : null,
-      ),
-      h(
-        "div",
-        {
-          className: "goal-reward",
-          title: status.complete ? strings.goals.rewardReceived : strings.goals.reward(grant),
-        },
-        icon(status.complete ? "check" : "coin", "icon-xs"),
-        status.complete ? "" : grant,
       ),
       meter(status.progress, 1, status.complete ? "go" : "brass"),
     ),

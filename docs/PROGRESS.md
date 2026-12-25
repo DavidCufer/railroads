@@ -8173,3 +8173,20 @@ Owner: "How to fix this balance once and for all? And when we introduce new map 
 - Checks: typecheck and lint clean; unit tests 1067 passed, 1 skipped; e2e 162 + 162 passed.
 - Results: 316 games, all 41 targets met. Money goals: `gb` gold $7.0M profit, `central-eu` gold $12M, `us-east` silver $12M revenue, `us-west` silver $2.7M and gold $5.2M.
 - The canary was recorded again: every game with more than one train per line runs differently.
+
+
+## Phase 110: UI and UX polish (branch `claude/ux-polish`)
+Two saves with 14 and 59 trains, played at 800 x 360 (`docs/screenshots/phase-110-new-game.png`).
+- **Map:** station signs of a dense town covered each other; now a sign moves down up to three lines and is left out if there is still no room
+  (`freeSignPlace`). The map glides beside an open panel (260 ms) instead of jumping, for towns and industries too; no glide with reduced motion.
+- **Panels on a low screen:** header, tabs and footer are lower, so the content gets 55 % or more of the height (was 38 %). The train list has two full-width lines
+  per train, the goals keep year and reward on one row, the menu is a grid.
+- **News:** the same trouble at the same place is one line with a count; "Clear all" is at the end of the list, not in a bar of its own.
+- **New Game, Random:** the map is shown while the options are chosen, with its number of towns, the biggest one and its fares. It is made in a worker
+  (`mapPreviewWorker.ts`) by the same code as the game, so it is the map that starts (`mapPreview.test.ts`). Title and tabs share a line on a phone.
+- **Buttons:** only filled tickets are punched at the sides; on outlined ones it looked like a broken frame.
+- **Yearly report:** revenue against the year before.
+- **Nearly square and tall screens** (an unfolded phone, a tablet; from 560 px of height): the tool rail is as tall as its tools and stands at the bottom, the panel is wider
+  (55 % of the width, up to 440 px; "Borrow" and "Repay" were cut off), the mini-map is 180 px, the four maps of New Game are a grid, the random map's picture stands above its
+  options, the title is centred.
+- Checks: typecheck and lint clean; unit tests 1073 passed, 1 skipped; e2e 165 + 164 passed.

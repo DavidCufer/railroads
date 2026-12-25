@@ -1012,7 +1012,7 @@ export const strings = {
   contracts: {
     title: "Contracts",
     button: "Contracts",
-    none: "No offers right now.",
+    none: "No offers right now. Towns and companies ask for something every few months.",
     offers: "Offers",
     active: "Accepted",
     accept: "Accept",
@@ -1300,6 +1300,12 @@ export const strings = {
     start: "Start Game",
     seed: "Seed",
     randomizeSeed: "Randomize seed",
+    /** Phase 110: under the picture of the random map. */
+    previewTowns: (n: number) => `${n} towns`,
+    previewFares: (percent: number) =>
+      Math.abs(percent) < 2
+        ? "Usual fares"
+        : `Fares ${percent > 0 ? "+" : "\u2212"}${Math.abs(percent)} %`,
     size: "Map size",
     sizeNames: {
       small: "Small",
