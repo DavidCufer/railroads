@@ -1,4 +1,5 @@
-/** Phase 98: plays one game of the balance report (run.ts starts these). `npx tsx tools/bench/balance/one.ts '<job json>' <code>` -> `ROW {json}`. */
+/** Phase 98: plays one game of the balance report (run.ts starts these). `npx tsx tools/bench/balance/one.ts '<job json>' <code>` -> `ROW {json}`.
+ * With a third argument, the row's stamp (games.ts). */
 import { ledgerRevenue } from "../../../src/data/finance";
 import type { Goal } from "../../../src/sim/goals/types";
 import { playCompany } from "../difficulty/play";
@@ -8,8 +9,8 @@ const job = JSON.parse(process.argv[2]!) as Job;
 /** A goal game may end once every money goal is reached, but not before this many years. */
 const GOAL_MIN_YEARS = 15;
 
-/** Good player only: `passengers` plans towns first, `freight` reads the demand figures and starts with whatever pays (Phase 98). */
-type Style = "simple" | "passengers" | "freight";
+/** The good player tries its first line out before it chooses (Phase 109; before, it played every game twice, towns first and freight first). */
+type Style = "simple" | "best";
 
 function play(style: Style): Row {
   const revenue: number[] = [];
@@ -17,6 +18,7 @@ function play(style: Style): Row {
   let goals: Goal[] = [];
   let trains = 0;
   let lines = 0;
+  let rateLevel = 1;
   const good = style !== "simple";
   const r = playCompany(
     {
@@ -33,10 +35,14 @@ function play(style: Style): Row {
       smartTrains: good,
       separateLines: good,
       heedsNeeds: true,
-      readsDemand: style !== "passengers",
+      readsDemand: true,
+      throughLines: good,
+      triesFirstLine: good,
+      ...(job.rate !== undefined ? { rateLevel: job.rate } : {}),
       onYear: (s, bot) => {
         revenue.push(Math.round(ledgerRevenue(s.finance.lastYear)));
         goals = s.goals;
+        rateLevel = s.rateLevel ?? 1;
         for (const id of s.goalsCompleted)
           if (!reached.has(id)) reached.set(id, job.start + revenue.length - 1);
         trains = s.trains.length;
@@ -51,8 +57,10 @@ function play(style: Style): Row {
   return {
     id: jobId(job),
     code: process.argv[3] ?? "",
+    stamp: process.argv[4] ?? "",
     ...job,
     style,
+    rateLevel,
     startCash: r.startCash,
     profit: r.profit.map(Math.round),
     revenue,
@@ -72,16 +80,5 @@ function play(style: Style): Row {
   };
 }
 
-/** The good player's better game: not bankrupt, then gold sooner (goal games), then the higher profit over the years both played. */
-function better(a: Row, b: Row): Row {
-  const broke = (r: Row): number => (r.bankruptYear === null ? 1 : 0);
-  if (broke(a) !== broke(b)) return broke(a) > broke(b) ? a : b;
-  const gold = (r: Row): number => r.goals.find((g) => g.tier === "gold")?.reached ?? Infinity;
-  if (job.kind === "goal" && gold(a) !== gold(b)) return gold(a) < gold(b) ? a : b;
-  const n = Math.min(a.profit.length, b.profit.length);
-  const sum = (r: Row): number => r.profit.slice(0, n).reduce((x, y) => x + y, 0);
-  return sum(a) >= sum(b) ? a : b;
-}
-
-const row = job.player === "good" ? better(play("passengers"), play("freight")) : play("simple");
+const row = play(job.player === "good" ? "best" : "simple");
 console.log("ROW " + JSON.stringify(row));

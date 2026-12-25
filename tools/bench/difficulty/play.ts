@@ -17,6 +17,7 @@ import * as commands from "../../../src/sim/commands";
 import type { MapSizeName } from "../../../src/data/mapGen";
 import { createRng, nextFloat } from "../../../src/sim/rng";
 import { createStrongBot, type StrongBot } from "../strongBot";
+import { forkBot } from "../strategist/fork";
 import { attachStrategist } from "../strategist/strategist";
 
 export type Variant = "strong" | "cautious" | "sloppy";
@@ -46,6 +47,13 @@ export interface PlayOptions {
   readsDemand?: boolean;
   /** Phase 100: see `setHeedsNeeds` in strongBot.ts. */
   heedsNeeds?: boolean;
+  /** Phase 109: see `setThroughLines` in strongBot.ts. */
+  throughLines?: boolean;
+  /** Phase 109: tries the most promising first lines in a copy of the game for two years and takes the one that earned the most, so a wrong
+   * guess about one line does not decide the whole game (a player does the same by loading a save). */
+  triesFirstLine?: boolean;
+  /** Phase 109: play at this rate level instead of the map's own (src/data/mapRates.ts). */
+  rateLevel?: number;
   /** Phase 94: called after every completed year (the books are in `state.finance.lastYear`). */
   onYear?: (state: GameState, bot: StrongBot) => void;
   /** Phase 98: asked after every completed year: true ends the game there. */
@@ -115,17 +123,55 @@ export function newGameOptionsFor(spec: Spec, seed: number): NewGameOptions {
   };
 }
 
+const FIRST_LINE_TRIES = 4;
+const FIRST_LINE_YEARS = 3;
+/** The first line after which the company earns the most in the third year (see `triesFirstLine`). */
+function bestFirstLine(
+  bot: StrongBot,
+  options: ReadonlyArray<{ label: string; payback: number; total: number }>,
+  setUp: (b: StrongBot) => void,
+): string | null {
+  // the best passenger lines and the best freight lines: their guesses are wrong in different ways
+  const pax = options.filter((x) => x.label.startsWith("pax")).slice(0, FIRST_LINE_TRIES / 2);
+  const rest = options.filter((x) => !x.label.startsWith("pax")).slice(0, FIRST_LINE_TRIES / 2);
+  let best: { label: string; worth: number } | undefined;
+  for (const { label } of [...pax, ...rest]) {
+    const b = forkBot(bot);
+    setUp(b);
+    b.setChooser((list) =>
+      b.lines.length > 0 || !list.some((x) => x.label === label) ? (list[0]?.label ?? null) : label,
+    );
+    for (let m = 0; m < FIRST_LINE_YEARS * 12 && !b.state.finance.bankrupt; m++) {
+      b.monthA();
+      b.monthB(monthOfYear(b.state));
+    }
+    const worth = ledgerOperatingProfit(b.state.finance.lastYear);
+    if (!best || worth > best.worth) best = { label, worth };
+  }
+  return best?.label ?? options[0]?.label ?? null;
+}
+
 const monthOfYear = (s: GameState): number => Math.floor(s.ticks / 720) % 12;
 
 export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
   const t0 = Date.now();
   const state = createGameState(newGameOptionsFor(spec, o.seed));
+  if (o.rateLevel !== undefined) state.rateLevel = o.rateLevel;
   const def = spec.kind === "scenario" ? scenarioById(spec.id) : undefined;
   const bot = createStrongBot(state);
-  if (o.smartTrains) bot.setSmartTrains(true);
-  if (o.separateLines) bot.setSeparateLines(true);
-  if (o.readsDemand) bot.setReadsDemand(true);
-  if (o.heedsNeeds) bot.setHeedsNeeds(true);
+  const setUp = (b: StrongBot): void => {
+    if (o.smartTrains) b.setSmartTrains(true);
+    if (o.separateLines) b.setSeparateLines(true);
+    if (o.readsDemand) b.setReadsDemand(true);
+    if (o.heedsNeeds) b.setHeedsNeeds(true);
+    if (o.throughLines) b.setThroughLines(true);
+    if (variant === "cautious") b.setBorrowScale(0.4);
+  };
+  setUp(bot);
+  if (o.triesFirstLine)
+    bot.setChooser((options) =>
+      bot.lines.length > 0 ? (options[0]?.label ?? null) : bestFirstLine(bot, options, setUp),
+    );
   const startCash = state.cash;
   const startCredit = commands.creditLimit(state);
   if (variant === "strong")
@@ -133,8 +179,7 @@ export function playCompany(spec: Spec, variant: Variant, o: PlayOptions): Run {
       bot,
       o.quick ? { horizonMonths: 6, maxMoves: 1, waitMonths: 3, decideEveryDays: 60 } : {},
     );
-  else if (variant === "cautious") bot.setBorrowScale(0.4);
-  else {
+  else if (variant !== "cautious") {
     const rng = createRng((o.seed * 7919 + 17) >>> 0);
     bot.setChooser((options) => {
       const r = nextFloat(rng);

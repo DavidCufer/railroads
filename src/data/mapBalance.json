@@ -1,0 +1,25 @@
+{
+  "regions": {
+    "central-eu": {
+      "rate": 0.62,
+      "map": "1c9884f852",
+      "goals": { "gold": 12000000 },
+      "hard": 1.17
+    },
+    "gb": { "rate": 0.85, "map": "699db72e42", "goals": { "gold": 7000000 }, "hard": 0.91 },
+    "us-east": { "rate": 0.97, "map": "e0b690d3da", "goals": { "silver": 12000000 }, "hard": 0.86 },
+    "us-west": {
+      "rate": 1.49,
+      "map": "cd933023a2",
+      "goals": { "silver": 2700000, "gold": 5200000 }
+    }
+  },
+  "random": {
+    "1830": { "travel": 2528000, "goldProfit": 4700000, "goldRevenue": 7500000 },
+    "1850": { "travel": 949000, "goldProfit": 6100000, "goldRevenue": 10000000 },
+    "1870": { "travel": 1407000, "goldProfit": 5600000, "goldRevenue": 9700000 },
+    "1900": { "travel": 1670000, "goldProfit": 4000000, "goldRevenue": 9100000 },
+    "1930": { "travel": 1155000, "goldProfit": 4700000, "goldRevenue": 11000000 },
+    "1950": { "travel": 1191000, "goldProfit": 14000000, "goldRevenue": 26000000 }
+  }
+}

@@ -70,6 +70,7 @@ test("the Station tool offers a passing loop; an express passes a local held in 
   });
   expect(ids).toHaveLength(2);
   const [a, b] = ids as [number, number];
+  // Since Phase 109 trains of one line keep an even gap by themselves; a gap of a day set by the player lets the express catch up.
   const trains = await page.evaluate(
     ({ a, b }) => {
       const game = window.__game!;
@@ -77,8 +78,8 @@ test("the Station tool offers a passing loop; an express passes a local held in 
       const local = game.buyTrain(a, "ten-wheeler-4-6-0", cars);
       if (!local.ok) throw new Error("local");
       game.setOrders(local.trainId!, [
-        { stationId: a, rule: "auto" },
-        { stationId: b, rule: "auto" },
+        { stationId: a, rule: "auto", minGapDays: 1 },
+        { stationId: b, rule: "auto", minGapDays: 1 },
       ]);
       return local.trainId!;
     },
@@ -91,8 +92,8 @@ test("the Station tool offers a passing loop; an express passes a local held in 
       const r = game.buyTrain(a, "atlantic-4-4-2", ["passengers", "passengers"]);
       if (!r.ok) throw new Error("express");
       game.setOrders(r.trainId!, [
-        { stationId: a, rule: "auto" },
-        { stationId: b, rule: "auto" },
+        { stationId: a, rule: "auto", minGapDays: 1 },
+        { stationId: b, rule: "auto", minGapDays: 1 },
       ]);
       return r.trainId!;
     },

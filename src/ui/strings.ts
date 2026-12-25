@@ -546,7 +546,7 @@ export const strings = {
         `This year: revenue ${revenue}, costs ${costs}`,
       spaceEvenly: "Space trains evenly",
       spaceHint:
-        'Sets each stop\'s minimum gap to the round-trip time ÷ number of trains. "Wait for full load" also spreads trains, but a train waiting for a full load holds a platform.',
+        'Passenger trains of a line keep an even gap at its ends on their own. This sets a fixed gap at every stop instead: the round-trip time ÷ number of trains. "Wait for full load" also spreads trains, but a train waiting for a full load holds a platform.',
       spaced: (days: number) => `Departures at least ${days} ${days === 1 ? "day" : "days"} apart`,
       rate: "Rate",
       rateNew: "Rate: too new",
@@ -570,6 +570,8 @@ export const strings = {
       subtitle: (loco: string) => loco,
       moving: (station: string, speed: string) => `${station} · ${speed}`,
       loadingAt: (station: string, pct: number) => `Loading at ${station} · ${pct}%`,
+      keepingGap: (station: string) =>
+        `At ${station}, waiting to keep an even gap to the train ahead`,
       atStop: (station: string) => `At ${station}`,
       turning: () => "Turning",
       hereNow: "Here now",
@@ -707,6 +709,11 @@ export const strings = {
     /** `yearly` is the first year's interest and repayment together; it falls as the loan is paid down. */
     borrowTerms: (step: string, rate: string, years: number, yearly: string) =>
       `Borrow ${step}: ${rate}, ${years} years, first year ${yearly}`,
+    /** Phase 109: the map's own rate level (src/data/mapRates.ts), in whole percent; not shown at 0. */
+    mapRates: (percent: number) =>
+      percent < 0
+        ? `Fares on this map: ${-percent} % below the usual, its towns are large and close`
+        : `Fares on this map: ${percent} % above the usual, its towns are small or far apart`,
     netWorth: "Net worth",
     thisYear: "This year",
     lastYear: "Last year",

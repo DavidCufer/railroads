@@ -157,6 +157,8 @@ interface SerializedGameStateBase<TTrain> {
   cargoDeliveredBestYear: Partial<Record<CargoType, number>>;
   /** Added in Phase 45 without a version bump: absent in older saves, which get no contracts until the next offer. */
   contracts?: ContractsState;
+  /** Added in Phase 109 without a version bump: absent = a game from before maps had their own rate level (1). */
+  rateLevel?: number;
   /** Added in Phase 46 without a version bump: absent = not a scenario game. */
   scenario?: ScenarioRun;
   /** Added in Phase 46 without a version bump: absent in older saves, whose history starts at load. */

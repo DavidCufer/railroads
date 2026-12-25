@@ -182,7 +182,13 @@ export interface Train {
   /** Junction/crossing nodes this train currently holds or has claimed ahead (runtime only). */
   nodeClaims?: NodeClaim[];
   /** Set while the train is halted just short of a junction/crossing held by other trains. */
-  crossingWait?: { node: number; trainIds: number[]; since: number };
+  crossingWait?: {
+    node: number;
+    trainIds: number[];
+    since: number;
+    /** Phase 109: nobody holds the junction; the train only lets `trainIds`, who have waited longer, go first. */
+    courtesy?: boolean;
+  };
   /** The station whose yard this train waits in for a free platform (PLAN Phase 28A); its `status` is
    * `waitingForStation`. Platforms limit simultaneous loading, never entry. */
   inYardOf?: number;

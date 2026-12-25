@@ -8,6 +8,7 @@ import {
   MIN_LOADING_TICKS,
   TICKS_PER_CAR_HANDLED,
   TICKS_PER_TILE_DIVISOR,
+  TIMETABLE_GAP_SHARE,
   locomotiveById,
   turnaroundTicks,
 } from "../../data/trains";
@@ -128,3 +129,30 @@ function roundTripDays(state: GameState, train: Train, fill?: number): number {
 export function evenGapDays(roundTripDays: number, count: number): number {
   return Math.max(1, Math.round(roundTripDays / Math.max(1, count)));
 }
+
+/**
+ * Phase 109: the gap the trains of a passenger line keep on their own, in days, at a stop where the player set none. Trains bought together or
+ * held up behind each other run in a convoy: the first takes everybody and the next one finds an empty platform, so a second train used to
+ * lower a line's profit (docs/explore/balance-109.md). A timetable is what a railway runs, so spacing is the default and "off" is not a choice.
+ * Only where a train turns round (the ends of a line; a loop's first stop), so nobody waits in the middle of a journey. Undefined: no hold.
+ */
+export function timetableGapDays(state: GameState, train: Train): number | undefined {
+  const at = train.currentOrderIndex;
+  const order = train.orders[at];
+  if (!order || order.rule !== "auto" || order.minGapDays !== undefined) return undefined;
+  if (!train.cars.some((c) => c.cargoType === "passengers")) return undefined;
+  const turns = train.orders.some((_, i) => reversesAtOrder(train.orders, i));
+  if (turns ? !reversesAtOrder(train.orders, at) : at !== 0) return undefined;
+  const key = stopsKey(train);
+  let trains = 0;
+  for (const t of state.trains)
+    if (!t.laidUp && t.cars.some((c) => c.cargoType === "passengers") && stopsKey(t) === key)
+      trains++;
+  return trains < 2
+    ? undefined
+    : (TIMETABLE_GAP_SHARE * estimateRoundTripDays(state, train)) / trains;
+}
+
+/** The stops of a train as one text, whatever the order (trains of one line may start at different stops). */
+const stopsKey = (train: Train): string =>
+  [...new Set(train.orders.map((o) => o.stationId))].sort((a, b) => a - b).join("-");

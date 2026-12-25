@@ -145,12 +145,15 @@ function crossingLimit(state: GameState, train: Train, runtime: TrainRuntime): n
   ).limit;
 }
 
+/** Below this a train counts as standing: a follower closes up on a standing leader ever more slowly and never quite stops (Phase 109). */
+const CREEP_KMH = 1;
+
 /** Who `t` is stuck behind: whatever it waits for at a station (line / platform), a stopped train's
  * leader, and — unless `withoutCrossings` — the holders of the junction it waits for. */
 export function waitsFor(state: GameState, t: Train, withoutCrossings = false): number[] {
   const ids = [...(t.waitingOn?.trainIds ?? [])];
   if (!withoutCrossings) ids.push(...(t.crossingWait?.trainIds ?? []));
-  if (t.speed === 0) {
+  if (t.speed < CREEP_KMH) {
     const found = nearestLeader(t, state.trains);
     if (found) ids.push(found.leader.id);
   }
@@ -172,10 +175,12 @@ function reach(state: GameState, from: readonly number[], withoutCrossings = fal
 }
 
 /** True when `train` is stuck in a wait-for cycle that exists only because of junction holds (it
- * would dissolve without them) and has the lowest id among the cycle's junction waiters, so exactly
- * one of them goes first. Cycles made only of station waits and queues are the older signaling
+ * would dissolve without them) and is the one of the cycle's junction waiters to go first: a train that only lets others
+ * go first (nobody holds its junction) before one whose junction is held, then the lowest id. Cycles made only of station waits and queues are the older signaling
  * logic's business (its reroute safety net), and forcing a junction would not help them. */
 function inWaitCycle(state: GameState, train: Train, blockers: readonly number[]): boolean {
+  // (`updateCrossing` has taken this train's own wait off while it asks: a held junction is asked about after it is noted again.)
+  const polite = train.crossingWait === undefined;
   const fromMe = reach(state, blockers);
   if (!fromMe.has(train.id)) return false;
   const byId = new Map(state.trains.map((t) => [t.id, t]));
@@ -183,7 +188,9 @@ function inWaitCycle(state: GameState, train: Train, blockers: readonly number[]
     const t = byId.get(id);
     if (!t || !reach(state, [id]).has(train.id)) continue; // not in my cycle
     if (reach(state, waitsFor(state, t, true), true).has(id)) return false; // cycle without junctions
-    if (id < train.id && t.crossingWait) return false; // a lower-id junction waiter goes first
+    if (id === train.id || !t.crossingWait) continue;
+    const other = t.crossingWait.courtesy === true;
+    if (other === polite ? id < train.id : other) return false; // that one goes first
   }
   return true;
 }
@@ -279,21 +286,47 @@ function hasReversed(t: Train): boolean {
   return false;
 }
 
+/** Scratch for `nearestLeader`: the block ids the train asked about last holds carry the current mark. */
+let blockMarks = new Uint32Array(1024);
+let blockMark = 0;
+function markBlocks(held: readonly HeldBlock[]): void {
+  blockMark++;
+  for (const { blockId } of held) {
+    if (blockId >= blockMarks.length) {
+      const larger = new Uint32Array(2 * blockId);
+      larger.set(blockMarks);
+      blockMarks = larger;
+    }
+    blockMarks[blockId] = blockMark;
+  }
+}
+
 /** The nearest same-direction leader ahead of `train` in the blocks it holds, with the clear gap
  * (tiles) between the follower's nose and the leader's tail. Uses each train's monotonic
  * `distanceTraveled` marks, so it also sees a leader in a block further along the follower's
- * reserved section, not just the one it is in. */
+ * reserved section, not just the one it is in. Asked several times an hour for every train, so it first
+ * picks out the few trains that share a block (Phase 109: comparing them all was 40 % of the time a large network took). */
 export function nearestLeader(
   train: Train,
   trains: readonly Train[],
 ): { leader: Train; gap: number } | undefined {
+  if (train.heldBlocks.length === 0) return undefined;
+  markBlocks(train.heldBlocks);
+  const near: Train[] = [];
+  for (const t of trains) {
+    // A train standing at a station is no leader: the follower runs into the station's yard past it, as short trains
+    // always have (a follower stopped behind a long standing tail would hold the way out of a terminal).
+    if (t === train || t.route.length === 1) continue;
+    const held = t.heldBlocks;
+    for (let i = 0; i < held.length; i++)
+      if (blockMarks[(held[i] as HeldBlock).blockId] === blockMark) {
+        near.push(t);
+        break;
+      }
+  }
   let best: { leader: Train; gap: number } | undefined;
   for (const mine of train.heldBlocks) {
-    for (const t of trains) {
-      if (t.id === train.id) continue;
-      // A train standing at a station is no leader: the follower runs into the station's yard past it, as short trains
-      // always have (a follower stopped behind a long standing tail would hold the way out of a terminal).
-      if (t.route.length === 1) continue;
+    for (const t of near) {
       for (const hb of t.heldBlocks) {
         if (hb.blockId !== mine.blockId || hb.direction !== mine.direction) continue;
         // A train that has since turned round (it holds this block the other way, entered later)
@@ -353,6 +386,7 @@ export function platformHolders(state: GameState, station: Station, excludeId = 
       t.status === "loading" &&
       !t.laidUp &&
       !t.turning &&
+      t.orders.length > 0 && // Phase 109: a new train without orders waits in the engine shed, in nobody's way
       t.route[t.routeIndex] === station.tile &&
       t.sectionTargetStationId === undefined,
   );

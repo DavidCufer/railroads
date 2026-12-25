@@ -141,7 +141,7 @@ test("late starts are labelled and start with more cash", async ({ page }) => {
   await expect(page.locator(".starting-cash")).toHaveText("$1.5M");
   await page.getByRole("button", { name: "1950" }).click();
   await expect(page.getByTestId("expert-start")).toHaveCount(0); // Phase 100: its mines and farms start grown
-  await expect(page.locator(".starting-cash")).toHaveText("$2.0M");
+  await expect(page.locator(".starting-cash")).toHaveText("$3.0M");
   await page.screenshot({ path: "docs/screenshots/phase-41-new-game-1950.png" });
 });
 

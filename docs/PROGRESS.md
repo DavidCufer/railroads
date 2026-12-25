@@ -8157,3 +8157,19 @@ No balance number, goal or test bound changed.
   1879), gold in two (median 1885, was 1887). $2.3M would have come in all three, which the target for gold (a third to two thirds) rules out.
 - The balance report can now replay only the games a change touches (`--keep`, `--replay`); 16 were played again, the check games were identical.
 - Checks: typecheck and lint clean; unit tests 1050 passed, 1 skipped; e2e 162 + 162 passed.
+
+
+## Phase 109: every map has its own rates (branch `claude/map-balance`)
+Owner: "How to fix this balance once and for all? And when we introduce new map it should be easy to get the right balance for it." Research, way chosen and results:
+`docs/explore/balance-109.md`; how to add a map: `docs/ADDING_A_MAP.md`; rules: SPEC §9.7.
+- **Rate level** (`src/data/mapBalance.json`, `mapRates.ts`): one factor on all fares per map. Real maps: measured with whole games (`npm run balance:map -- <map>`);
+  random maps: rated when they are made (`src/sim/economy/mapRating.ts`), 0.55 to 1.6. Money goals are measured in the same run. Saved in `state.rateLevel`; older saves and
+  scenarios stay at 1.
+- **Hard by map** (`hard` in `mapBalance.json`): x0.86 US East, x0.91 Britain, x1.17 Central Europe, x1 US West, so that Hard gives half of Normal's profit on each.
+- **Report** (`npm run balance`): each map and start year is judged by itself, not only the middle one, and only games whose code or map changed are played again.
+- **Trains:** a full junction could freeze a network for good (none of 61 test networks does now); trains of one line that left together stayed together for years and now
+  keep a gap (`headway.ts`); looking for the way of a train is about twice as fast on a large network.
+- **Test player:** adds trains to a long line in steps that pay, borrows for them, and lets a company of 1950 start with $3M, as every player does now.
+- Checks: typecheck and lint clean; unit tests 1067 passed, 1 skipped; e2e 162 + 162 passed.
+- Results: 316 games, all 41 targets met. Money goals: `gb` gold $7.0M profit, `central-eu` gold $12M, `us-east` silver $12M revenue, `us-west` silver $2.7M and gold $5.2M.
+- The canary was recorded again: every game with more than one train per line runs differently.

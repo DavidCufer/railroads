@@ -98,11 +98,12 @@ export const DIFFICULTY: Record<Difficulty, DifficultyDef> = {
 
 /** Phase 41 (PLAYTEST-4 BAL1): start cash follows the era's price level. A start before 1900 keeps the difficulty's
  * figure (1840 is unchanged, and 1900 was benched at it); later starts get a multiple, so the first line and its first
- * train cost the same share of the start cash as in 1900. Rows are [first start year, multiple], ascending. */
+ * train cost the same share of the start cash as in 1900. Phase 109: 1950 has 3 (was 2): the first line paid quickly, but left nothing for a
+ * second, and most random maps stayed at half the usual profit. Rows are [first start year, multiple], ascending. */
 export const ERA_START_CASH_MULT: ReadonlyArray<readonly [number, number]> = [
   [1830, 1],
   [1930, 1.5],
-  [1950, 2],
+  [1950, 3],
 ];
 
 /** Starts in these years are called expert on the New Game screen: the Depression comes before a company has reserves. Phase 100: 1950

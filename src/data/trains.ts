@@ -657,3 +657,7 @@ export const REPAIR_CREW_MAX_TRAVEL_DAYS = 30;
  * ~`LOAD_SHARE_WINDOW_TILES` tiles (`Train.loadShare`) and more people or cargo wait for it than one train carries. A train
  * needs `minAgeDays` of running before its load counts. */
 export const ADD_TRAIN_HINT = { minLoad: 0.8, minAgeDays: 30 } as const;
+
+/** Phase 109: a passenger line's trains keep this share of an exactly even gap on their own (`timetableGapDays`). Enough to pull a convoy apart
+ * (two trains bought together earned 40 % more), while a train that runs a little late is not held for it. */
+export const TIMETABLE_GAP_SHARE = 0.7;

@@ -33,14 +33,14 @@ const CASES: Array<{ name: string; map: Row["map"]; start: number }> = [
   })),
   ...STARTS.map((start) => ({ name: `Random ${start}`, map: "random" as const, start })),
 ];
-const median = (xs: readonly number[]): number => {
+export const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length === 0 ? NaN : s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 };
 /** A year's money in 1830 dollars; a company that went bankrupt earns nothing afterwards. */
 const real = (r: Row, y: number): number => (r.profit[y - 1] ?? 0) / priceIndex(r.start + y - 1);
-const mean = (r: Row, from: number, to: number): number => {
+export const mean = (r: Row, from: number, to: number): number => {
   let sum = 0;
   for (let y = from; y <= to; y++) sum += real(r, y);
   return sum / (to - from + 1);
@@ -49,6 +49,12 @@ const k = (n: number): string =>
   Number.isFinite(n) ? `$${Math.round(n / 1000).toLocaleString("en-US")}k` : "-";
 const mark = (ok: boolean): string => (ok ? "ok" : "**off**");
 const within = (x: number, [lo, hi]: readonly [number, number]): boolean => x >= lo && x <= hi;
+
+/** The rate levels of the maps played, as a range. */
+const ratesOf = (rs: readonly Row[]): string => {
+  const [lo, hi] = [Math.min, Math.max].map((f) => f(...rs.map((r) => r.rateLevel)));
+  return lo === hi ? `x${lo}` : `x${lo}-${hi}`;
+};
 
 export interface Verdict {
   target: string;
@@ -82,14 +88,14 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     verdicts.push({ target, ok: results.filter(Boolean).length, of: results.length });
   };
 
-  // 1-3. one row per game a person can start
+  // 1. one row per game a person can start
   {
     const payback: boolean[] = [];
     const share: boolean[] = [];
     out.push(
       "## 1. Every start",
       "",
-      `Good player: plays every game twice, towns first and freight first, and the better one counts. Best first line: every likely opening line is built on its own; the years the best one needs to earn back track, stations and trains at its second year's profit (Normal, median of the maps; target ${TARGETS.firstLinePayback.join("-")}), and how many of the lines tried do it within five years. Profit: median a year in 1830 dollars, Normal.`,
+      `Good player: grows lines to several stops and tries its first line out before it chooses. Rates: what the map's fares are multiplied by (a random map's own, the range over the maps). Best first line: every likely opening line is built on its own; the years the best one needs to earn back track, stations and trains at its second year's profit (Normal, median of the maps; target ${TARGETS.firstLinePayback.join("-")}), and how many of the lines tried do it within five years. Profit: median a year in 1830 dollars, Normal.`,
       `Hard: its profit of ${ERA_YEARS} years as a share of Normal's (target ${TARGETS.hardShare.map((x) => `${x * 100} %`).join("-")}). Starts the New Game screen calls expert are shown, not judged.`,
       "",
     );
@@ -118,7 +124,7 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
             : "-",
           k(median(n.map((r) => mean(r, 4, 5)))),
           k(median(n.map((r) => mean(r, 9, 10)))),
-          [...new Set(n.map((r) => r.style))].join(" / "),
+          ratesOf(n),
           h.length
             ? `${Number.isFinite(s) ? `${Math.round(s * 100)} %` : "Normal loses money"} ${verdict(sOk)}`
             : "-",
@@ -133,7 +139,7 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
         "Within 5 years",
         "Profit, years 4-5",
         "Years 9-10",
-        "Best played",
+        "Rates",
         "Hard / Normal",
         "Bankrupt, Normal / Hard",
       ],
@@ -143,11 +149,49 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     judge(`Hard earns ${TARGETS.hardShare.map((x) => x * 100).join("-")} % of Normal`, share);
   }
 
-  // 2. start years against each other
+  // every single map
+  {
+    const level: boolean[] = [];
+    const single: boolean[] = [];
+    const { mapProfit, mapFactor, expertShare, mapsWithinTwo } = TARGETS;
+    out.push(
+      "## 2. Every single map",
+      "",
+      `Good player, Normal, operating profit a year over ${ERA_YEARS} years in 1830 dollars. Targets: the middle game within a factor of ${mapFactor} of ${k(mapProfit)} (expert starts: ${k(mapProfit * expertShare)}), whatever the map; and of a start's random maps at least ${mapsWithinTwo * 100} % within a factor of two of the middle one. A map that is off: \`npm run balance:map -- <map>\`.`,
+      "",
+    );
+    const body = CASES.flatMap(({ name, map, start }) => {
+      const v = pick(map, start, "normal", "good")
+        .map((r) => mean(r, 1, ERA_YEARS))
+        .sort((a, b) => a - b);
+      if (!v.length) return [];
+      const isJudged = judged(map, start);
+      const middle = median(v);
+      const target = mapProfit * (isJudged ? 1 : expertShare);
+      const ok = within(middle, [target / mapFactor, target * mapFactor]);
+      level.push(ok);
+      const near = v.filter((x) => within(x, [middle / 2, middle * 2])).length;
+      const nearOk = near / v.length >= mapsWithinTwo;
+      if (map === "random" && isJudged) single.push(nearOk);
+      return [
+        [
+          name,
+          `${k(middle)} ${mark(ok)}`,
+          `${near} of ${v.length}${map !== "random" ? "" : isJudged ? ` ${mark(nearOk)}` : " (expert)"}`,
+          v.map((x) => Math.round(x / 1000)).join(", "),
+        ],
+      ];
+    });
+    table(["Game", "Middle", "Within a factor of two of it", "Each game, $k"], body);
+    judge(`Every start offers about ${k(mapProfit)} a year`, level);
+    judge("Single random maps within a factor of two of their start's middle", single);
+  }
+
+  // 3. start years against each other
   {
     const res: boolean[] = [];
     out.push(
-      "## 2. Start years against each other",
+      "## 3. Start years against each other",
       "",
       `Random maps (the only ones where a person picks the year), good player, Normal, profit in 1830 dollars. Target: the richest start earns at most ${TARGETS.eraRatio}x the poorest. Starts the New Game screen calls expert are left out.`,
       "",
@@ -175,11 +219,11 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     judge(`Start years within ${TARGETS.eraRatio}x of each other`, res);
   }
 
-  // 3. goals
+  // 4. goals
   {
     const res: boolean[] = [];
     out.push(
-      "## 3. Goals",
+      "## 4. Goals",
       "",
       `Good player, Normal, to the end of the gold goal's year (random maps: ${RANDOM_GOAL_YEARS} years) or until the money goals are reached. Target: gold in a third to two thirds of the games. Only gold goals that ask for money are judged, and bronze and silver are shown: the bots earn, they do not aim for towns or deliveries.`,
       "",
@@ -225,10 +269,10 @@ export function buildReport(all: readonly (Row | LineRow)[]): {
     judge("Gold reached in about half of games", res);
   }
 
-  // 4. simple player
+  // 5. simple player
   {
     out.push(
-      "## 4. The simple player (no target yet)",
+      "## 5. The simple player (no target yet)",
       "",
       "The same starts by a player who keeps to one network and at most 8 trains a line, and reads the passenger figures the game shows. Median yearly profit in 1830 dollars.",
       "",

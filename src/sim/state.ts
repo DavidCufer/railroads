@@ -5,6 +5,8 @@ import type { GameMap } from "./map/types";
 import type { City, CityGrowthState, Industry, IndustryEconomyState } from "./economy/types";
 import { initIndustryEconomy } from "./economy/processing";
 import { addLongHaulChain } from "./economy/longHaulChain";
+import { randomMapRate, regionRate } from "../data/mapRates";
+import { travelValue } from "./economy/mapRating";
 import { DEFAULT_START_YEAR } from "../data/mapGen";
 import { DEFAULT_DIFFICULTY, startingCashFor, type Difficulty } from "../data/finance";
 import type { CargoType } from "../data/cargo";
@@ -97,6 +99,9 @@ export interface GameState {
   /** Elapsed sim ticks (1 tick = 1 in-game hour) since `startYear` began. */
   ticks: number;
   difficulty: Difficulty;
+  /** Phase 109: what every fare and freight rate on this map is multiplied by, so that a rich map and a poor one offer about the same game
+   * (src/data/mapRates.ts). Fixed when the game starts; games from before it and scenarios have none (1). */
+  rateLevel?: number;
   /** Running cash balance (SPEC §9.1). A full ledger by category (§9.2) is Phase 7's job — this
    * phase only needs a single deducted/credited balance for build costs and refunds. */
   cash: number;
@@ -288,6 +293,11 @@ export function createGameState(options: NewGameOptions): GameState {
   startHistory(state);
   state.goals = createGoalsForNewGame(state, regionId);
   const scenario = options.scenarioId ? scenarioById(options.scenarioId) : undefined;
+  // A scenario's stars were measured at the usual rates.
+  if (!scenario)
+    state.rateLevel = regionId
+      ? regionRate(regionId, difficulty)
+      : randomMapRate(travelValue(cities, startYear), startYear);
   if (scenario) applyScenarioStart(state, scenario);
   return state;
 }
