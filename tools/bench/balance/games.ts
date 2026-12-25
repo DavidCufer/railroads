@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { buildSync } from "esbuild";
 import { REGION_GOALS } from "../../../src/data/goals";
-import { REGION_BALANCE, randomBalance, regionRate } from "../../../src/data/mapRates";
+import { randomBalance, regionRate } from "../../../src/data/mapRates";
 import { jobId, type Job, type LineJob, type LineRow, type RealMap, type Row } from "./targets";
 
 /** What belongs to one map only: it is in the map's own stamp, so a new or recalibrated map costs only its own games. */
@@ -43,8 +43,8 @@ const short = (text: string): string =>
 /** Fingerprint of a real map as committed. */
 export const mapFingerprint = (region: RealMap): string =>
   short(readFileSync(`src/data/regions/${region}.json`, "utf8"));
-/** Fingerprint of all that is one map's own: the map, its rates and, for the games that are about them, its goals. (Reaching a goal also earns a
- * land grant, which the ten-year games hardly ever see.) A game at a given rate depends on the map alone. */
+/** Fingerprint of all that is one map's own: the map, its rates and, for the long games, which goals it has (not their amounts, which are held against
+ * the yearly figures afterwards: `judgedGoals`). A game at a given rate depends on the map alone. */
 export function stampOf(j: {
   kind: AnyJob["kind"];
   map: Job["map"];
@@ -52,19 +52,16 @@ export function stampOf(j: {
   difficulty?: Job["difficulty"];
   rate?: number;
 }): string {
-  const goalsToo = j.kind === "goal";
   if (j.map === "random") {
     const { row } = randomBalance(j.start);
-    return j.rate ? "" : short(JSON.stringify(goalsToo ? row : row.travel));
+    return j.rate ? "" : short(JSON.stringify(row.travel));
   }
-  const { goals } = REGION_BALANCE[j.map];
-  // which goals, without their measured amounts, which are in `goals`
   const kinds = JSON.stringify(REGION_GOALS[j.map], (key, value: unknown) =>
     key === "amount" ? undefined : value,
   );
   const own = [
     j.rate ?? regionRate(j.map, j.difficulty ?? "normal"),
-    ...(goalsToo ? [goals, kinds] : []),
+    ...(j.kind === "free" ? [kinds] : []),
   ];
   return short(mapFingerprint(j.map) + JSON.stringify(own));
 }

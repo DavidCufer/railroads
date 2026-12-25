@@ -1,7 +1,8 @@
 /**
  * Phase 109: sets a map's rate level and money goals from whole games of the good player, and checks the result against the targets
  * (targets.ts). One command for a new map or after a change of the economy; how it works and how to add a map: docs/ADDING_A_MAP.md.
- *   npm run balance:map -- <region|random|random:1870|all> [--parallel=4] [--hard]     (--hard: only a real map's Hard level)
+ *   npm run balance:map -- <region|random|random:1870|all> [--parallel=4] [--hard|--goals]
+ *     (--hard: only a real map's Hard level; --goals: only the money goals)
  * Writes src/data/mapBalance.json; its games are kept in docs/bench/calibration.jsonl, so it can be stopped and started again.
  */
 import { execFileSync } from "node:child_process";
@@ -12,14 +13,16 @@ import { RATE_MAX, RATE_MIN, REGION_BALANCE, randomBalance } from "../../../src/
 import { REGION_IDS } from "../../../src/sim/regions";
 import { fingerprint, idOf, mapFingerprint, playAll, readRows, stampOf } from "./games";
 import type { AnyJob, AnyRow } from "./games";
-import { mean, median } from "./report";
+import { best, mean, median } from "./report";
 import {
   ERA_YEARS,
   RANDOM_GOAL_YEARS,
   REAL_MAPS,
   STARTS,
   TARGETS,
+  goalSeeds,
   judged,
+  realGoalYears,
   type Job,
   type LineRow,
   type RealMap,
@@ -67,10 +70,10 @@ const tenYears = (map: Job["map"], start: number, seed: number, rate?: number): 
   ...(rate !== undefined ? { rate } : {}),
 });
 const profit = (r: AnyRow): number => mean(r as Row, 1, ERA_YEARS);
-/** Two significant figures, rounded down: a goal never asks for more than was played. */
+/** Two significant figures, to the nearest: rounding down would make every goal a little too easy (Phase 112). */
 const round2 = (x: number): number => {
   const digits = 10 ** (Math.floor(Math.log10(x)) - 1);
-  return Math.floor(x / digits) * digits;
+  return Math.round(x / digits) * digits;
 };
 const twoDecimals = (x: number): number => Math.round(x * 100) / 100;
 const clamp = (x: number): number => twoDecimals(Math.min(RATE_MAX, Math.max(RATE_MIN, x)));
@@ -134,9 +137,41 @@ function verdict(name: string, checks: ReadonlyArray<readonly [what: string, ok:
 }
 const near = (x: number, target: number): boolean =>
   x >= target / TARGETS.mapFactor && x <= target * TARGETS.mapFactor;
-/** The best completed year up to `byYear`. */
-const best = (r: Row, metric: "profit" | "revenue", byYear: number): number =>
-  Math.max(...r[metric].slice(0, byYear - r.start + 1));
+/** The long games a goal is set on: never the ones the report judges it by. */
+const longJobs = (map: Job["map"], start: number, years: number): Job[] =>
+  (years ? goalSeeds(map, start).set : []).map((seed) => ({
+    ...tenYears(map, start, seed),
+    kind: "free" as const,
+    years,
+  }));
+const longGames = async (map: Job["map"], start: number, years: number): Promise<Row[]> =>
+  (await games(longJobs(map, start, years))) as Row[];
+/** A real map's money goals: gold at what the middle game reaches by its year, silver at three quarters of that. */
+async function regionGoals(id: RealMap): Promise<void> {
+  const own = REGION_BALANCE[id];
+  const long = await longGames(id, REAL_MAPS[id], realGoalYears(id));
+  for (const { tier, def } of REGION_GOALS[id]) {
+    if (tier === "bronze" || (def.type !== "annualProfit" && def.type !== "annualRevenue"))
+      continue;
+    const metric = def.type === "annualProfit" ? "profit" : "revenue";
+    const amount = median(long.map((r) => best(r, metric, def.byYear)));
+    own.goals[tier] = round2(tier === "gold" ? amount : 0.75 * amount);
+  }
+  save();
+  results.push(`${id}: goals ${JSON.stringify(own.goals)}`);
+}
+/** A random start's gold goals: what the middle game reaches in the fifty years it has. */
+async function randomGoals(start: number): Promise<void> {
+  const { row } = randomBalance(start);
+  const long = await longGames("random", start, RANDOM_GOAL_YEARS);
+  const gold = (metric: "profit" | "revenue"): number =>
+    round2(median(long.map((r) => best(r, metric, start + RANDOM_GOAL_YEARS - 1))));
+  Object.assign(row, { goldProfit: gold("profit"), goldRevenue: gold("revenue") });
+  save();
+  results.push(
+    `random ${start}: gold ${kilo(row.goldProfit)} profit or ${kilo(row.goldRevenue)} revenue`,
+  );
+}
 
 /** Sets how much more or less Hard's fares are on this map, so that Hard earns the wanted share of Normal. Moves no further than to the near side of
  * the target: the simple player, who earns less, suffers more from every step. */
@@ -211,26 +246,8 @@ async function region(id: RealMap): Promise<void> {
   }
   Object.assign(own, { rate, map: mapFingerprint(id) });
   save();
-  // 3. the money goals: gold at what the middle game reaches by its year, silver at three quarters of that
-  const money = REGION_GOALS[id].flatMap(({ tier, def }) =>
-    tier !== "bronze" && (def.type === "annualProfit" || def.type === "annualRevenue")
-      ? [{ tier, def }]
-      : [],
-  );
-  const longest = Math.max(0, ...money.map((g) => g.def.byYear - start + 1));
-  const long = (await games(
-    (longest ? [1, 2, 3] : []).map((seed) => ({
-      ...tenYears(id, start, seed),
-      kind: "free" as const,
-      years: longest,
-    })),
-  )) as Row[];
-  for (const { tier, def } of money) {
-    const metric = def.type === "annualProfit" ? "profit" : "revenue";
-    const amount = median(long.map((r) => best(r, metric, def.byYear)));
-    own.goals[tier] = round2(tier === "gold" ? amount : 0.75 * amount);
-  }
-  save();
+  // 3. the money goals
+  await regionGoals(id);
   // 4. the check, as the report will make it
   const check = (await games([1, 2, 3].map((s) => tenYears(id, start, s)))) as Row[];
   const got = median(check.map(profit));
@@ -244,7 +261,6 @@ async function region(id: RealMap): Promise<void> {
       `${check.filter((r) => r.bankruptYear !== null).length} of ${check.length} bankrupt`,
       check.every((r) => r.bankruptYear === null),
     ],
-    [`goals ${JSON.stringify(own.goals)}`, true],
   ]);
   await hardLevel(id);
 }
@@ -271,18 +287,7 @@ async function random(start: number): Promise<void> {
       shift(paybackFix(years));
       years = await payback("random", start, seeds.slice(0, 6));
     }
-  const long = (await games(
-    seeds.slice(0, 6).map((seed) => ({
-      ...tenYears("random", start, seed),
-      kind: "free" as const,
-      years: RANDOM_GOAL_YEARS,
-    })),
-  )) as Row[];
-  // gold is due after fifty years, the games stop at thirty: a tenth more
-  const gold = (metric: "profit" | "revenue"): number =>
-    round2(1.1 * median(long.map((r) => best(r, metric, start + RANDOM_GOAL_YEARS))));
-  Object.assign(row, { goldProfit: gold("profit"), goldRevenue: gold("revenue") });
-  save();
+  await randomGoals(start);
   // checked on maps the rates were not set on
   const fresh = (await games(
     seeds.map((s) => tenYears("random", start, s + seeds.length)),
@@ -299,7 +304,6 @@ async function random(start: number): Promise<void> {
       `${two} of ${fresh.length} maps within a factor of two`,
       !judged("random", start) || two / fresh.length >= TARGETS.mapsWithinTwo,
     ],
-    [`gold ${kilo(row.goldProfit)} profit or ${kilo(row.goldRevenue)} revenue`, true],
   ]);
 }
 
@@ -313,7 +317,14 @@ if (regions.length + starts.length === 0) {
   console.log(`usage: npm run balance:map -- <${REGION_IDS.join("|")}|random|random:1870|all>`);
   process.exit(1);
 }
-const hardOnly = process.argv.includes("--hard");
-for (const id of regions) await (hardOnly ? hardLevel : region)(id);
-for (const y of hardOnly ? [] : starts) await random(y);
+const only = (part: string): boolean => process.argv.includes(`--${part}`);
+// all long games in one go: map by map, the last ones of each would leave the other processes idle
+if (only("goals"))
+  await games([
+    ...regions.flatMap((id) => longJobs(id, REAL_MAPS[id], realGoalYears(id))),
+    ...starts.flatMap((y) => longJobs("random", y, RANDOM_GOAL_YEARS)),
+  ]);
+for (const id of regions)
+  await (only("hard") ? hardLevel : only("goals") ? regionGoals : region)(id);
+for (const y of only("hard") ? [] : starts) await (only("goals") ? randomGoals : random)(y);
 console.log(["", ...results, "", "Now run `npm run balance` for the whole report."].join("\n"));
