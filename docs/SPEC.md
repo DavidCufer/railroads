@@ -1,7 +1,7 @@
 # Iron & Steam — Game Design Specification (formerly "Railroads"; app ID com.davidc.ironandsteam, version 1.0.0)
 
 A 2D top-down railway-building tycoon game for Android, inspired by *Sid Meier's Railroad Tycoon Deluxe*.
-**No competitors, no stock market.** The player builds track to cities and resources, runs trains,
+**No competitors, no stock market** (trial since Phase 113: a rival railway, only on the American West and only if chosen, §11g). The player builds track to cities and resources, runs trains,
 earns money from deliveries, and upgrades stations, cities' service, and rolling stock as the eras
 progress from steam to diesel to electric.
 
@@ -639,7 +639,7 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
   risk premium above a debt-to-net-worth threshold. A company is bankrupt when cash stays negative past the grace
   period because interest, instalments or running costs cannot be paid (a forced loan covers a shortfall only within the
   limit).
-- No stock market, no shares, no competitors.
+- No stock market, no shares, no competitors (but for the rival of §11g, a trial).
 
 ### 9.2 Ledger categories (tracked per month and per year)
 
@@ -1179,6 +1179,27 @@ A scenario that is not decided yet has none.
 
 A pennant marks the place, the Contracts panel lists the event, and the news tells of the announcement and the start.
 
+### 11g. The rival railway (Phase 113, a trial)
+
+A switch on the New Game screen, off by default and only for the American West (`RIVAL_REGIONS`). Without it nothing in the game changes. Numbers:
+`src/data/rival.ts`; rules: `src/sim/rival/`.
+
+- **Founded** three months after the player's first train has carried something, at the latest after a year, at least 25 tiles from the player's stations if the map allows:
+  the "Rocky Mountain & Pacific" under Silas Crane, purple.
+- **Lines:** one at a time, by the building rules and prices of every builder (`rivalWorld`). It is announced three months before the first rail, then built 8 / 9 / 11 tiles a
+  month (Easy / Normal / Hard). It likes towns that pay for their line, more so new ones near the player's stations, and from its third year the player's own.
+- **First railway in a town:** the town pays a bonus ($40,000 of 1830), and the favour of its people makes that railway's service count half as much again.
+- **Shared towns:** the travellers and mail of a town both serve are split. The first gets 70 % (the player) or 65 % (the rival) at the start; the share then moves up to 2.5
+  points a month towards what trains, station and favour deserve, between 25 and 80 % for the player. A journey counts by the end where the player has less. Freight is not shared.
+- **Its money** is a sum, not a simulation: fares of every pair of towns it links, limited by its trains, less costs and upkeep, plus what its backers send; the more towns the
+  player reached first, the less they send. Its trains on the map are drawn only.
+- **Crossing** the other railway's track costs extra land money per tile.
+- **Worth** of either company: net worth and three years of operating profit.
+- **Its shares:** from its third year its owners sell in quarters at a quarter of its worth and 15 %. A quarter pays its part of 60 % of the rival's profit. With all four its lines,
+  stations and trains become the player's (lines with more than one train as double track). A line that finds no legal way in beside the player's track is sold for half its cost.
+- **Its bid:** from its seventh year, if it is worth 2.5 times the player. The player has two years to get above half its worth or to own two quarters; else the company is
+  sold and the game is over. Never on Easy.
+
 ## 12. Commands & determinism
 
 All state changes caused by the player go through `sim/commands.ts`:
@@ -1342,3 +1363,4 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 110] §4.4 the Random tab shows the map before it is started (same generator, in a worker) with its towns and fares. §10 below 420 px of height panels use a compact frame. From 560 px of height the tool rail is only as tall as its tools, panels take 55 % of the width (320-440 px) and the mini-map is 180 px. §10.1 repeated trouble news is one line with a count.
 - [Phase 111] New §11e Board meetings and §11f Town events. Old saves: the first meeting comes five years after loading. §6.1 a second station of a town is named after its side ("Harlow North"), then "Harlow Road", "Harlow Park" and so on; numbers only after those. §10.1 only bad news has the red edge.
 - [Phase 112] §11 money goals measured again, with more games and judged by others than they were set on: gb gold $8.9M (was $7.0M), central-eu gold $10M (was $12M), us-west silver $3.1M (was $2.7M) and gold $5.4M (was $5.2M), us-east silver $13M (was $12M). Random gold, profit / revenue: 1830 $4.5M / $9.5M (was 4.7 / 7.5), 1850 $5.6M / $10M (6.1 / 10), 1870 $5.6M / $11M (5.6 / 9.7), 1900 $6.1M / $13M (4.0 / 9.1), 1930 $6.6M / $15M (4.7 / 11), 1950 $13M / $29M (14 / 26).
+- [Phase 113] New §11g The rival railway: a trial on us-west behind a switch on New Game; games without it are unchanged. Old saves have no rival.

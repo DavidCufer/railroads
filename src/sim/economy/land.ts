@@ -6,6 +6,7 @@
 import { courseMult } from "../board";
 import {
   LAND_BASE_PER_TILE,
+  FOREIGN_TRACK_TOLL,
   LAND_DENSITY_EXPONENT,
   LAND_DENSITY_REF,
   STATION_LAND_TILES,
@@ -19,6 +20,7 @@ import { DIFFICULTY } from "../../data/finance";
 import type { StationType } from "../../data/stations";
 import type { GameMap } from "../map/types";
 import type { City } from "./types";
+import { rivalTiles } from "../rival/tiles";
 import type { GameState } from "../state";
 import { calendarFromTicks } from "../time";
 
@@ -112,7 +114,14 @@ export function landPrices(state: GameState, { discounted = true } = {}): LandPr
     (discounted ? courseMult(state, "land") : 1);
   const premium = interpolateYear(URBAN_LAND_PREMIUM_ANCHORS, year); // the same for every tile
   const multiplierAt = (tile: number): number => multiplier(density[tile] ?? 0, premium);
-  return { priceAt: (tile) => rate * multiplierAt(tile), multiplierAt };
+  // Phase 113: way-leave for crossing another railway, dear enough that lines keep beside it instead of on it
+  const foreign =
+    state.foreignTrack ?? (state.rival?.status === "running" ? rivalTiles(state.rival) : undefined);
+  const toll = foreign ? FOREIGN_TRACK_TOLL * landYearIndex(year) : 0;
+  return {
+    priceAt: (tile) => rate * multiplierAt(tile) + (foreign?.has(tile) ? toll : 0),
+    multiplierAt,
+  };
 }
 
 /** Land bought for a station of `type` at `tile`. */

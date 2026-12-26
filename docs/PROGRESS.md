@@ -8216,3 +8216,16 @@ How the goals are set and judged: `docs/ADDING_A_MAP.md`; amounts: SPEC §11.
   $5.4M) and judged by six new ones: 2 of 6 each, the hard end of the target.
 - **Results:** 324 games in the report; gold reached in 91 of 162 (56 %). Weak spot: random 1900 is a little easy (17 of 24, 71 %; could be luck).
 - Checks: typecheck and lint clean; unit tests 1089 passed, 1 skipped; e2e 166 + 165 passed.
+
+
+## Phase 113: a rival railway, trial (branch `claude/rival-trial`)
+Rules: SPEC §11g; numbers: `src/data/rival.ts`; whole games against it: `npx tsx tools/bench/rival.ts <seed> <years> [simple|good] [easy|normal|hard]`.
+- **Not a second simulation:** its lines are planned and laid by the player's building rules in a small copy of the world that holds only its track (`rivalWorld`); its income is
+  a sum over the towns it links. Its trains are drawn from the clock (`src/render/rival.ts`). So it costs next to nothing and saves as plain data.
+- **The player's side** changes in one place: `applyRivalShare` after `refreshStationEconomy`, as the town events do.
+- **Sold in quarters**, not at once: the whole price was out of reach for most of a game (about $9M after ten years, when a good player has $2M to $4M in cash).
+- **Taking it over** lays real track, stations and trains. Lines with several trains come as double track; on single track some of them got stuck.
+- **Strength** (twelve and fourteen years, balance players): on Normal its worth after ten years is about $8M against the player's $12M to $15M, on Hard $10M against $5M, on Easy a
+  small company. First versions were too weak (it stopped after one line), then twenty times too rich a train.
+- **Without a rival** games are the same to the last figure (four years of us-west and a random map compared with main by the hash of the save).
+- Checks: typecheck and lint clean; unit tests 1097 passed, 1 skipped; e2e 168 + 167 passed.

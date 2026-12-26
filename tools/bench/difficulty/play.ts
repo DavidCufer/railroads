@@ -31,6 +31,8 @@ export interface Spec {
   difficulty: "easy" | "normal" | "hard";
   /** Random maps: a smaller map is faster (the tests use "small"). */
   mapSize?: string;
+  /** Phase 113: with the rival railway (tools/bench/rival.ts). */
+  rival?: boolean;
 }
 
 export interface PlayOptions {
@@ -112,6 +114,7 @@ export function newGameOptionsFor(spec: Spec, seed: number): NewGameOptions {
       region: spec.id as "central-eu",
       startYear: spec.startYear,
       difficulty: spec.difficulty,
+      ...(spec.rival ? { rival: true } : {}),
     };
   return {
     seed,

@@ -17,6 +17,12 @@ export function newsSound(item: NewsItem): SoundName | null {
       return "alarm";
     case "goalCompleted":
       return null;
+    case "rival":
+      return item.event === "bid"
+        ? "alarm"
+        : item.event === "youFirst" || item.event === "bought"
+          ? "fanfare"
+          : "telegraph";
     default:
       return "telegraph";
   }

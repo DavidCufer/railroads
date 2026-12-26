@@ -2,6 +2,7 @@
  * DOM-free (only `btoa`/`atob`, available in Node/vitest and every browser) — testable without
  * IndexedDB or a browser, per CLAUDE.md's "simulation code must be testable without a DOM". */
 import { createContractsState } from "../sim/contracts/types";
+import { applyRivalShare } from "../sim/rival/share";
 import { applyTownEvent } from "../sim/townEvents";
 import { createHistory } from "../sim/history";
 import { renameAchievements } from "../data/achievements";
@@ -122,6 +123,7 @@ export function serializeGameState(state: GameState): SerializedGameStateV3 {
     contracts: state.contracts,
     ...(state.board ? { board: state.board } : {}),
     ...(state.townEvents ? { townEvents: state.townEvents } : {}),
+    ...(state.rival ? { rival: state.rival } : {}),
     ...(state.scenario ? { scenario: state.scenario } : {}),
     history: state.history,
   };
@@ -214,6 +216,7 @@ export function deserializeGameState(data: SerializedGameStateV3): GameState {
     contracts: data.contracts ?? createContractsState(data.seed),
     ...(data.board ? { board: data.board } : {}),
     ...(data.townEvents ? { townEvents: data.townEvents } : {}),
+    ...(data.rival ? { rival: data.rival } : {}),
     ...(data.scenario ? { scenario: data.scenario } : {}),
     history: data.history
       ? { ...data.history, achievements: renameAchievements(data.history.achievements) }
@@ -234,6 +237,7 @@ export function deserializeGameState(data: SerializedGameStateV3): GameState {
     collectPickups(state),
   );
   applyTownEvent(state);
+  applyRivalShare(state);
   clampInputStocks(state); // Phase 38: stockpiles are capped now
   if ((data.passengerParty ?? 1) !== PARTY_SIZE) migratePassengers(state, data.passengerParty ?? 1);
   return state;

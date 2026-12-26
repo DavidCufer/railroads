@@ -8,6 +8,7 @@ import { LOCOMOTIVES } from "../data/trains";
 import { refreshStationEconomy } from "./commands";
 import { yearlyBoardStep } from "./board";
 import { monthlyTownEventStep } from "./townEvents";
+import { dailyRivalStep, monthlyRivalStep } from "./rival/company";
 import { monthlyDiscoveryStep } from "./economy/discoveries";
 import { monthlyFrontierStep } from "./economy/frontier";
 import { accrueDailyCargo } from "./economy/cargoFlow";
@@ -51,6 +52,7 @@ export function advanceOneHour(state: GameState): void {
     dailyGoalsStep(state);
     dailyContractsStep(state);
     dailyScenarioStep(state);
+    dailyRivalStep(state);
     dailyUndeliverableStep(state);
     dailyCreditWarningStep(state);
   }
@@ -65,6 +67,7 @@ export function advanceOneHour(state: GameState): void {
     monthlyDiscoveryStep(state);
     monthlyFrontierStep(state);
     monthlyTownEventStep(state);
+    monthlyRivalStep(state);
     // Processed cargo's supply figures just changed (monthlyOutput), so the cached per-station
     // supply/accept map needs refreshing before tomorrow's accrual reads it.
     refreshStationEconomy(state);

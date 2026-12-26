@@ -16,6 +16,7 @@ import type { NewsItem } from "../sim/news";
 import type { Goal } from "../sim/goals/types";
 import type { BoardState } from "../sim/board";
 import type { ContractsState } from "../sim/contracts/types";
+import type { RivalState } from "../sim/rival/types";
 import type { TownEventsState } from "../sim/townEvents";
 import type { ScenarioRun } from "../sim/scenario";
 import type { HistoryState } from "../sim/history";
@@ -162,6 +163,8 @@ interface SerializedGameStateBase<TTrain> {
   /** Added in Phase 111 without a version bump: absent in older saves, which get their first meeting and event later. */
   board?: BoardState;
   townEvents?: TownEventsState;
+  /** Added in Phase 113 without a version bump: absent = a game without a rival railway. */
+  rival?: RivalState;
   /** Added in Phase 109 without a version bump: absent = a game from before maps had their own rate level (1). */
   rateLevel?: number;
   /** Added in Phase 46 without a version bump: absent = not a scenario game. */

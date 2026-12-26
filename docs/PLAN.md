@@ -3542,3 +3542,10 @@ decide anything. Status: [x] board meeting every five years, three courses, each
 Owner (2026-12-25): "yes, start on the gold goals", "fix the goals if they're too high, then merge". Branch `claude/gold-goals`. The goals were set on two to six
 games a map and judged by the same ones. Status: [x] six games a real map and eight a random start set them [x] other games judge them, six and twelve
 [x] random games run all fifty years [x] Britain and the American West set a second time [x] all maps together inside the target
+
+## Phase 113 — A rival railway (trial)
+
+Owner (2026-12-26): "it does not feel really exciting to play...", then "yes, build the rival trial on US West". Branch `claude/rival-trial`. One opponent, on the
+American West only, off unless chosen on New Game. If it is not more fun it goes. Status: [x] it is founded, surveys, builds and earns [x] first in a town gets the better
+deal, shared towns split their travellers [x] sold in quarters, bids for a player far behind [x] on the map, in headlines and in a panel
+[ ] played by the owner [ ] keep, change or drop

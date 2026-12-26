@@ -15,6 +15,7 @@ import { contractFocusTile, describeContractShort } from "./contractStrings";
 import { formatMoney } from "./format";
 import { calendarFromTicks } from "../sim/time";
 import { openBoardPanel } from "./boardPanel";
+import { rivalHeadline, rivalSub } from "./rivalStrings";
 import { cardList, cardRow } from "./components/cardRow";
 import { emptyState } from "./components/emptyState";
 import type { Tone } from "./components/tone";
@@ -142,6 +143,8 @@ export function formatNewsItem(state: GameState, item: NewsItem): string {
       return strings.news.kinds.competition[item.mode];
     case "board":
       return strings.news.kinds.board;
+    case "rival":
+      return `${rivalHeadline(state, item)}. ${rivalSub(state, item)}`;
     case "townEvent":
       return describeTownEvent(state, item.event, item.phase === "start");
     case "contract": {
@@ -172,6 +175,7 @@ export function newsFocusTile(state: GameState, item: NewsItem): { x: number; y:
       const industry = state.industries.find((i) => i.id === item.industryId);
       return industry ? { x: industry.x, y: industry.y } : null;
     }
+    case "rival":
     case "cityFounded":
     case "cityGrowth":
     case "civicInvestment": {
@@ -219,6 +223,7 @@ const NEWS_ICONS: Record<NewsItem["kind"], { icon: IconName; tone: Tone }> = {
   competition: { icon: "warning", tone: "brass" },
   board: { icon: "goals", tone: "brass" },
   townEvent: { icon: "city", tone: "go" },
+  rival: { icon: "goals", tone: "brass" },
 };
 
 /** Good and neutral news does not come with the red edge of trouble (Phase 111). */

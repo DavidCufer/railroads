@@ -82,6 +82,8 @@ import { addExpense, computeCreditLimit } from "./finance/ledger";
 import { issueLoan, repayPrincipal } from "./finance/credit";
 import { emptyTrainProfit, recordTrainRepair } from "./trains/profit";
 import { DAYS_PER_YEAR, HOURS_PER_DAY } from "./time";
+import { buyRivalImpl } from "./rival/merge";
+import { applyRivalShare } from "./rival/share";
 import { dropCarCargo } from "./trains/loading";
 import { carPrice, carPriceOf, newCar, newCarCapacity } from "./trains/capacity";
 import { tileXY } from "./trains/geometry";
@@ -128,7 +130,8 @@ export type CommandReasonCode =
   | "civic-investment-cooldown"
   | "invalid-contract"
   | "too-many-contracts"
-  | "course-not-offered";
+  | "course-not-offered"
+  | "rival-not-for-sale";
 
 export type CommandResult = { ok: true; cost: number } | { ok: false; reason: CommandReasonCode };
 
@@ -742,6 +745,7 @@ export function refreshStationEconomy(state: GameState): void {
     collectPickups(state),
   );
   applyTownEvent(state);
+  applyRivalShare(state);
 }
 
 export interface StationBuildPlan {
@@ -1649,6 +1653,11 @@ export function chooseCourse(state: GameState, course: CourseId): CommandResult 
   return chooseCourseImpl(state, course)
     ? { ok: true, cost: 0 }
     : { ok: false, reason: "course-not-offered" };
+}
+
+/** Buys a quarter of the rival railway; the last one brings its lines, stations and trains (Phase 113). */
+export function buyRivalQuarter(state: GameState): CommandResult {
+  return buyRivalImpl(state);
 }
 
 /** Accepts an open offer; only deliveries and track after this moment count towards it. */

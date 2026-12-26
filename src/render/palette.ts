@@ -155,3 +155,8 @@ export const INDUSTRY_COLORS = {
   water: "#4F86B5",
   flame: "#E0863C",
 };
+
+/** Phase 113: the rival railway's livery. */
+export const RIVAL_COLOR = "#7A3FB5";
+export const RIVAL_LIGHT = "#D9B8FF";
+export const RIVAL_BALLAST = "#8D8173";

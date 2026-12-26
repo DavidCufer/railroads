@@ -18,6 +18,7 @@ export function openGameOver(
   handlers: GameOverHandlers,
 ): HTMLElement {
   const t = strings.gameOver;
+  const taken = state.rival?.status === "tookOver";
   const best = Math.max(netWorth(state), ...state.finance.netWorthHistory.map((s) => s.netWorth));
   const months = Math.floor(state.ticks / (HOURS_PER_DAY * DAYS_PER_MONTH));
   const root = h(
@@ -26,7 +27,8 @@ export function openGameOver(
     h(
       "div",
       { className: "game-over-card" },
-      h("h2", null, t.title),
+      h("h2", null, taken ? strings.rival.gameOver : t.title),
+      taken ? h("p", null, strings.rival.gameOverNote(strings.rival.name)) : null,
       h(
         "ul",
         null,

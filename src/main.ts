@@ -150,6 +150,10 @@ import { advanceOneHour } from "./sim/tick";
 import type { TrainOrder } from "./sim/trains/types";
 import type { Station } from "./sim/stations/types";
 import { debugTriggerCrash, installErrorBoundary } from "./ui/errorBoundary";
+import { dismissHeadlines, showRivalHeadline } from "./ui/rivalHeadline";
+import { createRivalButton, openRivalPanel } from "./ui/rivalPanel";
+import { drawRivalTrack, drawRivalTrains, rivalTargets } from "./render/rival";
+import { RIVAL_COLOR } from "./render/palette";
 import { announceNewEngine, dismissNewEngineCard } from "./ui/newEngineCard";
 import { closeSheet } from "./ui/sheet";
 import { openRosterSheet } from "./ui/roster";
@@ -461,6 +465,8 @@ function main(): void {
     closePanel(true);
     closeSheet();
     dismissNewEngineCard();
+    dismissHeadlines();
+    rivalButton.refresh(state);
     clearYearReportBadge();
     syncBoardBadge(state);
     gameOverEl?.remove();
@@ -1379,11 +1385,16 @@ function main(): void {
     if (state.pendingNews.length > 0) {
       const sounds = new Set(state.pendingNews.map(newsSound));
       if (sounds.has("alarm")) play("alarm");
+      else if (sounds.has("fanfare")) play("fanfare");
       else if (sounds.has("telegraph")) play("telegraph");
       for (const item of state.pendingNews) {
         // A new locomotive model gets an announcement card (STYLE §11.4) instead of a toast.
         if (item.kind === "newLocomotive") {
           announceNewEngine(ui, item.locoId, () => openRosterSheet(ui, state));
+        } else if (item.kind === "rival") {
+          const at = newsFocusTile(state, item);
+          if (item.event !== "tookOver")
+            showRivalHeadline(ui, state, item, () => (at ? focusTile(at) : openRival()));
         } else if (item.kind === "addTrain" && showHintCard(ui, formatNewsItem(state, item))) {
           // Phase 47: the first "add a train" hint is a card, not a toast (it stays in News as well).
         } else {
@@ -1423,6 +1434,7 @@ function main(): void {
       state.pendingNews.length = 0;
       newsButton.refreshBadge(state);
       contractsButton.refreshBadge(state);
+      rivalButton.refresh(state);
     }
 
     if (state.pendingGoalCelebrations.length > 0 && !isPanelOpen()) {
@@ -1496,6 +1508,7 @@ function main(): void {
           overlayState.heatmapCargo,
         );
       }
+      drawRivalTrack(ctx, camera, viewportW, viewportH, state);
       drawStations(ctx, camera, viewportW, viewportH, stationWorldOf(state));
       if (stationPickHandler) {
         drawPickHighlights(
@@ -1535,6 +1548,7 @@ function main(): void {
       if (overlayState.trainProfit) {
         drawTrainProfitOverlay(ctx, camera, viewportW, viewportH, state.trains, state.ticks);
       }
+      drawRivalTrains(ctx, camera, viewportW, viewportH, state, alpha);
       drawTrains(
         ctx,
         camera,
@@ -1572,6 +1586,7 @@ function main(): void {
         ...scenarioTargets(state),
         ...eventTargets(state),
       ]);
+      drawGoalMarkers(ctx, camera, viewportW, viewportH, rivalTargets(state), RIVAL_COLOR);
       if (ghost) drawBuildPreview(ctx, camera, viewportW, viewportH, state.map.width, ghost);
       if (stationPreview) {
         drawStationCatchment(ctx, camera, viewportW, viewportH, state.map.width, stationPreview);
@@ -1638,6 +1653,9 @@ function main(): void {
           state.mapContentVersion,
           undefined,
           scenarioTargets(state),
+          state.rival?.status === "running"
+            ? state.rival.lines.map((l) => l.path.slice(0, Math.floor(l.built) + 1))
+            : [],
         );
       }
       fps.sampleRenderDuration(performance.now() - renderStart);
@@ -1727,6 +1745,9 @@ function main(): void {
     openContractsPanel(ui, state, () => contractsButton.refreshBadge(state), focusTile);
     contractsButton.refreshBadge(state);
   });
+  const openRival = (): void => openRivalPanel(ui, state, focusTile);
+  const rivalButton = createRivalButton(floatingPill, openRival);
+  rivalButton.refresh(state);
   const newsButton = createNewsButton(floatingPill, () => {
     openNewsPanel(ui, state, () => newsButton.refreshBadge(state), focusTile);
     newsButton.refreshBadge(state);
@@ -1817,6 +1838,7 @@ function main(): void {
             startYear?: number;
             region?: RegionId;
             difficulty?: Difficulty;
+            rival?: boolean;
           }) => void;
           /** Debug (Phase 46): starts a scenario by id. */
           startScenario: (id: string) => void;
@@ -2044,6 +2066,7 @@ function main(): void {
             region: options.region,
             ...(options.startYear !== undefined ? { startYear: options.startYear } : {}),
             ...(options.difficulty !== undefined ? { difficulty: options.difficulty } : {}),
+            ...(options.rival ? { rival: true } : {}),
           });
           return;
         }

@@ -13,6 +13,7 @@ export function drawGoalMarkers(
   viewportW: number,
   viewportH: number,
   targets: ReadonlyArray<{ x: number; y: number }>,
+  color: string = GOAL_FLAG_COLOR,
 ): void {
   if (targets.length === 0) return;
   ctx.save();
@@ -43,14 +44,14 @@ export function drawGoalMarkers(
     ctx.closePath();
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillStyle = GOAL_FLAG_COLOR;
+    ctx.fillStyle = color;
     ctx.fill();
-    ctx.strokeStyle = GOAL_FLAG_COLOR;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     pole();
     ctx.beginPath();
     ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = GOAL_FLAG_COLOR;
+    ctx.fillStyle = color;
     ctx.fill();
     ctx.strokeStyle = GHOST_CASING_COLOR;
     ctx.lineWidth = 1.5;

@@ -10,6 +10,7 @@ import type { CityTier } from "../data/cities";
 import type { GoalTier } from "../data/goals";
 import type { Contract } from "./contracts/types";
 import type { GameState } from "./state";
+import type { RivalEvent } from "./rival/types";
 import type { TownEvent } from "./townEvents";
 import { HOURS_PER_DAY } from "./time";
 
@@ -47,6 +48,14 @@ export type NewsPayload =
   | { kind: "board" }
   /** Phase 111: a town event announced (`ahead`) or begun; `event` is a snapshot. */
   | { kind: "townEvent"; phase: "ahead" | "start"; event: TownEvent }
+  /** Phase 113: the rival railway; `cityId` is the town it is about, `amount` what was paid. */
+  | {
+      kind: "rival";
+      event: RivalEvent;
+      cityId?: number;
+      otherCityId?: number;
+      amount?: number;
+    }
   /** Phase 45: `contract` is a snapshot at the time; `money` is the reward offered/paid, or the penalty. */
   | {
       kind: "contract";

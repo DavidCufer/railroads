@@ -203,7 +203,7 @@ function worldToScreenScaled(
 }
 
 /** Pixel ratio the cached sprites are baked at: the map canvas's (capped, see `devicePixelRatioNow`). */
-function spriteDpr(): number {
+export function spriteDpr(): number {
   return devicePixelRatioNow();
 }
 

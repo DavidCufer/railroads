@@ -18,6 +18,8 @@ import type { Washout } from "./track/washout";
 import type { Train } from "./trains/types";
 import { createFinanceState, type FinanceState } from "./finance/types";
 import type { NewsItem } from "./news";
+import { createRival } from "./rival/create";
+import type { RivalState } from "./rival/types";
 import { getRegion, loadRegion, type PendingCityFounding, type RegionId } from "./regions";
 import { createGoalsForNewGame } from "./goals/generate";
 import type { Goal } from "./goals/types";
@@ -189,6 +191,10 @@ export interface GameState {
   board?: BoardState;
   /** The fair, boom or harvest announced or going on (Phase 111, src/sim/townEvents.ts). */
   townEvents?: TownEventsState;
+  /** The rival railway, if this game has one (Phase 113, src/sim/rival). */
+  rival?: RivalState;
+  /** Tiles that carry another company's track, in the rival's own copy of the world only (src/sim/rival/network.ts). */
+  foreignTrack?: ReadonlySet<number>;
   /** Yearly snapshots, key events and achievements (Phase 46, src/sim/history). */
   history: HistoryState;
   /** The scenario this game was started from (Phase 46), if any. */
@@ -212,6 +218,8 @@ export interface RandomNewGameOptions extends BaseNewGameOptions, MapGenOptions 
  * options (size/waterLevel/...) don't apply. */
 export interface RegionNewGameOptions extends BaseNewGameOptions {
   region: RegionId;
+  /** Phase 113: another railway builds on the same map (`RIVAL_REGIONS`). */
+  rival?: boolean;
 }
 
 export type NewGameOptions = RandomNewGameOptions | RegionNewGameOptions;
@@ -298,6 +306,7 @@ export function createGameState(options: NewGameOptions): GameState {
     townEvents: createTownEvents(options.seed),
     history: createHistory(),
   };
+  if (options.region && options.rival) state.rival = createRival(options.seed);
   startHistory(state);
   state.goals = createGoalsForNewGame(state, regionId);
   const scenario = options.scenarioId ? scenarioById(options.scenarioId) : undefined;

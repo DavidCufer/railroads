@@ -538,6 +538,8 @@ export const LOCO_OVERHAUL_MIN_AGE = 10;
  * needed an Act of Parliament, and the bill for land grew with the town it ran through: a few percent of the track
  * cost across farmland, many times it inside a great city. */
 export const LAND_BASE_PER_TILE = 250;
+/** Phase 113: the price (1830 dollars) of a tile that carries another railway's track. */
+export const FOREIGN_TRACK_TOLL = 5_000;
 /** Land value multiplier near a city: `1 + (density / LAND_DENSITY_REF) ^ LAND_DENSITY_EXPONENT`, where density is
  * people per tile of the city's built-up area, spread out with a Gaussian of radius `cityLandRadiusTiles(pop)`. */
 export const LAND_DENSITY_REF = 300;
