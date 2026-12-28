@@ -157,6 +157,11 @@ export const INDUSTRY_COLORS = {
 };
 
 /** Phase 113: the rival railway's livery. */
-export const RIVAL_COLOR = "#7A3FB5";
-export const RIVAL_LIGHT = "#D9B8FF";
+/** The rival railway's colours, by its president: the line, its light, its roofs. */
+const RIVAL_PAINT = {
+  crane: { color: "#7A3FB5", light: "#D9B8FF", roof: "#8D57C4" },
+  vane: { color: "#A8285F", light: "#FFC1DA", roof: "#C4477C" },
+  stahl: { color: "#B85310", light: "#FFCF9F", roof: "#D9701F" },
+} as const;
+export const rivalColors = (who?: keyof typeof RIVAL_PAINT) => RIVAL_PAINT[who ?? "crane"];
 export const RIVAL_BALLAST = "#8D8173";

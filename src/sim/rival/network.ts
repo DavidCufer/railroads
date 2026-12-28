@@ -4,10 +4,14 @@
  */
 import { createContractsState } from "../contracts/types";
 import { cityTile, tileDistance } from "../contracts/places";
-import type { City } from "../economy/types";
+import type { City, Industry } from "../economy/types";
+import { STATION_TYPE_DEFS } from "../../data/stations";
+import { stationCatchmentTiles } from "../stations/placement";
 import { createFinanceState } from "../finance/types";
 import { DIRS8, inBounds, tileIndex } from "../map/grid";
-import { suggestLegalConnection } from "../trackSuggest";
+import { computeBuildPlan } from "../commands";
+import { landPrices } from "../economy/land";
+import { WORLD_SCALE } from "../../data/scale";
 import { evaluatePath, isLand } from "../track/cost";
 import { directionIndex, TrackGraph } from "../track/graph";
 import { findBuildPath } from "../track/pathfind";
@@ -20,20 +24,24 @@ const worlds = new WeakMap<RivalState, { key: string; world: GameState }>();
 
 /** The rival's own world. Built again when a line is added or the player's track changed. */
 export function rivalWorld(state: GameState, rival: RivalState): GameState {
-  const key = `${rival.lines.length}:${rival.towns.length}`;
+  const key = `${rival.lines.length}:${rival.towns.length}:${rival.revision ?? 0}`;
   const known = worlds.get(rival);
   if (known?.key === key) {
     Object.assign(known.world, { ticks: state.ticks, foreignTrack: tilesOf(state.trackGraph) });
     return known.world;
   }
+  const stationTiles = [
+    ...rival.towns.map((t) => t.tile),
+    ...rival.lines.flatMap((l) => (l.freight ? [l.freight.fromTile, l.freight.toTile] : [])),
+  ];
   const world: GameState = {
     ...state,
     cash: 1e12,
     difficulty: "normal",
     trackGraph: new TrackGraph(),
-    stations: rival.towns.map((t, id) => ({
+    stations: stationTiles.map((tile, id) => ({
       id,
-      tile: t.tile,
+      tile,
       type: "station",
       name: "",
       hasEngineShed: true,
@@ -117,20 +125,50 @@ export interface RivalPlan {
   path: number[];
   cost: number;
 }
+/** Where its station stands at a mine or works: within reach of a station there, nearest the side of `towards`. */
+export function industrySite(state: GameState, industry: Industry, towards: number) {
+  const { map } = state;
+  const w = map.width;
+  const taken = tilesOf(state.trackGraph);
+  for (const s of state.stations) taken.add(s.tile);
+  const home = tileIndex(map, industry.x, industry.y);
+  return stationCatchmentTiles(map, home, STATION_TYPE_DEFS.station.catchmentRadius)
+    .filter(
+      (t) =>
+        isLand(map, t) &&
+        (map.cityId[t] ?? -1) < 0 &&
+        (map.industryId[t] ?? -1) < 0 &&
+        !taken.has(t),
+    )
+    .map((t) => ({ t, d: tileDistance(w, t, towards) + 1.5 * tileDistance(w, t, home) }))
+    .sort((a, b) => a.d - b.d || a.t - b.t)[0]?.t;
+}
+
 /** The line from a station of the rival to `goal`, by the rules every builder has; null where none is possible. */
 export function planLine(state: GameState, rival: RivalState, from: number, goal: number) {
   const world = rivalWorld(state, rival);
   const { year } = calendarFromTicks(state.startYear, state.ticks);
-  const found = suggestLegalConnection(world, from, goal, year);
-  // near the goal is not enough: the station stands there
-  if (!found || found.path.at(-1) !== goal) return null;
-  return { path: found.path, cost: found.plan.cost } satisfies RivalPlan;
+  // the plain search only: looking for a way round its own junctions can take seconds
+  const path = findBuildPath(state.map, from, goal, year, {
+    respectTurns: {
+      graph: world.trackGraph,
+      stationTiles: new Set(world.stations.map((s) => s.tile)),
+    },
+    land: landPrices(world),
+    searchPadding: 6 * WORLD_SCALE,
+  });
+  if (!path || path.length < 2) return null;
+  const plan = computeBuildPlan(world, path);
+  if (!plan.valid || plan.toBuild.length === 0) return null;
+  return { path, cost: plan.cost } satisfies RivalPlan;
 }
 
 /** Station to station over the rival's track. */
 export function lineRoute(state: GameState, rival: RivalState, line: RivalLine): number[] {
   const world = rivalWorld(state, rival);
-  const [a, b] = [line.a, line.b].map((id) => rival.towns.find((t) => t.cityId === id)!.tile);
+  const [a, b] = line.freight
+    ? [line.freight.fromTile, line.freight.toTile]
+    : [line.a, line.b].map((id) => rival.towns.find((t) => t.cityId === id)!.tile);
   const { year } = calendarFromTicks(state.startYear, state.ticks);
   return (
     findBuildPath(state.map, a!, b!, year, { existingAnyTrack: world.trackGraph }) ?? line.path

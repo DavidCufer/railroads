@@ -27,7 +27,6 @@ import {
   MINIMAP_VIEWPORT_BORDER,
   GHOST_CASING_COLOR,
   GOAL_FLAG_COLOR,
-  RIVAL_COLOR,
 } from "./palette";
 
 const WATER_ID = terrainId("water");
@@ -103,6 +102,7 @@ export class MiniMapRenderer {
     industries: readonly Industry[],
     sizePx: number,
     rivalLines: ReadonlyArray<readonly number[]>,
+    rivalColor: string,
   ): HTMLCanvasElement {
     const map = this.map;
     const aspect = map.height / map.width;
@@ -183,7 +183,7 @@ export class MiniMapRenderer {
     cctx.stroke();
 
     // Phase 113: the rival's lines.
-    cctx.strokeStyle = RIVAL_COLOR;
+    cctx.strokeStyle = rivalColor;
     cctx.lineWidth = 1.5;
     cctx.beginPath();
     for (const line of rivalLines)
@@ -275,11 +275,12 @@ export class MiniMapRenderer {
     sizePx: number = minimapSize(viewportH),
     targets: ReadonlyArray<{ x: number; y: number }> = [],
     rivalLines: ReadonlyArray<readonly number[]> = [],
+    rivalColor = "",
   ): void {
     const rect = this.screenRect(viewportH, sizePx);
-    const key = `${sizePx}|${trackVersion}|${mapContentVersion}|${rivalLines.map((l) => l.length).join()}`;
+    const key = `${sizePx}|${trackVersion}|${mapContentVersion}|${rivalColor}|${rivalLines.map((l) => l.length).join()}`;
     if (!this.cache || this.cacheKey !== key) {
-      this.cache = this.buildCache(trackGraph, cities, industries, sizePx, rivalLines);
+      this.cache = this.buildCache(trackGraph, cities, industries, sizePx, rivalLines, rivalColor);
       this.cacheKey = key;
     }
 

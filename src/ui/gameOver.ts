@@ -4,6 +4,7 @@ import { DAYS_PER_MONTH, HOURS_PER_DAY } from "../sim/time";
 import type { GameState } from "../sim/state";
 import { formatMoney } from "./format";
 import { h } from "./h";
+import { rivalName } from "./rivalStrings";
 import { strings } from "./strings";
 
 export interface GameOverHandlers {
@@ -28,7 +29,7 @@ export function openGameOver(
       "div",
       { className: "game-over-card" },
       h("h2", null, taken ? strings.rival.gameOver : t.title),
-      taken ? h("p", null, strings.rival.gameOverNote(strings.rival.name)) : null,
+      taken ? h("p", null, strings.rival.gameOverNote(rivalName(state))) : null,
       h(
         "ul",
         null,

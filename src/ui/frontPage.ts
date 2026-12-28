@@ -17,6 +17,7 @@ import { formatDate, formatMoney } from "./format";
 import { describeGoal } from "./goalStrings";
 import { h } from "./h";
 import { story } from "./storyStrings";
+import { rivalName } from "./rivalStrings";
 import { strings } from "./strings";
 
 /** A tap in the first moments is a tap that was meant for the map. */
@@ -69,7 +70,7 @@ function momentPage(state: GameState, moment: Moment): Page {
     case "million":
       return { headline: t.million, line: t.millionLine(formatMoney(moment.amount ?? 0)) };
     case "rivalBought":
-      return { headline: t.rival(strings.rival.name), line: t.rivalLine };
+      return { headline: t.rival(rivalName(state)), line: t.rivalLine };
     case "anniversary":
       return {
         headline: t.anniversary(moment.amount ?? 25),

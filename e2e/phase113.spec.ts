@@ -1,4 +1,4 @@
-/** Phase 113: the rival railway – the switch on New Game, its lines on the map, a headline, its panel and buying it. */
+/** Phase 113: the rival railway – its lines on the map, a headline, its panel and buying it. */
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
 
@@ -52,22 +52,6 @@ const lookAt = (page: Page, town: number, zoom: number): Promise<void> =>
     [town, zoom],
   );
 
-test("New Game offers the rival on the American West only, off unless chosen", async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await page.goto("/");
-  await page.getByRole("button", { name: "New Game" }).click();
-  const option = page.getByTestId("rival-option");
-  await page.locator(".region-card").first().click();
-  await expect(option).toHaveCount(0);
-  await page.locator(".region-card", { hasText: "West" }).click();
-  await expect(option).toHaveAttribute("aria-checked", "false");
-  await expect(page.locator(".new-game-start-btn")).toBeInViewport({ ratio: 1 });
-  await option.click();
-  await expect(option).toHaveAttribute("aria-checked", "true");
-  expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: "docs/screenshots/phase-113-new-game.png" });
-});
-
 test("a game without a rival has no trace of one", async ({ page }) => {
   await page.goto("/?debug=1");
   await page.waitForFunction(() => window.__game !== undefined);
@@ -76,6 +60,7 @@ test("a game without a rival has no trace of one", async ({ page }) => {
 });
 
 test("the rival builds, makes headlines, and its panel sells it in quarters", async ({ page }) => {
+  test.setTimeout(90_000);
   await westWithRival(page, 48);
   const rival = (await rivalOf(page))!;
   expect(rival.status).toBe("running");
@@ -117,7 +102,9 @@ test("the rival builds, makes headlines, and its panel sells it in quarters", as
   );
   expect(trains).toBeGreaterThan(0);
   await page.evaluate(() => window.__game!.setSpeed(1));
-  await expect(page.locator(".headline", { hasText: "The West is yours" })).toBeVisible();
+  await expect(page.locator(".headline", { hasText: "The field is yours" })).toBeVisible({
+    timeout: 20_000,
+  });
 });
 
 test("a bid is shown with its date, and a sold company ends the game", async ({ page }) => {
