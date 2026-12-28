@@ -205,6 +205,14 @@ export interface GameWindow {
   getMiniMapRect: () => { x: number; y: number; width: number; height: number };
   tapMiniMap: (x: number, y: number) => void;
   getChunkCacheStats: () => { terrainChunks: number; trackChunks: number };
+  getMusic: () => {
+    level: string;
+    state: string;
+    piece: string | null;
+    notes: number;
+    ducked: boolean;
+    bufferBytes: number;
+  };
   getFloatingLabelCount: () => number;
   getNewsCount: () => number;
   getNetWorthHistoryCount: () => number;

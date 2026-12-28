@@ -34,7 +34,7 @@ export function openTitleScreen(
   handlers: TitleScreenHandlers,
   screen?: "scenarios",
 ): void {
-  const root = h("div", { className: "title-screen" });
+  const root = h("div", { className: "title-screen title-root" });
   container.appendChild(root);
 
   // Full-bleed engraved scene (STYLE §12): a steam locomotive with a smoke trail, running only

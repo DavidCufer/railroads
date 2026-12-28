@@ -199,7 +199,7 @@ import { scenarioDefOf, scenarioTargets } from "./sim/scenario";
 import { scenarioById, scenarioNewGameOptions } from "./data/scenarios";
 import { setStaleReservationReporter } from "./sim/trains";
 import { App } from "@capacitor/app";
-import { loadSettings, type Settings } from "./ui/settings";
+import { loadSettings, saveSettings, type Settings } from "./ui/settings";
 import { renderSettingsScreen } from "./ui/settingsScreen";
 import { renderSaveLoadScreen } from "./ui/saveLoadScreen";
 import { drawGridOverlay } from "./render/overlays";
@@ -208,6 +208,7 @@ import { finishIntro, startIntro, withIntro } from "./ui/intro";
 import { audioState, initAudio, play, setSoundLevel } from "./audio/engine";
 import { coinSound, newsSound } from "./audio/eventSounds";
 import { updateMapSounds } from "./audio/mapSounds";
+import { initMusic, musicState, setMusicLevel } from "./audio/music/player";
 
 const RIVER_ID = terrainId("river");
 const WATER_ID = terrainId("water");
@@ -1322,9 +1323,24 @@ function main(): void {
   function applySettings(): void {
     ui.style.setProperty("--ui-scale", String(settings.uiScale));
     setSoundLevel(settings.sound);
+    setMusicLevel(settings.music);
   }
   applySettings();
   initAudio();
+  initMusic(() => ({
+    title: ui.querySelector(".title-root") !== null,
+    year: currentYear(),
+    trouble: state.finance.negativeCashMonths > 0 && !state.finance.bankrupt,
+  }));
+  // The player is asked for the level, not `settings`: the title screen's Settings changes it too.
+  let musicWas = settings.music === "off" ? "normal" : settings.music;
+  function toggleMusic(): void {
+    const now = musicState().level;
+    if (now !== "off") musicWas = now;
+    settings = { ...loadSettings(), music: now === "off" ? musicWas : "off" };
+    saveSettings(settings);
+    setMusicLevel(settings.music);
+  }
   ui.addEventListener("click", (e) => {
     const on = (e.target as Element | null)?.closest("button, [role='button'], .toggle-row");
     if (on && !(on as HTMLButtonElement).disabled) play("click");
@@ -1727,6 +1743,8 @@ function main(): void {
         },
         onSaveGame: () => openSaveScreen(),
         onOpenSettings: () => openSettingsOverlay(),
+        isMusicOn: () => musicState().level !== "off",
+        onToggleMusic: toggleMusic,
         onMainMenu: () => openMainMenu(),
         onOpenRoster: () => openRosterSheet(ui, state),
         onOpenHelp: () => openHelpPanel(ui),
@@ -1931,6 +1949,7 @@ function main(): void {
           debugOpenCity: (cityId: number) => void;
           /** Test-only (Phase 103): which sounds have played and which loops are on. */
           getAudio: () => ReturnType<typeof audioState>;
+          getMusic: () => ReturnType<typeof musicState>;
           /** Test-only: shows a toast. */
           debugToast: (message: string, kind?: "info" | "warn") => void;
           debugBreakdown: (trainId: number, days: number) => void;
@@ -2206,6 +2225,7 @@ function main(): void {
       debugOpenTrain: (trainId) => openTrainPanel(ui, state, trainId),
       debugOpenCity: (cityId) => openCityPanel(ui, state, cityId, openStationById),
       getAudio: audioState,
+      getMusic: musicState,
       debugToast: (message, kind) => showToast(ui, message, kind),
       debugBreakdown: (trainId, days) => {
         const t = state.trains.find((tr) => tr.id === trainId);

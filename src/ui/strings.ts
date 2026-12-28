@@ -40,6 +40,7 @@ export const strings = {
   },
   menu: {
     title: "Menu",
+    music: (on: boolean) => (on ? "Music on" : "Music off"),
     game: "Game",
     saveGame: "Save Game",
     settings: "Settings",
@@ -1370,6 +1371,7 @@ export const strings = {
     quickBuildDesc: "Skip the confirm bar — releasing a drag builds immediately",
     sound: "Sound",
     soundNames: { off: "Off", low: "Low", normal: "Normal" },
+    music: "Music",
     grid: "Show tile grid",
     uiScale: "UI scale",
     uiScaleNames: { "0.85": "Small", "1": "Normal", "1.15": "Large" },

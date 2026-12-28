@@ -12,6 +12,8 @@ export const SOUND_LEVELS: readonly SoundLevel[] = ["off", "low", "normal"];
 export interface Settings {
   units: Units;
   sound: SoundLevel;
+  /** The soundtrack, apart from the effects. */
+  music: SoundLevel;
   grid: boolean;
   /** A CSS scale factor applied to the whole `#ui` overlay. */
   uiScale: number;
@@ -24,6 +26,7 @@ const STORAGE_KEY = "railroads.settings";
 export const DEFAULT_SETTINGS: Settings = {
   units: "kmh",
   sound: "normal",
+  music: "normal",
   grid: false,
   uiScale: 1,
 };
@@ -43,6 +46,9 @@ export function loadSettings(): Settings {
       sound: SOUND_LEVELS.includes(parsed.sound as SoundLevel)
         ? (parsed.sound as SoundLevel)
         : DEFAULT_SETTINGS.sound,
+      music: SOUND_LEVELS.includes(parsed.music as SoundLevel)
+        ? (parsed.music as SoundLevel)
+        : DEFAULT_SETTINGS.music,
       grid: typeof parsed.grid === "boolean" ? parsed.grid : DEFAULT_SETTINGS.grid,
       uiScale:
         typeof parsed.uiScale === "number" &&

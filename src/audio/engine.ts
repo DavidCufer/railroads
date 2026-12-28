@@ -157,6 +157,13 @@ export function isTooSoon(name: SoundName, at: number, last: number | undefined)
   return last !== undefined && at - last < (MIN_GAP[name] ?? 0);
 }
 
+let listener: ((name: SoundName, volume: number) => void) | null = null;
+
+/** The soundtrack listens, to step back under a fanfare or an alarm. */
+export function onPlayed(f: (name: SoundName, volume: number) => void): void {
+  listener = f;
+}
+
 export function play(name: SoundName, o: PlayOptions = {}): void {
   const c = context();
   if (!c || hidden) return;
@@ -164,6 +171,7 @@ export function play(name: SoundName, o: PlayOptions = {}): void {
   const at = Math.max(o.at ?? 0, c.currentTime);
   if (voices >= MAX_VOICES || isTooSoon(name, at, lastPlayed.get(name))) return;
   lastPlayed.set(name, at);
+  listener?.(name, o.volume ?? 1);
   const { source, gain, pan } = chain(c, name);
   gain.gain.value = GAIN[name] * (o.volume ?? 1);
   if (pan) pan.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0));
