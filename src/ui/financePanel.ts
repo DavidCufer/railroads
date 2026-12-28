@@ -25,7 +25,6 @@ import {
   yearColumns,
   type Column,
   type Item,
-  type LossReason,
   type Span,
 } from "../sim/finance/report";
 import type { GameState } from "../sim/state";
@@ -35,7 +34,7 @@ import { footerButton } from "./components/footer";
 import { meter } from "./components/meter";
 import { statRow, statTile } from "./components/statTile";
 import { lineChart } from "./financeCharts";
-import { financeStrings as F } from "./financeStrings";
+import { financeStrings as F, lossReasonText } from "./financeStrings";
 import {
   amount,
   barRow,
@@ -55,6 +54,7 @@ import { formatMoney, formatYearly } from "./format";
 import { h } from "./h";
 import { icon } from "./icons";
 import { openPanel } from "./panel";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 import { showToast } from "./toast";
 import { yearReportBadge } from "./yearReportBadge";
@@ -364,13 +364,6 @@ export function openFinancePanel(
     return body;
   }
 
-  function reasonText(r: LossReason): string {
-    if (r.kind === "new") return F.reason.new(r.months);
-    if (r.kind === "tooMany") return F.reason.tooMany(r.needed);
-    if (r.kind === "empty") return F.reason.empty(r.percent);
-    return F.reason[r.kind];
-  }
-
   function lineView(key: string): Node[] {
     const p = spanData(state, span).period;
     const line = lineWinners(state, p).rows.find((r) => r.key === key);
@@ -402,7 +395,7 @@ export function openFinancePanel(
           "div",
           { className: "fin-reason" },
           icon("warning", "icon-sm"),
-          h("span", null, reasonText(reason)),
+          h("span", null, lossReasonText(reason)),
           handlers
             ? h(
                 "button",
@@ -481,10 +474,16 @@ export function openFinancePanel(
       [C.repaid, -flow.repaid, "brass"],
       [C.refunds, flow.refunds, "brass"],
       [C.other, flow.other, "plain"],
+      // outside the 12 months the figures above count, as on the Money tab
+      [
+        panelStrings.thisMonthSoFar,
+        flow.thisMonth ?? 0,
+        (flow.thisMonth ?? 0) < 0 ? "signal" : "go",
+      ],
       [span === "lastYear" ? C.end : C.now, flow.end, "plain"],
     ];
     const scale = Math.max(1, flow.income, flow.running, Math.abs(flow.build), flow.borrowed);
-    const months = Math.min(11, state.finance.monthHistory.length);
+    const months = Math.min(12, state.finance.monthHistory.length);
     const from = monthColumns(state)[months];
     const list = rows.flatMap(([label, value, tone, block], i) => {
       const edge = i === 0 || i === rows.length - 1;
@@ -565,7 +564,7 @@ export function openFinancePanel(
         return {
           name: real ? lineName(r.stationIds) : F.items[r.key]!,
           value: r.profit,
-          note: reason && reasonText(reason),
+          note: reason && lossReasonText(reason),
           onClick: real ? () => push({ kind: "line", key: r.key }) : undefined,
           testId: "fin-line",
         };
@@ -580,7 +579,7 @@ export function openFinancePanel(
         return {
           name: id === undefined ? F.items["sold"]! : trainName(id),
           value: r.profit,
-          note: reason && reasonText(reason),
+          note: reason && lossReasonText(reason),
           onClick: id !== undefined && handlers ? () => handlers.openTrain(id) : undefined,
         };
       });

@@ -20,7 +20,12 @@ const BEFORE: Record<string, number> = {
   "new-engine": 11,
 };
 const MEASURED: Record<string, number> = {};
-const PHASE50_CEILING: Record<string, number> = { "new-engine": 8 };
+// Phase 114 (panel polish): an offer says "30 days to accept", not "30d", which read as the time to deliver.
+const PHASE50_CEILING: Record<string, number> = {
+  "new-engine": 8,
+  "contracts-offers": 28,
+  "contracts-accepted": 27,
+};
 
 async function words(page: Page, selector: string): Promise<number> {
   return page.evaluate((sel) => {

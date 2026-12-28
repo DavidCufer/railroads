@@ -11,7 +11,7 @@ export const strings = {
     rowTitle: (name: string, carried: number, demand: number, days: number) =>
       `${name}: carried ${carried} of ${demand} a month; the platform holds ${days} days of arrivals`,
     /** Train panel, first leg. The Route tab has room for the first figure only. */
-    trainLine: (carried: number, demand: number) => `Carries ${carried}/${demand}`,
+    trainLine: (carried: number, demand: number) => `${carried} of ${demand} travellers a month`,
     trainSentence: (carried: number, demand: number, more?: number) =>
       more === undefined
         ? `Carries ${carried} of ${demand} a month: full`
@@ -376,7 +376,6 @@ export const strings = {
     buyTitle: "Buy Train",
     /** On the disabled Next / Confirm button: a train with no cars earns nothing. */
     addACar: "Add cars",
-    needsEngineShed: "Needs an Engine Shed",
     locomotive: "Locomotive",
     cars: "Cars",
     orders: "Orders",
@@ -1011,7 +1010,7 @@ export const strings = {
       gold: "Gold",
     },
     complete: "Complete",
-    overdue: "Overdue",
+    overdue: "Late, still pays",
     /** Phase 30A: a goal pays in land (credit against land and way-leave bills). */
     reward: (amount: string) => `Reward: ${amount} land grant`,
     rewardReceived: "Land grant received",
@@ -1049,7 +1048,7 @@ export const strings = {
     abandon: "Give up",
     abandonConfirm: "Fine if you give up",
     daysLeft: (days: number) => `${days}d`,
-    expiresIn: (days: number) => `${days}d`,
+    expiresIn: (days: number) => `${days} day${days === 1 ? "" : "s"} to accept`,
     pays: (money: string) => money,
     paysUpTo: (money: string) => `≤ ${money}`,
     connected: "Connected",

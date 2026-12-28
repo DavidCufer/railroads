@@ -86,7 +86,8 @@ test("the title tune plays on the title screen and its sub-screens, not in the g
   await page.goto("/?debug=1");
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByTestId("menu-main").click();
-  await page.getByRole("button", { name: "Settings" }).click();
+  // the title's own button: the menu panel's "Settings" row is still sliding out for a moment
+  await page.locator(".title-btn", { hasText: "Settings" }).click();
   await expect.poll(async () => (await music(page)).piece).toBe("title");
   await expect.poll(async () => (await music(page)).notes, { timeout: 20_000 }).toBeGreaterThan(0);
   // Switched off here, the in-game menu says so.

@@ -79,12 +79,12 @@ test("a full Food Plant shows a full gauge", async ({ page }) => {
   await page.screenshot({ path: "docs/screenshots/phase-38-processor-full.png" });
 });
 
-test("a station without an Engine Shed shows a disabled Buy Train and why", async ({ page }) => {
+test("a station without an Engine Shed offers to build it, then Buy Train", async ({ page }) => {
   await openStationBy(page, "farm", false); // the first station gets the shed
   await openStationBy(page, "foodPlant", false, false);
   const shed = await page.evaluate(() => window.__game!.getStations().slice(-1)[0]!.hasEngineShed);
   expect(shed).toBe(false);
-  await expect(page.locator(".station-buy-train-btn")).toBeDisabled();
-  await expect(page.locator(".station-no-shed")).toHaveText("Needs an Engine Shed");
+  await expect(page.locator(".station-buy-train-btn")).toHaveCount(0);
+  await expect(page.locator(".station-build-shed-btn")).toContainText("Build Engine Shed · $");
   await page.screenshot({ path: "docs/screenshots/phase-38-no-engine-shed.png" });
 });

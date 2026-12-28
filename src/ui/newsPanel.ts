@@ -28,7 +28,8 @@ import { closePanel, openPanel } from "./panel";
 import { trainWeightBridgeBlock } from "../sim/trains/bridgeBlock";
 import { suggestPassingLoop } from "../sim/loopSuggest";
 import { worksStrings } from "./worksStrings";
-import { diagnoseJam } from "./jamDiagnosis";
+import { diagnoseJam, queueFix } from "./jamDiagnosis";
+import { panelStrings } from "./panelStrings";
 import { openTrainListPanel, openTrainPanel } from "./trainPanels";
 import { strings } from "./strings";
 import { loadSettings } from "./settings";
@@ -74,9 +75,14 @@ export function formatNewsItem(state: GameState, item: NewsItem): string {
       const near = nearestStationName(state, item.tile);
       const jam = diagnoseJam(state, item.tile);
       if (jam.trains < 2) return strings.news.kinds.trafficJam(near);
-      return jam.singleTrack
-        ? strings.news.kinds.trafficJamSingle(jam.trains, near)
-        : strings.news.kinds.trafficJamBusy(jam.trains, near);
+      if (jam.singleTrack) return strings.news.kinds.trafficJamSingle(jam.trains, near);
+      // "add platforms" only where bigger platforms can be bought and are the fix
+      const fix = queueFix(state, item.tile).kind;
+      return fix === "upgrade"
+        ? strings.news.kinds.trafficJamBusy(jam.trains, near)
+        : fix === "signals"
+          ? panelStrings.jamSignals(jam.trains, near)
+          : panelStrings.jamQueue(jam.trains, near);
     }
     case "works":
       return worksStrings.news(item.what, nearestStationName(state, item.tile), item.cost);
@@ -288,6 +294,8 @@ export function openNewsPanel(
   state: GameState,
   onChange: () => void = () => {},
   onFocus?: (tile: { x: number; y: number }) => void,
+  /** Phase 114: opens a station at its Build tab (a queue warning's upgrade, ready to pay). */
+  onUpgrade?: (stationId: number) => void,
 ): void {
   const unreadFrom = state.newsReadUpTo;
   const items = foldNews(state, state.news);
@@ -317,8 +325,15 @@ export function openNewsPanel(
                 "trainId" in item && state.trains.some((t) => t.id === item.trainId)
                   ? item.trainId
                   : undefined;
+              const jam =
+                item.kind === "trafficJam" && onUpgrade ? diagnoseJam(state, item.tile) : null;
+              const queue =
+                jam && jam.trains >= 2 && !jam.singleTrack && item.kind === "trafficJam"
+                  ? queueFix(state, item.tile)
+                  : null;
+              const upgrade = queue?.kind === "upgrade" ? queue.stationId : undefined;
               return cardRow({
-                className: `news-item${item.id > unreadFrom ? " unread" : ""}${focusTile || editTrain !== undefined || item.kind === "layUpHint" ? " tappable" : ""}`,
+                className: `news-item${item.id > unreadFrom ? " unread" : ""}${focusTile || editTrain !== undefined || item.kind === "layUpHint" || upgrade !== undefined ? " tappable" : ""}`,
                 ...(editTrain !== undefined
                   ? {
                       chevron: true,
@@ -327,27 +342,35 @@ export function openNewsPanel(
                         openTrainPanel(container, state, editTrain);
                       },
                     }
-                  : item.kind === "board" && state.board?.offer.length
-                    ? { chevron: true, onClick: () => openBoardPanel(container, state) }
-                    : item.kind === "layUpHint"
-                      ? {
-                          chevron: true,
-                          onClick: () => {
-                            closePanel();
-                            openTrainListPanel(container, state, (id) =>
-                              openTrainPanel(container, state, id),
-                            );
-                          },
-                        }
-                      : focusTile && onFocus
+                  : upgrade !== undefined
+                    ? {
+                        chevron: true,
+                        onClick: () => {
+                          closePanel();
+                          onUpgrade?.(upgrade);
+                        },
+                      }
+                    : item.kind === "board" && state.board?.offer.length
+                      ? { chevron: true, onClick: () => openBoardPanel(container, state) }
+                      : item.kind === "layUpHint"
                         ? {
                             chevron: true,
                             onClick: () => {
                               closePanel();
-                              onFocus(focusTile);
+                              openTrainListPanel(container, state, (id) =>
+                                openTrainPanel(container, state, id),
+                              );
                             },
                           }
-                        : {}),
+                        : focusTile && onFocus
+                          ? {
+                              chevron: true,
+                              onClick: () => {
+                                closePanel();
+                                onFocus(focusTile);
+                              },
+                            }
+                          : {}),
                 thumb,
                 title:
                   formatNewsItem(state, item) +
@@ -368,7 +391,7 @@ export function openNewsPanel(
     onClick: () => {
       clearAllNews(state);
       onChange();
-      openNewsPanel(container, state, onChange, onFocus);
+      openNewsPanel(container, state, onChange, onFocus, onUpgrade);
     },
   });
   openPanel(container, {

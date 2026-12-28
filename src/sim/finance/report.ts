@@ -412,10 +412,12 @@ export interface CashFlow {
   refunds: number;
   /** Whatever the records do not explain (saves from before the records). */
   other: number;
+  /** "Last 12 months" only: cash moved since the last month closed (not in the figures above). */
+  thisMonth?: number;
 }
 
-/** Start + in − out − building + borrowed − repaid = end. "Last 12 months" here runs to this very day: the eleven
- * months before this one and this one so far. */
+/** Start + in − out − building + borrowed − repaid (+ this month) = end. "Last 12 months" is the same window as
+ * `spanData`; what has moved since is `thisMonth`. */
 export function cashFlow(state: GameState, span: Span): CashFlow {
   const f = state.finance;
   const years = f.yearBooks ?? [];
@@ -423,10 +425,12 @@ export function cashFlow(state: GameState, span: Span): CashFlow {
   let p: DetailedPeriod;
   let start: number | undefined;
   let end: number | undefined = state.cash;
+  let closed: number | undefined; // cash when the last month closed
   if (span === "last12") {
-    const months = f.monthHistory.slice(-11);
-    p = total([...months, f.thisMonth]);
-    start = samples[samples.length - 1 - months.length]?.cash;
+    const n = f.monthHistory.length;
+    p = spanData(state, span).period;
+    closed = n > 0 ? samples[samples.length - 1]?.cash : undefined;
+    start = closed === undefined ? undefined : samples[samples.length - 1 - n]?.cash;
   } else if (span === "year") {
     p = f.thisYear;
     start = years[years.length - 1]?.cash;
@@ -440,8 +444,9 @@ export function cashFlow(state: GameState, span: Span): CashFlow {
   const repaid = det(p, "repaid");
   const refunds = det(p, "sold") + det(p, "taxback");
   const flow = t.left + borrowed - repaid + refunds;
-  if (start === undefined && end !== undefined) start = end - flow;
-  const other = start === undefined || end === undefined ? 0 : end - start - flow;
+  const upTo = closed ?? end;
+  if (start === undefined && upTo !== undefined) start = upTo - flow;
+  const other = start === undefined || upTo === undefined ? 0 : upTo - start - flow;
   return {
     start,
     end,
@@ -452,6 +457,7 @@ export function cashFlow(state: GameState, span: Span): CashFlow {
     repaid,
     refunds,
     other,
+    ...(closed === undefined ? {} : { thisMonth: state.cash - closed }),
   };
 }
 
