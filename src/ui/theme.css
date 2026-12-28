@@ -6301,6 +6301,10 @@ select {
   pointer-events: auto;
   z-index: 20;
 }
+/* news stays beside the card, not on it */
+:has(> .signals-card) > .toast-container {
+  right: calc(310px + env(safe-area-inset-right, 0px));
+}
 .signals-card button {
   min-height: 44px;
   font: inherit;

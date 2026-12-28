@@ -1012,6 +1012,9 @@ All tap targets ≥ 44 CSS px. Respect Android safe-area insets.
   station), orders editor (tap stations on map to add while "Edit orders" is active), current status
   (moving/loading/waiting for block/broken down), this-year and lifetime revenue/profit, Replace Loco, Sell.
   The Route tab has no per-stop spacing stepper (Phase 63); "Space trains evenly" on the Lines view sets the gap.
+- **Panels say what to do next (Phase 114)**: a station without a shed builds it from its footer; the train panel's Route tab lists the stops first; a queue warning in the News
+  leads to the station's upgrade when platforms are the fix, and names Signals when a signal box or flyover is; a losing train says why in the list. **Load Game** is in
+  the ☰ menu and autosaves the running game first.
 - **News panel**: every item about a train opens that train (chevron shown only while the train exists), town /
   industry / jam items focus the map; "Clear all" empties the list in one tap, no confirmation (Phase 63).
 - **Buy train dialog**: loco list filtered by availability & fuel type, stats, "New!" badges;

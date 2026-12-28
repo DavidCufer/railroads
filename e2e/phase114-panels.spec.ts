@@ -7,7 +7,9 @@ import { pickTool } from "./tools";
 
 const shot = async (page: Page, name: string): Promise<void> => {
   await page.waitForTimeout(400); // the panel slides in
-  await page.screenshot({ path: `docs/screenshots/phase-114-panels-${name}.png` });
+  const kept = ["cars", "engine", "no-shed", "signals", "train"].includes(name);
+  const dir = kept ? "docs/screenshots" : "test-results";
+  await page.screenshot({ path: `${dir}/phase-114-panels-${name}.png` });
 };
 
 const open = (page: Page, button: string): Promise<void> => page.locator(button).click();
