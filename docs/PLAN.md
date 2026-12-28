@@ -3549,3 +3549,10 @@ Owner (2026-12-26): "it does not feel really exciting to play...", then "yes, bu
 American West only, off unless chosen on New Game. If it is not more fun it goes. Status: [x] it is founded, surveys, builds and earns [x] first in a town gets the better
 deal, shared towns split their travellers [x] sold in quarters, bids for a player far behind [x] on the map, in headlines and in a panel
 [ ] played by the owner [ ] keep, change or drop
+
+## Phase 114 — Many hands: the Line tool, money, signals, music, a better rival
+
+Owner (2026-12-28): several agents, each with a role: UI and UX, a simple soundtrack, a smarter rival, new infrastructure, no more "build station / passing loop" questions, finances that
+are dead simple with depth behind them, new ideas. Branch `claude/eager-gauss-1sv8dq`, on top of the rival trial. Design review and ideas: `docs/explore/ideas-114.md`.
+Status: [x] soundtrack [x] signals, flyovers, works department [x] Line tool [x] Finance [x] named trains, front pages, the Charter
+[ ] rival with tactics, on every map [ ] tunnels [ ] faults of the design review [ ] whole games played and balanced [ ] played by the owner

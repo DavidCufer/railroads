@@ -180,7 +180,15 @@ difficulty (Easy/Normal/Hard, §9.6), starting cash shown.
 
 ### 5.2 Building UX (touch-first)
 
-Build toolbar modes: **Track**, **Double**, **Electrify** (era-gated), **Station**, **Bulldoze**, **Info**.
+Build toolbar modes: **Line**, **Track**, **Station**, **Improve** (opens **Double**, **Electrify** (era-gated) and **Signals**), **Bulldoze**, **Info**.
+
+- **Line mode (Phase 114)**, the first tool and the one the first tips teach: tap or drag between two towns, industries or stations. The game plans
+  the two stations, the cheapest legal track (it uses track that is already there), the bridges and a first train, shows the price and the
+  profit it expects in a year, and builds all of it with one **Build**. One Undo takes all of it back until the train has earned something. After
+  the first place is chosen, good partners for it are marked with their expected profit.
+- **Stations are offered, not asked for (Phase 114)**: no window asks whether to build a station or a passing loop. A tap with the Station tool places a
+  station. Track built by hand offers the stations missing at its ends once, on the bar that is there anyway.
+- **Signals mode (Phase 114)**: places where trains lose time are ringed; a tap offers what helps there (passing loop, signal box, flyover, §7.5).
 
 - **Track joins (Phase 59):** a drag that joins an existing line is checked by the same build rules as any other (sharp turn,
   mid-tile crossing, junction shape, junction spacing of 2 tiles). A turnout off a diagonal line at 45° is legal; what refuses
@@ -404,6 +412,13 @@ when the stretch of track to its next station is safe to run through end to end.
   blocked after 20 days, show ⚠ and a news message ("Line between A and B is congested — add double track or a
   station in between"). No teleporting.
 - Waiting trains show a small red signal icon, and the train panel says what they are waiting for.
+- **Signal box (Phase 114)**, at a junction or crossing, from 1860: movements that do not conflict use the junction at the same time, and a train following
+  over the same legs may follow through. **Flyover**, at a straight crossing, from 1870: the two lines do not meet, and no train can turn between
+  them. Prices and upkeep: `src/data/works.ts`.
+- **Works department (Phase 114)**, on for new games, a switch in the Signals panel: it records the hours lost waiting on single line and at junctions, and each month it may
+  build the loop, signal box or flyover that pays back fastest, within a yearly budget (small, normal, large) and a cash reserve. While it is on there are no
+  jam toasts. It does not rebuild what the player took up.
+- **Semaphores (Phase 114)** at signal boxes and station exits show whether the line is clear; colour lights from 1930. They only show, they decide nothing.
 
 ### 7.6 Breakdowns & aging
 
@@ -975,7 +990,7 @@ All tap targets ≥ 44 CSS px. Respect Android safe-area insets.
   (Continue loads that autosave, New Game / Scenarios / Load replace the game and restore the speed).
 - **Explanations** (Phase 55): text the player asked for by tapping (a cargo chip, a demand tile) is not a news toast: it
   stays until tapped, until the panel closes or until the next explanation replaces it, and news toasts never push it out.
-- **Left build toolbar** (vertical, collapsible): Track, Double, Electrify, Station, Bulldoze, Info (default).
+- **Left build toolbar** (vertical, collapsible): Line, Track, Station, Improve, Bulldoze, Info (default).
 - **Bottom-right**: Trains button (list), News button with unread badge.
 - **Panels** slide in from the right (max 45% width): Station, Train, City, Industry, Finance, Train list, Buy train.
 - **Toasts** for news (non-blocking) at top-center; important news pauses nothing.
@@ -997,8 +1012,11 @@ All tap targets ≥ 44 CSS px. Respect Android safe-area insets.
 - **Buy train dialog**: loco list filtered by availability & fuel type, stats, "New!" badges;
   car picker; orders defaulting to "the station you're at → tap next station".
 - **City panel**: population, tier, growth trend arrow, supplies/demands, Civic Investment button.
-- **Finance panel**: cash, loans (borrow/repay), this year vs last year ledger table, simple line chart
-  of cash & net worth over time (monthly samples).
+- **Finance panel (Phase 114)**, three tabs. **Money**: one sentence ("You earn $212k a year"), then Money in, Running costs and Building & buying as bars on one
+  scale, then cash, net worth, debt and "Where did my cash go?". **Winners & losers**: lines, trains, stations or cargo, worst first, with a plain
+  reason for each loser. **Statement**: table and chart by month or year. Every figure opens what is behind it, and every split adds up, with a named row
+  for the rest. Money spent or received anywhere needs a kind (`src/sim/finance/books.ts`), or it shows as "Other". The cash button shows the average
+  earnings a month. The yearly report uses the same three blocks.
 - **Train list**: sortable by profit/age/name; tap → focus camera on train.
 - **Overlays** (menu toggles): catchment of all stations, cargo supply heatmap per cargo, track type
   (single/double/electrified colors), train profit colors.
@@ -1200,6 +1218,21 @@ A switch on the New Game screen, off by default and only for the American West (
 - **Its bid:** from its seventh year, if it is worth 2.5 times the player. The player has two years to get above half its worth or to own two quarters; else the company is
   sold and the game is over. Never on Easy.
 
+### 11h. The Charter, front pages and trains with names (Phase 114)
+
+- **The Charter** (chosen on New Game, any map): fifteen years and three clauses, one star each, judged on the last day. Targets: `src/data/charter.ts`. "Play on"
+  goes on with the same company.
+- **Front pages**: a newspaper page marks the first arrival, the first train to each city, goals, the first year with $1M profit, the rival bought, and years 25 and 50. It
+  pauses the game and gives the speed back. At most one a year (goals and the rival excepted); it waits while a panel is open; it can be turned off.
+- **Trains** can be named (1 to 24 characters) and keep their career. The company keeps four records: best year, fastest run (20 tiles or more), richest run, longest serving.
+- None of this changes the economy.
+
+### 11i. Music (Phase 114)
+
+An original synthesized soundtrack: a waltz on the title screen, a piece for each age and a tense one while the company is insolvent, with 20 to 60 seconds of quiet between
+pieces. Its own setting (Off, Low, Normal) and a switch in the ☰ menu. It plays on while the game is paused, is silent before the first tap and while the app is hidden, and steps
+back under fanfares and alarms.
+
 ## 12. Commands & determinism
 
 All state changes caused by the player go through `sim/commands.ts`:
@@ -1218,7 +1251,7 @@ must produce the same result (enables tests and replay debugging).
   `visibilitychange`). Manual save to 5 named slots. Load menu shows slot name, company date, cash, map.
 - Save = JSON of `GameState` (tile arrays packed as base64 typed arrays), with `version` number and a
   migration function per version bump. Target < 2 MB per save.
-- Settings (localStorage): units km/h vs mph, quick build, sound, show grid, UI scale.
+- Settings (localStorage): units km/h vs mph, quick build, sound, music, front pages, show grid, UI scale.
 
 ---
 
@@ -1354,7 +1387,7 @@ localization (English only, but keep strings in one `strings.ts` file for later)
 - [Phase 100] First lines: US West has three real works at their real places (Stockton flour mills, Denver packing houses, Pueblo steel works; `works` in `tools/mapgen/regions/us-west.ts`), because the draw next to the cities gave it no buyer for grain, livestock, coal or iron ore. §8.2 raw producers of a company that starts after 1900 start grown, up to 2.3x from 1930 (ranches 1.6x from 1950; `STARTING_GROWTH_ANCHORS`). §9.1 Hard no longer gets Normal's cash in 1950. §4.4 1950 is no longer marked expert. §11 us-west silver $2.0M revenue by 1880 and gold $2.7M by 1900, us-east silver $4.0M by 1880, a random map's gold by start year (`RANDOM_GOLD`), all measured with whole games.
 - [Phase 101] §5.2 the track bar, the new-station sheet and a mine's "Nearest buyers" say when the works needs another input that no running train brings ("Steel Mill stops buying without iron ore"). The rule itself is unchanged.
 - [Phase 102] §4.1 the farthest zoom is 0.25×, or less on a screen that would still show only part of the map: until its whole width or height is in view. Below 0.25× trains are red dots and station names are hidden. §4.3 rivers are smoothed inside their tiles and mountains are drawn as shaded relief. §10.3 towns have three looks (before 1870, to 1935, later). Drawing only; the simulation is unchanged.
-- [Phase 103] §1/§13 sound is on by default (it was off) with three levels, Off / Low / Normal, and starts with the first tap. A stored "off" from before Phase 103 is ignored, because off was then the default. No music.
+- [Phase 103] §1/§13 sound is on by default (it was off) with three levels, Off / Low / Normal, and starts with the first tap. A stored "off" from before Phase 103 is ignored, because off was then the default. Music since Phase 114 (§11i).
 - [Phase 104] §5.2 the last builds (track, second track, wires, bulldozing, a new station or passing loop) can be undone at their full price for 30 days: up to five, newest first. Not once a train needs the track or stops at the station, the track changed otherwise, a goal or contract was finished, or a new year began. Undo is not saved with the game. Bulldozing still returns a quarter.
 - [Phase 106] §9.1/§9.6 Hard pays 15 % less than Normal (was 10 %) and its starting cash depends on the start year (`HARD_START_CASH_SHARE`): one figure made Hard too easy on the rich maps of 1830 and too hard in 1850. The §9.6 table still said Hard pays the same as Normal, which was no longer so since Phase 87.
 - [Phase 107] The app icon and the intro's shield are redrawn in the look of the Phase 105 film (same three kinds of pre-rendered files as Phase 86).
