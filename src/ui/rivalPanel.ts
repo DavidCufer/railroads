@@ -1,5 +1,9 @@
-/** The rival railway (Phase 113): its floating button and its panel – both companies side by side, what it is doing, the towns both serve, and its shares. */
+/** The rival railway (Phase 113): its floating button and its panel – both companies side by side, what it is after, what is shared, and its shares. */
 import { QUARTERS, BUYOUT_FROM_YEARS, BID_OFF_RATIO, SURVEY_MONTHS } from "../data/rival";
+import { CARGO } from "../data/cargo";
+import { cityTile, tileDistance } from "../sim/contracts/places";
+import { rivalColors } from "../render/palette";
+import { rivalIntent, rivalName, rivalWho } from "./rivalStrings";
 import { buyRivalQuarter } from "../sim/commands";
 import {
   forSale,
@@ -12,7 +16,7 @@ import {
   rivalValue,
   yearProfit,
 } from "../sim/rival/company";
-import { deservedShare, playerTowns } from "../sim/rival/share";
+import { deservedFreightShare, deservedShare, playerTowns } from "../sim/rival/share";
 import type { RivalState } from "../sim/rival/types";
 import type { GameState } from "../sim/state";
 import { calendarFromTicks, MONTHS_PER_YEAR } from "../sim/time";
@@ -48,6 +52,9 @@ export function createRivalButton(container: HTMLElement, onClick: () => void): 
     root,
     refresh: (state) => {
       root.classList.toggle("floating-hidden", state.rival?.status !== "running");
+      const colors = rivalColors(state.rival?.who);
+      document.documentElement.style.setProperty("--rival", colors.roof);
+      document.documentElement.style.setProperty("--rival-light", colors.light);
       badge.classList.toggle("visible", state.rival?.bid !== undefined);
     },
   };
@@ -71,58 +78,81 @@ function compare(label: string, you: number, them: number, text: (n: number) => 
   );
 }
 
-function project(state: GameState, rival: RivalState, focus: Focus): Node {
+function intent(state: GameState, rival: RivalState, focus: Focus): Node {
   const s = strings.rival;
+  const now = rivalIntent(state);
   const line = projectOf(rival);
-  if (!line) return cardList(cardRow({ thumb: icon("map"), title: s.planning }));
-  const city = state.cities[line.b]!;
-  const start = line.surveyTick + SURVEY_MONTHS * MONTH_TICKS;
-  const surveying = line.built === 0 && state.ticks < start;
-  const months = Math.max(1, Math.ceil((start - state.ticks) / MONTH_TICKS));
-  const title = surveying ? s.surveying(city.name, months) : s.building(city.name);
+  const city = now.cityId === undefined ? undefined : state.cities[now.cityId];
+  let progress: Node | null = null;
+  if (line) {
+    const start = line.surveyTick + SURVEY_MONTHS * MONTH_TICKS;
+    const surveying = line.built === 0 && state.ticks < start;
+    const months = Math.max(1, Math.ceil((start - state.ticks) / MONTH_TICKS));
+    const to = state.cities[line.b]?.name;
+    progress = h(
+      "div",
+      null,
+      meter(line.built, line.path.length - 1, "steel"),
+      to === undefined || rival.war
+        ? null
+        : h("b", null, surveying ? s.surveying(to, months) : s.building(to)),
+    );
+  }
   return cardList(
     cardRow({
       testId: "rival-project",
-      thumb: icon("goals"),
-      title,
-      meta: h(
-        "div",
-        null,
-        meter(line.built, line.path.length - 1, "steel"),
-        playerTowns(state).has(line.b) ? s.lateHint : s.raceHint,
-      ),
-      chevron: true,
-      onClick: () => focus({ x: city.anchorX, y: city.anchorY }),
+      thumb: icon(line ? "goals" : "map"),
+      title: now.title,
+      meta: h("div", null, progress, now.counter),
+      chevron: city !== undefined,
+      ...(city ? { onClick: () => focus({ x: city.anchorX, y: city.anchorY }) } : {}),
     }),
   );
 }
 
-function sharedTowns(state: GameState, rival: RivalState): Node[] {
+/** The town nearest a tile, to name a mine or farm by. */
+const townAt = (state: GameState, tile: number): string =>
+  state.cities
+    .filter((c) => c.tiles.length > 0)
+    .map((c) => ({ c, d: tileDistance(state.map.width, tile, cityTile(state, c)) }))
+    .sort((a, b) => a.d - b.d)[0]?.c.name ?? strings.fallback.place;
+
+function shareRow(name: string, share: number, goal: number): Node {
   const s = strings.rival;
-  return rival.towns
+  const pct = Math.round(share * 100);
+  const trend = goal > share + 0.005 ? s.gaining : goal < share - 0.005 ? s.losing : "";
+  return h(
+    "div",
+    { className: "rival-town" },
+    h(
+      "div",
+      { className: "rival-town-head" },
+      h("b", null, name),
+      h(
+        "span",
+        { className: trend === s.gaining ? "tone-go" : trend ? "tone-signal" : "" },
+        `${s.yourShare(pct)}${trend ? `, ${trend}` : ""}`,
+      ),
+    ),
+    h("div", { className: "rival-split" }, h("i", { style: { width: `${pct}%` } })),
+  );
+}
+
+function sharedTowns(state: GameState, rival: RivalState): Node[] {
+  const towns = rival.towns
     .filter((t) => t.playerShare !== undefined)
     .map((t) => {
       const city = state.cities[t.cityId]!;
-      const pct = Math.round(t.playerShare! * 100);
-      const goal = deservedShare(state, city);
-      const trend =
-        goal > t.playerShare! + 0.005 ? s.gaining : goal < t.playerShare! - 0.005 ? s.losing : "";
-      return h(
-        "div",
-        { className: "rival-town" },
-        h(
-          "div",
-          { className: "rival-town-head" },
-          h("b", null, city.name),
-          h(
-            "span",
-            { className: trend === s.gaining ? "tone-go" : trend ? "tone-signal" : "" },
-            `${s.yourShare(pct)}${trend ? `, ${trend}` : ""}`,
-          ),
-        ),
-        h("div", { className: "rival-split" }, h("i", { style: { width: `${pct}%` } })),
-      );
+      return shareRow(city.name, t.playerShare!, deservedShare(state, city));
     });
+  const freight = openLines(rival).flatMap((line) => {
+    const f = line.freight;
+    if (f?.playerShare === undefined) return [];
+    const name = strings.rival.freightAt(CARGO[f.cargo].name, townAt(state, f.fromTile));
+    const goal = deservedFreightShare(state, line, f) ?? f.playerShare;
+    return [shareRow(name, f.playerShare, goal)];
+  });
+  return [...towns, ...freight];
 }
 
 export function openRivalPanel(container: HTMLElement, state: GameState, focus: Focus): void {
@@ -158,7 +188,7 @@ export function openRivalPanel(container: HTMLElement, state: GameState, focus: 
       },
     });
     openPanel(container, {
-      title: s.name,
+      title: rivalName(state),
       thumb: icon("trains"),
       className: "rival-panel",
       key: "rival",
@@ -174,21 +204,21 @@ export function openRivalPanel(container: HTMLElement, state: GameState, focus: 
               ),
             )
           : null,
+        section(`${s.now} (${rivalWho(state).president})`, [intent(state, rival, focus)]),
         h(
           "div",
           { className: "rival-legend" },
           h("span", { className: "you" }, s.you),
-          h("span", { className: "them" }, s.short),
+          h("span", { className: "them" }, rivalWho(state).short),
         ),
         compare(s.worth, playerValue(state), rivalValue(state), formatMoney),
         compare(s.profit, playerYearProfit(state), yearProfit(rival), formatMoney),
         compare(
           s.towns,
           playerTowns(state).size,
-          new Set(openLines(rival).flatMap((l) => [l.a, l.b])).size,
+          new Set(openLines(rival).flatMap((l) => (l.freight ? [] : [l.a, l.b]))).size,
           String,
         ),
-        section(s.now, [project(state, rival, focus)]),
         section(
           s.shared,
           shared.length > 0 ? shared : [emptyState(s.sharedNone, "city")],

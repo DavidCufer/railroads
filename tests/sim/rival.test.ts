@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   BID_MONTHS,
   QUARTERS,
-  RIVAL_REGIONS,
+  RIVAL_CHARACTERS,
+  RIVAL_IDS,
   SHARE_MAX,
   SHARE_MIN,
   SHARE_START,
@@ -30,6 +31,9 @@ import {
 } from "../../src/sim/rival/company";
 import { stationSite } from "../../src/sim/rival/network";
 import { applyRivalShare, deservedShare } from "../../src/sim/rival/share";
+import { traffic } from "../../src/sim/rival/economy";
+import { watchPlayer } from "../../src/sim/rival/intel";
+import { borrow, fareWar, loanRoom, repay } from "../../src/sim/rival/tactics";
 import { createGameState, type GameState } from "../../src/sim/state";
 import { advanceOneHour } from "../../src/sim/tick";
 import { suggestLegalConnection } from "../../src/sim/trackSuggest";
@@ -68,10 +72,13 @@ const alone = game();
 months(alone, 12 * 6);
 
 describe("rival railway", () => {
-  it("exists only where it is asked for", () => {
+  it("exists only where it is asked for, on any map, under the president chosen", () => {
     expect(game("normal", false).rival).toBeUndefined();
     expect(createGameState({ seed: 1, region: "gb" }).rival).toBeUndefined();
-    expect(RIVAL_REGIONS).toEqual(["us-west"]);
+    expect(createGameState({ seed: 1, region: "gb", rival: "vane" }).rival!.who).toBe("vane");
+    const random = { size: "small", waterLevel: "normal", roughness: "normal" } as const;
+    expect(createGameState({ seed: 3, ...random, rival: true }).rival!.who).toBe("crane");
+    expect(Object.keys(RIVAL_CHARACTERS).sort()).toEqual([...RIVAL_IDS].sort());
     const s = game("normal", false);
     expect("rival" in serializeGameState(s)).toBe(false);
   });
@@ -189,5 +196,126 @@ describe("rival railway", () => {
     const easy = run("easy");
     expect(easy.rival!.bid).toBeUndefined();
     expect(easy.finance.bankrupt).toBe(false);
+  });
+});
+
+describe("rival strategist", () => {
+  const towns = (s: GameState, names: string[]): number[] => names.map((n) => city(s, n).id);
+
+  it("is founded and builds on a random map and another real one, by any president", () => {
+    for (const [options, who] of [
+      [{ seed: 2, region: "gb" as const, startYear: 1845 }, "stahl"],
+      [
+        { seed: 1, size: "small", waterLevel: "normal", roughness: "normal", startYear: 1860 },
+        "vane",
+      ],
+    ] as const) {
+      const s = createGameState({ ...options, rival: who });
+      months(s, 40);
+      expect(s.rival!.status).toBe("running");
+      expect(openLines(s.rival!).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("earns more the more it links, and a short cut counts by the shortest way", () => {
+    const s = reload(alone);
+    const [a, b, c] = towns(s, ["San Francisco", "Sacramento", "Los Angeles"]) as [
+      number,
+      number,
+      number,
+    ];
+    const link = (x: number, y: number, tiles: number) => ({
+      a: x,
+      b: y,
+      tiles,
+      trains: 3,
+      speed: 1,
+    });
+    const all = (): number => 1;
+    const two = traffic(s, [link(a, b, 15), link(b, c, 60)], all).takings;
+    const one = traffic(s, [link(a, b, 15)], all).takings;
+    expect(two).toBeGreaterThan(one);
+    const mesh = traffic(s, [link(a, b, 15), link(b, c, 60), link(a, c, 50)], all);
+    expect(mesh.takings).toBeGreaterThan(two);
+    expect(mesh.load.length).toBe(3);
+  });
+
+  it("notices where the player's track is heading", () => {
+    const s = game();
+    months(s, 13);
+    const town = city(s, "Portland");
+    const home = cityTile(s, town);
+    const w = s.map.width;
+    s.cash = 1e8;
+    const lay = (from: number, to: number): void => {
+      const way = suggestLegalConnection(s, from, to, s.startYear)!;
+      expect(buildTrack(s, way.path).ok).toBe(true);
+    };
+    const south = stationSite(s, town, home + 30 * w)!;
+    const site = (rows: number): number => south + rows * w;
+    lay(site(22), site(18));
+    delete s.rival!.watch; // the first look only takes note
+    watchPlayer(s, s.rival!);
+    expect(s.rival!.hunted).not.toContain(town.id);
+    lay(site(18), site(10));
+    watchPlayer(s, s.rival!);
+    expect(s.rival!.hunted).toContain(town.id);
+  });
+
+  it("takes up a line that does not pay, and sells the trains that ride empty", () => {
+    const s = reload(alone);
+    const r = s.rival!;
+    const line = openLines(r).find((l) => !l.freight)!;
+    for (const id of [line.a, line.b]) s.cities[id]!.population = 1;
+    line.trains = 4;
+    for (let i = 0; i < 30; i++) {
+      monthlyRivalStep(s);
+      s.ticks += MONTH_TICKS;
+    }
+    expect(r.lines.includes(line) && line.trains > 1).toBe(false);
+  });
+
+  it("starts only fare wars it can win, and they end", () => {
+    const s = reload(alone);
+    const r = s.rival!;
+    const town = r.towns[0]!;
+    town.playerShare = 0.6;
+    r.cash = 1e7;
+    delete r.warTick;
+    fareWar(s, r);
+    expect(r.war?.cityId).toBe(town.cityId);
+    s.ticks = r.war!.untilTick;
+    fareWar(s, r);
+    expect(r.war).toBeUndefined();
+    fareWar(s, r); // not again at once
+    expect(r.war).toBeUndefined();
+    expect(s.news.some((n) => n.kind === "rival" && n.event === "peace")).toBe(true);
+  });
+
+  it("borrows no more than its earnings bear, and pays the loan back", () => {
+    const s = reload(alone);
+    const r = s.rival!;
+    delete r.loan;
+    const room = loanRoom(s, r);
+    borrow(s, r, 1e12);
+    expect(r.loan).toBeCloseTo(room, 0);
+    r.cash = 1e8;
+    repay(s, r);
+    expect(r.loan).toBe(0);
+  });
+
+  it("hands over freight lines and doubled lines when it is bought", () => {
+    const s = createGameState({ seed: 1, region: "us-west", rival: "stahl" });
+    months(s, 12 * 7);
+    const r = s.rival!;
+    expect(openLines(r).some((l) => l.freight)).toBe(true);
+    openLines(r).find((l) => !l.freight)!.double = true;
+    const trains = openLines(r).reduce((n, l) => n + l.trains, 0);
+    s.cash = 1e9;
+    r.foundedTick = 0;
+    for (let i = 0; i < QUARTERS; i++) expect(buyRivalQuarter(s).ok).toBe(true);
+    expect(r.status).toBe("bought");
+    expect(s.trains.length).toBe(trains);
+    expect(() => months(s, 3)).not.toThrow();
   });
 });

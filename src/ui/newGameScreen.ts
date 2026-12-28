@@ -23,8 +23,8 @@ import { drawMapThumbnail, renderRegionThumbnail } from "../render/regionThumbna
 import { isDepressionYear } from "../data/panics";
 import { difficultyNote } from "./difficultyNote";
 import { formatMoney } from "./format";
-import { RIVAL_REGIONS } from "../data/rival";
-import { toggleRow } from "./components/toggleRow";
+import { type RivalId } from "../data/rival";
+import { rivalPicker, rememberedRival } from "./rivalPicker";
 import { h } from "./h";
 import { icon } from "./icons";
 import { requestMapPreview, type MapPreview } from "./mapPreview";
@@ -80,9 +80,8 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
   let tab: Tab = "realWorld";
   let selectedRegion: RegionId = REGION_IDS.find((id) => REGIONS[id]) ?? REGION_IDS[0];
   let difficulty: Difficulty = DEFAULT_DIFFICULTY;
-  /** Phase 113: a rival railway, where the map has one. */
-  let rival = false;
-  const rivalOffered = (): boolean => tab === "realWorld" && RIVAL_REGIONS.includes(selectedRegion);
+  /** Phase 113/114: the rival railway, if one. */
+  let rival: RivalId | null = rememberedRival();
   let random: RandomOptions = {
     seed: randomSeed(),
     size: "medium",
@@ -140,10 +139,11 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
         seed: 1,
         region: selectedRegion,
         difficulty,
-        ...(rival && rivalOffered() ? { rival: true } : {}),
+        ...(rival ? { rival } : {}),
       };
     }
     return {
+      ...(rival ? { rival } : {}),
       seed: random.seed,
       size: random.size,
       waterLevel: random.waterLevel,
@@ -339,22 +339,10 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
       screenHeader(s.title, handlers.onBack),
       tabs,
       h("div", { className: "new-game-content" }, content),
-      rivalOffered()
-        ? h(
-            "div",
-            { className: "rival-option" },
-            toggleRow({
-              label: strings.rival.option,
-              desc: strings.rival.optionNote,
-              on: rival,
-              testId: "rival-option",
-              onToggle: () => {
-                rival = !rival;
-                render();
-              },
-            }),
-          )
-        : "",
+      rivalPicker(rival, (next) => {
+        rival = next;
+        render();
+      }),
       h(
         "div",
         { className: "difficulty-note", "data-testid": "difficulty-note" },

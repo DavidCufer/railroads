@@ -6178,7 +6178,7 @@ select {
 
 /* Phase 113: the rival railway. */
 .rival-button .icon {
-  color: #c79bf5;
+  color: var(--rival-light, #c79bf5);
 }
 .rival-legend {
   display: flex;
@@ -6196,7 +6196,7 @@ select {
   background: var(--brass);
 }
 .rival-legend .them::before {
-  background: #8f55c9;
+  background: var(--rival, #8f55c9);
 }
 .rival-compare {
   display: grid;
@@ -6223,7 +6223,7 @@ select {
   background: var(--brass);
 }
 .rival-bar.them i {
-  background: #8f55c9;
+  background: var(--rival, #8f55c9);
 }
 .rival-bar b {
   flex: 0 0 auto;
@@ -6241,7 +6241,7 @@ select {
 .rival-split {
   height: 10px;
   margin-top: 4px;
-  background: #8f55c9;
+  background: var(--rival, #8f55c9);
 }
 .rival-split i {
   display: block;
@@ -6254,6 +6254,10 @@ select {
   align-items: center;
   gap: var(--gap-2);
   padding: 0 var(--gap-4);
+}
+/* what to do about it is read in full */
+[data-testid="rival-project"] .card-meta {
+  white-space: normal;
 }
 .rival-note {
   padding: var(--gap-1) var(--gap-4);
@@ -6271,10 +6275,37 @@ select {
 }
 .rival-option {
   flex: 0 0 auto;
-  margin: var(--gap-1) var(--gap-4) 0;
+  display: grid;
+  grid-template-columns: auto repeat(4, 1fr);
+  align-items: center;
+  gap: var(--gap-1);
+  margin: 2px var(--gap-4) 0;
 }
-.rival-option .toggle-row {
+.rival-option-label {
+  font: 600 var(--fs-s) var(--font-ui);
+}
+.rival-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
+  padding: 2px 4px;
+  border: 1px solid var(--brass);
+  background: transparent;
+  color: inherit;
+  font: var(--fs-s) / 1.2 var(--font-ui);
+}
+.rival-pick span {
+  font-size: var(--fs-2xs);
+  opacity: 0.75;
+}
+.rival-pick.on {
+  background: var(--brass);
+  color: var(--ink-900);
+}
+.rival-pick.on span {
+  opacity: 1;
 }
 .headline {
   position: absolute;
@@ -6284,7 +6315,7 @@ select {
   margin: 0 auto;
   z-index: 44;
   display: flex;
-  width: min(400px, calc(100% - 150px));
+  width: min(330px, calc(100% - 150px));
   background: #efe6d0;
   color: #2a231c;
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
@@ -6306,7 +6337,7 @@ select {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 6px 0 8px 14px;
+  padding: 4px 0 5px 10px;
   border: none;
   background: transparent;
   color: inherit;
@@ -6319,20 +6350,20 @@ select {
   letter-spacing: 0.08em;
 }
 .headline-title {
-  padding-top: 4px;
-  font: 700 var(--fs-xl) / 1.1 var(--font-display);
+  padding-top: 2px;
+  font: 700 var(--fs-m) / 1.15 var(--font-display);
 }
 .headline-good .headline-title {
   color: #1f5a35;
 }
 .headline-sub {
-  font: 600 var(--fs-s) / 1.3 var(--font-ui);
+  font: 600 var(--fs-xs) / 1.3 var(--font-ui);
 }
 .headline-telegram {
-  margin-top: 4px;
+  margin-top: 2px;
   color: #5b3a80;
   font:
-    italic var(--fs-s) / 1.3 Georgia,
+    italic var(--fs-xs) / 1.3 Georgia,
     serif;
 }
 .headline-telegram i {

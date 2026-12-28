@@ -20,6 +20,7 @@ import { createFinanceState, type FinanceState } from "./finance/types";
 import type { NewsItem } from "./news";
 import { createRival } from "./rival/create";
 import type { RivalState } from "./rival/types";
+import type { RivalId } from "../data/rival";
 import { getRegion, loadRegion, type PendingCityFounding, type RegionId } from "./regions";
 import { createGoalsForNewGame } from "./goals/generate";
 import type { Goal } from "./goals/types";
@@ -212,14 +213,16 @@ interface BaseNewGameOptions {
 /** A freshly-generated random map (SPEC §4.2). */
 export interface RandomNewGameOptions extends BaseNewGameOptions, MapGenOptions {
   region?: undefined;
+  /** Phase 113: another railway builds on the same map; `true` is Silas Crane's. */
+  rival?: boolean | RivalId;
 }
 
 /** A shipped real-world region (SPEC §4.3) — `region` selects the committed JSON; random-map-only
  * options (size/waterLevel/...) don't apply. */
 export interface RegionNewGameOptions extends BaseNewGameOptions {
   region: RegionId;
-  /** Phase 113: another railway builds on the same map (`RIVAL_REGIONS`). */
-  rival?: boolean;
+  /** As for a random map. */
+  rival?: boolean | RivalId;
 }
 
 export type NewGameOptions = RandomNewGameOptions | RegionNewGameOptions;
@@ -306,7 +309,8 @@ export function createGameState(options: NewGameOptions): GameState {
     townEvents: createTownEvents(options.seed),
     history: createHistory(),
   };
-  if (options.region && options.rival) state.rival = createRival(options.seed);
+  if (options.rival)
+    state.rival = createRival(options.seed, options.rival === true ? undefined : options.rival);
   startHistory(state);
   state.goals = createGoalsForNewGame(state, regionId);
   const scenario = options.scenarioId ? scenarioById(options.scenarioId) : undefined;

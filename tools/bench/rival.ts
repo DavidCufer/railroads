@@ -1,10 +1,11 @@
 /**
  * Phase 113: whole games against the rival railway, by the balance report's two players.
- *   npx tsx tools/bench/rival.ts <seed> <years> [simple|good] [easy|normal|hard] [--plain: without the rival] [--save=<folder>: a save of every year]
+ *   npx tsx tools/bench/rival.ts <seed> <years> [simple|good] [easy|normal|hard] [--map=us-west|us-east|gb|central-eu|random] [--who=crane|...]
+ *     [--plain: without the rival] [--save=<folder>: a save of every year] [--json: one line of figures a year] [--off=race,fare: tactics left out]
  */
 import { writeFileSync } from "node:fs";
 import { exportSaveJson } from "../../src/save";
-import { RIVAL_REGIONS } from "../../src/data/rival";
+import * as data from "../../src/data/rival";
 import {
   quarterPrice,
   forSale,
@@ -19,17 +20,25 @@ const [seed = "1", years = "15", player = "good", difficulty = "normal"] = proce
   .filter((a) => !a.startsWith("--"));
 const rival = !process.argv.includes("--plain");
 const good = player === "good";
-const folder = process.argv.find((a) => a.startsWith("--save="))?.slice(7);
+const arg = (name: string): string | undefined =>
+  process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const folder = arg("save");
+const map = arg("map") ?? "us-west";
+const who = arg("who");
+const json = process.argv.includes("--json");
+// ablations: tactics named here are switched off
+const tactics = (data as unknown as { TACTICS?: Record<string, boolean> }).TACTICS;
+for (const t of arg("off")?.split(",") ?? []) if (tactics) tactics[t] = false;
 const M = (x: number): string => (x / 1e6).toFixed(2);
 let seen = -1;
 const t0 = Date.now();
 playCompany(
   {
-    kind: "region",
-    id: RIVAL_REGIONS[0]!,
-    startYear: 1860,
+    kind: map === "random" ? "random" : "region",
+    id: map,
+    startYear: map === "central-eu" || map === "gb" ? 1845 : 1860,
     difficulty: difficulty as "normal",
-    rival,
+    rival: rival && ((who ?? true) as boolean),
   },
   "cautious",
   {
@@ -55,6 +64,28 @@ playCompany(
         return [`${n.event}${n.cityId !== undefined ? ` ${s.cities[n.cityId]!.name}` : ""}`];
       });
       seen = Math.max(seen, ...s.news.map((n) => n.id));
+      if (json) {
+        console.log(
+          JSON.stringify({
+            y: s.startYear + Math.round(s.ticks / 8640) - s.startYear,
+            you: playerValue(s),
+            trains: s.trains.length,
+            rival: r ? rivalValue(s) : 0,
+            profit: r ? yearProfit(r) : 0,
+            cash: r?.cash ?? 0,
+            towns: r ? r.towns.length : 0,
+            theirTrains: r ? r.lines.reduce((n, l) => n + l.trains, 0) : 0,
+            shared: r ? r.towns.filter((t) => t.playerShare !== undefined).length : 0,
+            share: r
+              ? r.towns.flatMap((t) => (t.playerShare !== undefined ? [t.playerShare] : []))
+              : [],
+            status: r?.status,
+            bid: r?.bid !== undefined,
+            news,
+          }),
+        );
+        return;
+      }
       console.log(
         `${year} you ${M(playerValue(s))}M cash ${M(s.cash)} trains ${s.trains.length}` +
           (r
@@ -68,4 +99,4 @@ playCompany(
     },
   },
 );
-console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);
+if (!json) console.log(`${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -11,7 +11,7 @@ import {
 import { addExpense } from "../finance/ledger";
 import { pushNews } from "../news";
 import type { GameState } from "../state";
-import type { RivalLine } from "./types";
+import type { RivalLine, RivalState } from "./types";
 import type { Station } from "../stations/types";
 import { calendarFromTicks } from "../time";
 import { findTrainRoute } from "../trains/route";
@@ -19,7 +19,10 @@ import { suggestLegalConnection } from "../trackSuggest";
 import { stationCoversCity } from "../contracts/places";
 import { QUARTERS } from "../../data/rival";
 import { SELL_REFUND_FRACTION } from "../../data/trains";
-import { forSale, openLines, quarterPrice, RIVAL_CARS, rivalEngine } from "./company";
+import { forSale, openLines, quarterPrice, rivalEngine } from "./company";
+import { carsOfLine } from "./economy";
+import { STATION_TYPE_DEFS } from "../../data/stations";
+import { stationCatchmentTiles } from "../stations/placement";
 
 export interface Merger {
   lines: number;
@@ -30,10 +33,43 @@ export interface Merger {
 const ownStation = (state: GameState, cityId: number): Station | undefined =>
   state.stations.find((s) => !s.passingLoop && stationCoversCity(state, s, state.cities[cityId]!));
 
-/** Lays the rival's line; where the rules refuse it beside the player's track, a way round, unless the player's own track links the two towns. */
-function lay(state: GameState, line: RivalLine, year: number): number[] {
+/** An end of a line: its tile, and the player's own station that would serve the same. */
+interface End {
+  tile: number;
+  own: () => Station | undefined;
+}
+function endsOf(state: GameState, rival: RivalState, line: RivalLine): [End, End] {
+  const f = line.freight;
+  if (!f) {
+    const town = (id: number): End => ({
+      tile: rival.towns.find((t) => t.cityId === id)!.tile,
+      own: () => ownStation(state, id),
+    });
+    return [town(line.a), town(line.b)];
+  }
+  const works = (tile: number, industry: number): End => ({
+    tile,
+    own: () => {
+      const at = state.industries[industry]!;
+      const home = at.y * state.map.width + at.x;
+      return state.stations.find(
+        (s) =>
+          !s.passingLoop &&
+          stationCatchmentTiles(
+            state.map,
+            s.tile,
+            STATION_TYPE_DEFS[s.type].catchmentRadius,
+          ).includes(home),
+      );
+    },
+  });
+  return [works(f.fromTile, f.from), works(f.toTile, f.to)];
+}
+
+/** Lays the rival's line; where the rules refuse it beside the player's track, a way round, unless the player's own track links its ends. */
+function lay(state: GameState, line: RivalLine, ends: [End, End], year: number): number[] {
   if (buildTrack(state, line.path).ok) return line.path;
-  const [a, b] = [ownStation(state, line.a), ownStation(state, line.b)];
+  const [a, b] = [ends[0].own(), ends[1].own()];
   if (a && b && linked(state, a, b, year)) return [];
   const onTrack = (tile: number): boolean => state.trackGraph.neighborsOf(tile).length > 0;
   const start = onTrack(line.path[0]!) || !a ? line.path[0]! : a.tile;
@@ -44,10 +80,10 @@ function lay(state: GameState, line: RivalLine, year: number): number[] {
   return [];
 }
 
-/** The station of the rival at `tile`, or the player's own in the same town when the rails do not take one there. */
-function stationFor(state: GameState, tile: number, cityId: number): Station | undefined {
-  buildStation(state, tile, "station");
-  const station = state.stations.find((s) => s.tile === tile) ?? ownStation(state, cityId);
+/** The station of the rival at the end, or the player's own in the same place when the rails do not take one there. */
+function stationFor(state: GameState, end: End): Station | undefined {
+  buildStation(state, end.tile, "station");
+  const station = state.stations.find((s) => s.tile === end.tile) ?? end.own();
   if (!station) return undefined;
   station.hasEngineShed = true;
   station.hasWaterTower = true;
@@ -93,12 +129,11 @@ export function buyRivalImpl(state: GameState): CommandResult & { merger?: Merge
   const merger: Merger = { lines: 0, trains: 0 };
   let sold = 0;
   for (const line of openLines(rival)) {
-    const path = lay(state, line, year);
+    const ends = endsOf(state, rival, line);
+    const path = lay(state, line, ends, year);
     // several trains on a long single line would wait for each other: the rival's have two tracks
-    if (line.trains > 1 && path.length > 0) upgradeTrack(state, path);
-    const [a, b] = [line.a, line.b].map((id) =>
-      stationFor(state, rival.towns.find((t) => t.cityId === id)!.tile, id),
-    );
+    if ((line.trains > 1 || line.double) && path.length > 0) upgradeTrack(state, path);
+    const [a, b] = ends.map((end) => stationFor(state, end));
     if (!a || !b || a === b || !linked(state, a, b, year)) {
       // no way in beside the player's own track: its rails and trains are sold
       sold += SELL_REFUND_FRACTION * line.spent;
@@ -107,7 +142,7 @@ export function buyRivalImpl(state: GameState): CommandResult & { merger?: Merge
     merger.lines++;
     for (let i = 0; i < line.trains; i++) {
       const at = i % 2 ? b : a;
-      if (!buyTrain(state, at.id, rivalEngine(year).id, RIVAL_CARS).ok) continue;
+      if (!buyTrain(state, at.id, rivalEngine(year).id, carsOfLine(line)).ok) continue;
       const train = state.trains.at(-1)!;
       setOrders(
         state,

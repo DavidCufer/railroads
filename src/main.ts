@@ -153,7 +153,8 @@ import { debugTriggerCrash, installErrorBoundary } from "./ui/errorBoundary";
 import { dismissHeadlines, showRivalHeadline } from "./ui/rivalHeadline";
 import { createRivalButton, openRivalPanel } from "./ui/rivalPanel";
 import { drawRivalTrack, drawRivalTrains, rivalTargets } from "./render/rival";
-import { RIVAL_COLOR } from "./render/palette";
+import { rivalColors } from "./render/palette";
+import type { RivalId } from "./data/rival";
 import { announceNewEngine, dismissNewEngineCard } from "./ui/newEngineCard";
 import { closeSheet } from "./ui/sheet";
 import { openRosterSheet } from "./ui/roster";
@@ -1586,7 +1587,14 @@ function main(): void {
         ...scenarioTargets(state),
         ...eventTargets(state),
       ]);
-      drawGoalMarkers(ctx, camera, viewportW, viewportH, rivalTargets(state), RIVAL_COLOR);
+      drawGoalMarkers(
+        ctx,
+        camera,
+        viewportW,
+        viewportH,
+        rivalTargets(state),
+        rivalColors(state.rival?.who).color,
+      );
       if (ghost) drawBuildPreview(ctx, camera, viewportW, viewportH, state.map.width, ghost);
       if (stationPreview) {
         drawStationCatchment(ctx, camera, viewportW, viewportH, state.map.width, stationPreview);
@@ -1656,6 +1664,7 @@ function main(): void {
           state.rival?.status === "running"
             ? state.rival.lines.map((l) => l.path.slice(0, Math.floor(l.built) + 1))
             : [],
+          rivalColors(state.rival?.who).color,
         );
       }
       fps.sampleRenderDuration(performance.now() - renderStart);
@@ -1838,7 +1847,7 @@ function main(): void {
             startYear?: number;
             region?: RegionId;
             difficulty?: Difficulty;
-            rival?: boolean;
+            rival?: boolean | RivalId;
           }) => void;
           /** Debug (Phase 46): starts a scenario by id. */
           startScenario: (id: string) => void;
@@ -2066,7 +2075,7 @@ function main(): void {
             region: options.region,
             ...(options.startYear !== undefined ? { startYear: options.startYear } : {}),
             ...(options.difficulty !== undefined ? { difficulty: options.difficulty } : {}),
-            ...(options.rival ? { rival: true } : {}),
+            ...(options.rival ? { rival: options.rival } : {}),
           });
           return;
         }

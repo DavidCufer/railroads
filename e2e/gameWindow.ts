@@ -51,7 +51,7 @@ export interface GameWindow {
     startYear?: number;
     region?: string;
     difficulty?: string;
-    rival?: boolean;
+    rival?: boolean | string;
   }) => void;
   startScenario: (id: string) => void;
   camera: {

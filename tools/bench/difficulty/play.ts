@@ -6,6 +6,7 @@
  *   - sloppy   = the plain V2 policy that, half the time, builds a random affordable project (not the best) and sometimes
  *                waits, drawn from its own seeded generator (the report must stay deterministic).
  */
+import type { RivalId } from "../../../src/data/rival";
 import "../p79Env";
 import "../pairEnv";
 import { createGameState, type GameState, type NewGameOptions } from "../../../src/sim/state";
@@ -32,7 +33,7 @@ export interface Spec {
   /** Random maps: a smaller map is faster (the tests use "small"). */
   mapSize?: string;
   /** Phase 113: with the rival railway (tools/bench/rival.ts). */
-  rival?: boolean;
+  rival?: boolean | RivalId;
 }
 
 export interface PlayOptions {
@@ -114,12 +115,13 @@ export function newGameOptionsFor(spec: Spec, seed: number): NewGameOptions {
       region: spec.id as "central-eu",
       startYear: spec.startYear,
       difficulty: spec.difficulty,
-      ...(spec.rival ? { rival: true } : {}),
+      ...(spec.rival ? { rival: spec.rival } : {}),
     };
   return {
     seed,
     startYear: spec.startYear,
     difficulty: spec.difficulty,
+    ...(spec.rival ? { rival: spec.rival } : {}),
     size: (spec.mapSize ?? "medium") as MapSizeName,
     waterLevel: "normal",
     roughness: "normal",
