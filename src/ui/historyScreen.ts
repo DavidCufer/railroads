@@ -8,6 +8,8 @@ import { formatDate, formatMoney } from "./format";
 import { describeHistoryEvent } from "./historyStrings";
 import { historyChart } from "./historyCharts";
 import { h } from "./h";
+import { recordPlaques } from "./recordPlaques";
+import { story } from "./storyStrings";
 import { screenHeader } from "./screenHeader";
 import { strings } from "./strings";
 
@@ -39,7 +41,11 @@ function monthYear(tick: number, startYear: number): string {
   return formatDate(c).replace(/ \d+,/, "");
 }
 
-export function renderHistoryScreen(state: GameState, onBack: () => void): HTMLElement {
+export function renderHistoryScreen(
+  state: GameState,
+  onBack: () => void,
+  onTrain?: (trainId: number) => void,
+): HTMLElement {
   const t = strings.history;
   const points = netWorthPoints(state);
   // A snapshot carries the revenue of the year before it, so the revenue chart runs one year behind and has no live point.
@@ -116,6 +122,13 @@ export function renderHistoryScreen(state: GameState, onBack: () => void): HTMLE
     h(
       "div",
       { className: "new-game-content history-content" },
+      // the book opens with the first New Year: before that there is nothing to compare
+      ...(calendarFromTicks(state.startYear, state.ticks).year > state.startYear
+        ? [
+            h("div", { className: "history-section-title" }, story.records.title),
+            recordPlaques(state, onTrain),
+          ]
+        : []),
       h("div", { className: "history-charts" }, ...charts),
       h("div", { className: "history-section-title" }, t.timeline),
       timeline,
@@ -124,8 +137,18 @@ export function renderHistoryScreen(state: GameState, onBack: () => void): HTMLE
 }
 
 /** Opens the history as a full-screen overlay above everything (the game-over card too); Back closes it. */
-export function openHistoryScreen(container: HTMLElement, state: GameState): void {
+export function openHistoryScreen(
+  container: HTMLElement,
+  state: GameState,
+  onTrain?: (trainId: number) => void,
+): void {
   const overlay = h("div", { className: "overlay-screen" });
-  overlay.appendChild(renderHistoryScreen(state, () => overlay.remove()));
+  const open = onTrain
+    ? (id: number): void => {
+        overlay.remove();
+        onTrain(id);
+      }
+    : undefined;
+  overlay.appendChild(renderHistoryScreen(state, () => overlay.remove(), open));
   container.appendChild(overlay);
 }

@@ -23,6 +23,7 @@ import { drawMapThumbnail, renderRegionThumbnail } from "../render/regionThumbna
 import { isDepressionYear } from "../data/panics";
 import { difficultyNote } from "./difficultyNote";
 import { formatMoney } from "./format";
+import { charterSwitch } from "./charterUi";
 import { RIVAL_REGIONS } from "../data/rival";
 import { toggleRow } from "./components/toggleRow";
 import { h } from "./h";
@@ -82,6 +83,8 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
   let difficulty: Difficulty = DEFAULT_DIFFICULTY;
   /** Phase 113: a rival railway, where the map has one. */
   let rival = false;
+  /** Phase 114: play for the Charter (src/ui/charterUi.ts). */
+  let charter = false;
   const rivalOffered = (): boolean => tab === "realWorld" && RIVAL_REGIONS.includes(selectedRegion);
   let random: RandomOptions = {
     seed: randomSeed(),
@@ -135,6 +138,10 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
   }
 
   function currentOptions(): NewGameOptions {
+    return { ...mapOptions(), ...(charter ? { charter: true } : {}) };
+  }
+
+  function mapOptions(): NewGameOptions {
     if (tab === "realWorld") {
       return {
         seed: 1,
@@ -325,6 +332,10 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
       isExpertStart(shownStartYear, tab === "random")
         ? h("span", { className: "expert-start", "data-testid": "expert-start" }, s.expertStart)
         : null,
+      charterSwitch(charter, tab === "random" ? "random" : selectedRegion, (on) => {
+        charter = on;
+        render();
+      }),
       h(
         "button",
         {

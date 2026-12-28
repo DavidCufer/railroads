@@ -125,6 +125,10 @@ export function serializeGameState(state: GameState): SerializedGameStateV3 {
     ...(state.townEvents ? { townEvents: state.townEvents } : {}),
     ...(state.rival ? { rival: state.rival } : {}),
     ...(state.scenario ? { scenario: state.scenario } : {}),
+    ...(state.charter ? { charter: state.charter } : {}),
+    ...(state.records ? { records: state.records } : {}),
+    ...(state.moments ? { moments: state.moments } : {}),
+    ...(state.frontPageYear !== undefined ? { frontPageYear: state.frontPageYear } : {}),
     history: state.history,
   };
 }
@@ -218,6 +222,10 @@ export function deserializeGameState(data: SerializedGameStateV3): GameState {
     ...(data.townEvents ? { townEvents: data.townEvents } : {}),
     ...(data.rival ? { rival: data.rival } : {}),
     ...(data.scenario ? { scenario: data.scenario } : {}),
+    ...(data.charter ? { charter: data.charter } : {}),
+    ...(data.records ? { records: data.records } : {}),
+    ...(data.moments ? { moments: data.moments } : {}),
+    ...(data.frontPageYear !== undefined ? { frontPageYear: data.frontPageYear } : {}),
     history: data.history
       ? { ...data.history, achievements: renameAchievements(data.history.achievements) }
       : createHistory(),

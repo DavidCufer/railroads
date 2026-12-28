@@ -28,6 +28,9 @@ import { createContractsState, type ContractsState } from "./contracts/types";
 import { createTownEvents, type TownEventsState } from "./townEvents";
 import { applyScenarioStart, type ScenarioRun } from "./scenario";
 import { createHistory, startHistory, type HistoryState } from "./history";
+import { createCharter, type CharterState } from "./charter";
+import type { Moment } from "./moments";
+import type { RecordBook } from "./records";
 import { scenarioById } from "../data/scenarios";
 
 /** A station's waiting pile for one cargo type (SPEC §6.3). */
@@ -199,6 +202,14 @@ export interface GameState {
   history: HistoryState;
   /** The scenario this game was started from (Phase 46), if any. */
   scenario?: ScenarioRun;
+  /** Phase 114: the 15-year Charter (src/sim/charter.ts), the record book and the front pages had (src/sim/moments.ts). */
+  charter?: CharterState;
+  records?: RecordBook;
+  moments?: string[];
+  /** The year whose one front page is taken. */
+  frontPageYear?: number;
+  /** Pages waiting to be shown; drained by the UI, not saved. */
+  pendingMoments?: Moment[];
 }
 
 interface BaseNewGameOptions {
@@ -207,6 +218,8 @@ interface BaseNewGameOptions {
   difficulty?: Difficulty;
   /** Phase 46: start from this scenario (src/data/scenarios.ts) - cash, opening debt and the goal come from it. */
   scenarioId?: string;
+  /** Phase 114: play for the Charter. */
+  charter?: boolean;
 }
 
 /** A freshly-generated random map (SPEC §4.2). */
@@ -316,5 +329,6 @@ export function createGameState(options: NewGameOptions): GameState {
       ? regionRate(regionId, difficulty)
       : randomMapRate(travelValue(cities, startYear), startYear);
   if (scenario) applyScenarioStart(state, scenario);
+  else if (options.charter) state.charter = createCharter(state);
   return state;
 }

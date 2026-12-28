@@ -65,6 +65,7 @@ import { AVERAGE_SPEED_SHARE } from "./headway";
 import { overtakeBlocker } from "./overtake";
 import type { HeldBlock, Train, TrainOrder, TrainStatus } from "./types";
 import type { TrackEdge } from "../track/types";
+import { recordArrival, recordDeparture } from "../records";
 
 export interface TrainRuntime {
   trackVersion: number;
@@ -900,6 +901,7 @@ function arriveAtStation(state: GameState, train: Train, station: Station): void
   // A queued "Edit cars" change (PLAN Phase 15) is applied the moment the train next stops
   // anywhere, whether or not this is one of its scheduled order stops.
   applyPendingConsist(state, train, station);
+  recordArrival(state, train, station);
   setStatus(train, "loading");
   // Every station can be entered (PLAN Phase 28A): with all platforms busy — or other trains already
   // queued ahead — the train waits in the yard and loads in FIFO order.
@@ -973,6 +975,7 @@ function handleLoading(state: GameState, train: Train, runtime: TrainRuntime): v
   }
 
   if (stepLoading(state, train, station)) {
+    recordDeparture(state, train, station);
     train.currentOrderIndex = (train.currentOrderIndex + 1) % train.orders.length;
     setStatus(train, "moving");
   }

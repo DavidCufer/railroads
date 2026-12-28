@@ -12,6 +12,7 @@ import type { Contract } from "./contracts/types";
 import type { GameState } from "./state";
 import type { RivalEvent } from "./rival/types";
 import type { TownEvent } from "./townEvents";
+import type { RecordKind } from "./records";
 import { HOURS_PER_DAY } from "./time";
 
 /** A news item's kind-specific data — `keyof` over a union only yields the *common* keys, so this
@@ -46,6 +47,15 @@ export type NewsPayload =
   | { kind: "competition"; mode: "road" | "truck" | "air" }
   /** Phase 111: the board has three courses on the table. */
   | { kind: "board" }
+  /** Phase 114: a record of the company's book was broken. */
+  | {
+      kind: "record";
+      record: RecordKind;
+      trainId: number;
+      trainName: string;
+      value: number;
+      place?: string;
+    }
   /** Phase 111: a town event announced (`ahead`) or begun; `event` is a snapshot. */
   | { kind: "townEvent"; phase: "ahead" | "start"; event: TownEvent }
   /** Phase 113: the rival railway; `cityId` is the town it is about, `amount` what was paid. */

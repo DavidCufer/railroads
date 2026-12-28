@@ -13,6 +13,7 @@ import { toggleRow } from "./components/toggleRow";
 import { h } from "./h";
 import { icon, type IconName } from "./icons";
 import { screenHeader } from "./screenHeader";
+import { story } from "./storyStrings";
 import { strings } from "./strings";
 import {
   loadSettings,
@@ -137,6 +138,17 @@ export function renderSettingsScreen(handlers: SettingsScreenHandlers): HTMLElem
                 },
               })),
             ),
+            toggleRow({
+              icon: "news",
+              label: story.front.setting,
+              desc: story.front.settingDesc,
+              on: settings.frontPages,
+              testId: "front-pages-setting",
+              onToggle: () => {
+                settings = { ...settings, frontPages: !settings.frontPages };
+                commit();
+              },
+            }),
             toggleRow({
               icon: "layers",
               label: s.grid,

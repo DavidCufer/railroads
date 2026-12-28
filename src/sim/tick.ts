@@ -34,6 +34,9 @@ import { yearlyTrackConditionStep } from "./track/condition";
 import { stepTrains } from "./trains";
 import { yearlyAgeingStep } from "./trains/ageing";
 import { dailyUndeliverableStep } from "./trains/undeliverable";
+import { yearlyCharterStep } from "./charter";
+import { dailyMomentsStep } from "./moments";
+import { yearlyRecords } from "./records";
 
 /** Locomotives newly available in `year` (SPEC §7.7: "when a new model becomes available: news
  * message + card in the yearly report"). Excludes anything already available at the scenario's
@@ -55,6 +58,7 @@ export function advanceOneHour(state: GameState): void {
     dailyRivalStep(state);
     dailyUndeliverableStep(state);
     dailyCreditWarningStep(state);
+    dailyMomentsStep(state);
   }
 
   if (isMonthBoundary(state.ticks)) {
@@ -99,5 +103,7 @@ export function advanceOneHour(state: GameState): void {
     yearlyHistoryStep(state);
     yearlyBoardStep(state);
     yearlyCityFoundingStep(state);
+    yearlyRecords(state);
+    yearlyCharterStep(state);
   }
 }

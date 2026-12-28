@@ -17,6 +17,7 @@ import { footerButton } from "./components/footer";
 import { emptyState } from "./components/emptyState";
 import { meter } from "./components/meter";
 import { formatMoney } from "./format";
+import { charterCard } from "./charterUi";
 import { h } from "./h";
 import { icon } from "./icons";
 import { closePanel, openPanel } from "./panel";
@@ -127,7 +128,9 @@ export function openGoalsPanel(container: HTMLElement, state: GameState): void {
   // In a scenario only the scenario is shown: no free-play trophies (Phase 73).
   const statuses = scenario ? [] : evaluateGoals(state);
   const done = statuses.filter((s) => s.complete).length;
+  const charter = charterCard(state);
   const body: Node[] = [
+    ...(charter ? [charter] : []),
     ...(scenario ? [scenario] : [firstStepCard(state)].filter((x) => x !== null)),
     ...(statuses.length === 0
       ? scenario

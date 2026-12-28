@@ -9,6 +9,8 @@ const KEY = "railroads.profile";
 export interface Profile {
   /** Scenario id -> best stars (1-3). */
   scenarioStars: Record<string, number>;
+  /** Phase 114: map (region id or "random") -> best Charter stars (0-3). */
+  charterStars?: Record<string, number>;
   /** Achievement id -> the real date it was first unlocked (YYYY-MM-DD). */
   achievements: Record<string, string>;
 }
@@ -21,6 +23,7 @@ export function loadProfile(): Profile {
     const parsed = JSON.parse(raw) as Partial<Profile>;
     return {
       scenarioStars: { ...parsed.scenarioStars },
+      ...(parsed.charterStars ? { charterStars: { ...parsed.charterStars } } : {}),
       achievements: renameAchievements({ ...parsed.achievements }), // Phase 90: renamed ids follow
     };
   } catch {
@@ -43,6 +46,14 @@ export function recordScenarioStars(id: string, stars: number): boolean {
   profile.scenarioStars[id] = stars;
   saveProfile(profile);
   return true;
+}
+
+export function recordCharterStars(map: string, stars: number): void {
+  const profile = loadProfile();
+  const best = (profile.charterStars ??= {});
+  if ((best[map] ?? -1) >= stars) return;
+  best[map] = stars;
+  saveProfile(profile);
 }
 
 /** Remembers an unlock (the first date wins). */
