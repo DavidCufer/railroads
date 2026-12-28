@@ -6,6 +6,7 @@
  * to it.
  */
 import { play, setSoundLevel } from "../audio/engine";
+import { setMusicLevel } from "../audio/music/player";
 import { APP_VERSION } from "../data/app";
 import { cardList } from "./components/cardRow";
 import { section } from "./components/section";
@@ -133,6 +134,19 @@ export function renderSettingsScreen(handlers: SettingsScreenHandlers): HTMLElem
                   settings = { ...settings, sound: level };
                   setSoundLevel(level);
                   play("steamToot");
+                  commit();
+                },
+              })),
+            ),
+            optionRow(
+              "music",
+              s.music,
+              SOUND_LEVELS.map((level) => ({
+                label: s.soundNames[level],
+                active: settings.music === level,
+                onClick: () => {
+                  settings = { ...settings, music: level };
+                  setMusicLevel(level);
                   commit();
                 },
               })),

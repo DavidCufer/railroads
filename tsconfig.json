@@ -16,5 +16,13 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src", "tools/bench/balance", "tests", "e2e", "vite.config.ts", "eslint.config.js"]
+  "include": [
+    "src",
+    "tools/bench/balance",
+    "tools/audio",
+    "tests",
+    "e2e",
+    "vite.config.ts",
+    "eslint.config.js"
+  ]
 }

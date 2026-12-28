@@ -41,6 +41,9 @@ export interface MenuPanelHandlers {
   onSetHeatmapCargo: (cargo: CargoType) => void;
   onSaveGame: () => void;
   onOpenSettings: () => void;
+  /** Phase 114: the soundtrack on or off with one tap. */
+  isMusicOn: () => boolean;
+  onToggleMusic: () => void;
   /** Phase 55: autosave, then show the title screen. */
   onMainMenu?: () => void;
   onOpenRoster?: () => void;
@@ -128,6 +131,16 @@ export function openMenuPanel(container: HTMLElement, handlers: MenuPanelHandler
             testId: "menu-help",
           })
         : null,
+      // Last, so it fills the free half of the grid and needs no scrolling.
+      cardRow({
+        thumb: icon(handlers.isMusicOn() ? "music" : "soundOff"),
+        title: strings.menu.music(handlers.isMusicOn()),
+        onClick: () => {
+          handlers.onToggleMusic();
+          render();
+        },
+        testId: "menu-music",
+      }),
     ];
 
     const overlayRows: HTMLElement[] = [overlayRow("catchments"), overlayRow("cargoHeatmap")];
