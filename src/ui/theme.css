@@ -1803,7 +1803,7 @@ button.chip {
     font-size: 34px;
   }
   .title-btn {
-    min-height: 38px;
+    min-height: 44px;
   }
   .title-btn-grid {
     gap: 6px;
@@ -7372,4 +7372,47 @@ select {
   .menu-game-grid .card-row {
     min-height: 44px;
   }
+}
+
+/* ---------- Phase 114 — map and HUD polish ---------- */
+
+/* The Rival button joins at the top, so no other button of the pill moves. */
+.float-pill .rival-button {
+  order: -1;
+}
+/* Quick build sits left of the pill, at its foot, however many buttons the pill has; Undo goes above it. */
+.quick-build-toggle {
+  right: calc(84px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+}
+#ui:has(.quick-build-toggle:not(.floating-hidden)) .undo-build {
+  bottom: calc(68px + var(--safe-bottom));
+}
+/* a wide build bar (tunnel, stations) needs that corner */
+#ui:has(> .confirm-bar) .quick-build-toggle {
+  visibility: hidden;
+}
+.confirm-bar-why {
+  color: var(--signal);
+}
+/* 44 px for a finger around controls that stay small to the eye (as Phase 72). */
+.dest-link,
+button.rule-chip,
+.cb-suggest-btn,
+.top-bar .stuck-chip,
+.sheet-close {
+  position: relative;
+}
+.dest-link::after,
+button.rule-chip::after,
+.cb-suggest-btn::after,
+.top-bar .stuck-chip::after,
+.sheet-close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: 44px;
+  transform: translate(-50%, -50%);
 }

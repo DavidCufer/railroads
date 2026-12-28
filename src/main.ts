@@ -169,6 +169,12 @@ import {
   setStationPickHooks,
 } from "./ui/trainPanels";
 import { createTrainListButton } from "./ui/toolbar";
+import { frameInto, frameNearest, inArea } from "./ui/framing";
+import { linePartners } from "./sim/linePlan";
+import { ELECTRIFICATION_ERA } from "./data/track";
+import { hudStrings } from "./ui/hudStrings";
+import { h } from "./ui/h";
+import { safeInsets } from "./render/safeInsets";
 import {
   createNewsButton,
   formatNewsItem,
@@ -193,7 +199,6 @@ import { createGoalsButton, openGoalCelebration, openGoalsPanel } from "./ui/goa
 import { createContractsButton, openContractsPanel } from "./ui/contractsPanel";
 import { isPanelOpen } from "./ui/panel";
 import { formatMoney } from "./ui/format";
-import { h } from "./ui/h";
 import { devicePixelRatioNow } from "./render/pixelSnap";
 import { openTitleScreen } from "./ui/titleScreen";
 import { autosave, exportSaveJson, latestSaveSlot, loadSlot, OldMapScaleError } from "./save";
@@ -327,7 +332,11 @@ function main(): void {
     // didn't say, which was part of the units-confusion the Phase 16 play-test flagged).
     const def = CARGO[delivery.cargoType];
     const units = delivery.units;
-    const countText = units !== undefined ? `${Math.round(units)} ${def.unitsNoun}` : undefined;
+    // under half a unit would read "0 passengers"
+    const countText =
+      units !== undefined && Math.round(units) > 0
+        ? `${Math.round(units)} ${def.unitsNoun}`
+        : undefined;
     addFloatingLabel(
       floatingLabels,
       {
@@ -343,6 +352,7 @@ function main(): void {
       },
       formatMoney,
       strings.trains.deliveriesMerged,
+      loop.getSpeed() >= 4,
     );
   };
 
@@ -585,7 +595,8 @@ function main(): void {
       }
       const targets = scenarioTargets(state);
       if (targets.length > 0) frameTiles(targets);
-      else if (biggest) focusTile({ x: biggest.anchorX, y: biggest.anchorY });
+      else if (biggest && !frameFirstPair(biggest))
+        focusTile({ x: biggest.anchorX, y: biggest.anchorY });
       // A scenario first says what it wants; the tips follow.
       if (state.scenario) openScenarioStart(ui, state, () => showFirstGameHints(ui, state));
       else showFirstGameHints(ui, state);
@@ -594,6 +605,41 @@ function main(): void {
       loop.setSpeed(0);
       startsWithTrains = state.trains.length;
     }
+  }
+
+  /** The first view: the biggest town and the best town to join it to (the Line tool's own first choice), clear of the
+   * toolbar, the round buttons and the tip card. False when no partner fits on one screen. */
+  function frameFirstPair(town: (typeof state.cities)[number]): boolean {
+    const inset = safeInsets();
+    const view = { w: window.innerWidth, h: window.innerHeight };
+    const clear = (left: number, top: number, right: number, bottom: number) => ({
+      left: left + inset.left,
+      top: top + inset.top,
+      right: view.w - right - inset.right,
+      bottom: view.h - bottom - inset.bottom,
+    });
+    // roomy first (past the mini-map, above the tip); tighter for towns that lie farther apart
+    const areas = [clear(200, 90, 160, 130), clear(130, 70, 110, 90)];
+    const worldOf = (c: (typeof state.cities)[number]): { x: number; y: number } => ({
+      x: (c.anchorX + 0.5) * TILE_SIZE,
+      y: (c.anchorY + 0.5) * TILE_SIZE,
+    });
+    const partners = linePartners(state, { kind: "city", id: town.id });
+    for (const partner of partners) {
+      if (partner.place.kind !== "city") continue;
+      const other = state.cities[partner.place.id];
+      if (!other) continue;
+      const fit = areas
+        .map((area) => frameInto([worldOf(town), worldOf(other)], view, area, MIN_ZOOM, 1))
+        .find((f) => f !== null);
+      if (!fit) continue;
+      camera.zoom = fit.zoom;
+      camera.x = fit.x;
+      camera.y = fit.y;
+      camera.clampToMap();
+      return true;
+    }
+    return false;
   }
 
   /** A save loaded from the title screen/Load screen (SPEC §13) — unlike `regenerate`, the map
@@ -646,6 +692,8 @@ function main(): void {
   }
 
   function startStationPlacement(tile: number): void {
+    // only the tool column is in the way on the left: a site just tapped stays put unless the panel would cover it
+    keepVisibleBesidePanel(tile % state.map.width, Math.floor(tile / state.map.width), 70);
     stationPlacementOpen = true;
     openStationPlacementPanel(ui, state, tile, {
       onPreview: (previewTile, type, ok) => {
@@ -726,11 +774,10 @@ function main(): void {
 
   /** Phase 72: a panel covers the right ~45 % of a phone screen; if what it was opened for (a station, a train) would
    * sit under it or off screen, pan so it stays in the free part beside the panel. Already visible there: no move. */
-  function keepVisibleBesidePanel(tileX: number, tileY: number): void {
+  function keepVisibleBesidePanel(tileX: number, tileY: number, left = 130): void {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const panelW = Math.min(420, Math.max(320, vw * 0.46));
-    const left = 130; // the tool column
     const right = vw - panelW;
     const top = 60; // the top bar
     const p = camera.worldToScreen((tileX + 0.5) * TILE_SIZE, (tileY + 0.5) * TILE_SIZE, vw, vh);
@@ -868,6 +915,30 @@ function main(): void {
     return { bottom: 0, right: el.offsetWidth };
   }
 
+  /** Zooms out, if need be, until the stations a new train could call at (all of them, else the nearest) are on the map
+   * left above the route sheet. Returns how to get the old view back, or null if it was left alone. */
+  function showStopsAbove(originId: number, sheetPx: number): (() => void) | null {
+    const view = { w: window.innerWidth, h: window.innerHeight };
+    const area = { left: 110, top: 80, right: view.w - 40, bottom: view.h - sheetPx - 20 };
+    const stops = state.stations
+      .filter((st) => !st.passingLoop)
+      .sort((a, b) => Number(b.id === originId) - Number(a.id === originId))
+      .map((st) => ({
+        x: ((st.tile % state.map.width) + 0.5) * TILE_SIZE,
+        y: (Math.floor(st.tile / state.map.width) + 0.5) * TILE_SIZE,
+      }));
+    if (stops.every((p) => inArea(camera.worldToScreen(p.x, p.y, view.w, view.h), area)))
+      return null;
+    const fit = frameNearest(stops, view, area, camera.minZoom, camera.zoom);
+    if (!fit) return null;
+    const before = { x: camera.x, y: camera.y, zoom: camera.zoom };
+    // not clamped here: the next frame does, knowing how much the sheet covers (a coast town can then come up)
+    Object.assign(camera, { zoom: fit.zoom, x: fit.x, y: fit.y });
+    return () => {
+      Object.assign(camera, before);
+    };
+  }
+
   function openBuyTrain(stationId: number): void {
     openBuyTrainPanel(ui, state, stationId, {
       pickStationOnMap: (onPicked) => {
@@ -879,6 +950,7 @@ function main(): void {
       panCameraBy: (dyScreenPx) => {
         camera.y += dyScreenPx / camera.zoom;
       },
+      showStopsAbove: (sheetPx) => showStopsAbove(stationId, sheetPx),
     });
   }
 
@@ -1004,7 +1076,9 @@ function main(): void {
     },
     done: () => setTool("info"),
     isMiniMap: (x, y) =>
-      overlayState.miniMap && miniMapRenderer.worldPointAt(x, y, window.innerHeight) !== null,
+      overlayState.miniMap &&
+      !isPanelOpen() &&
+      miniMapRenderer.worldPointAt(x, y, window.innerHeight) !== null,
   });
 
   // --- Phase 114: the Signals tool and the marks where trains lose time -------------------------
@@ -1133,6 +1207,13 @@ function main(): void {
     return v ? strings.build.dragReasons[v.kind] : undefined;
   }
 
+  /** Why wires can't go up yet. */
+  function noWiresYet(): string | undefined {
+    return currentYear() < ELECTRIFICATION_ERA
+      ? hudStrings.electricFrom(ELECTRIFICATION_ERA)
+      : undefined;
+  }
+
   function updateDragVisuals(canvasX: number, canvasY: number): void {
     if (!dragState) return;
     const sharp = dragState.mode === "track" ? badSteps(dragState.plan as BuildPlan) : [];
@@ -1166,7 +1247,9 @@ function main(): void {
           : undefined,
       dragState.mode === "track" && !dragState.ok
         ? dragRuleReason(dragState.plan as BuildPlan)
-        : undefined,
+        : dragState.mode === "electrify"
+          ? noWiresYet()
+          : undefined,
     );
   }
 
@@ -1182,7 +1265,12 @@ function main(): void {
         if (active) bridgeLabel = bridgeLabelFor(active);
       }
     }
-    const note = mode === "track" && ok ? trackEndsNote(state, dragState.path) : null;
+    const why = mode === "electrify" && !ok ? noWiresYet() : undefined;
+    const note = why
+      ? h("span", { className: "confirm-bar-why" }, why)
+      : mode === "track" && ok
+        ? trackEndsNote(state, dragState.path)
+        : null;
     // Phase 114: a hand-drawn line into a town without a station offers them on the same bar.
     const path = dragState.path;
     const bridge = dragState.bridgeOverride ?? undefined;
@@ -1517,9 +1605,16 @@ function main(): void {
         const node = dragState?.path[0];
         cancelDrag();
         if (tapped) offerStationRemoval(tapped);
-        else if (node !== undefined) offerWorksRemoval(node);
+        else if (node !== undefined && interlockingAt(state, node)) offerWorksRemoval(node);
+        else showToast(ui, hudStrings.dragAlong, "info");
         return;
       }
+      if (committed && dragState.path.length < 2)
+        showToast(
+          ui,
+          dragState.mode === "track" ? hudStrings.dragTrack : hudStrings.dragAlong,
+          "info",
+        );
       if (!committed || dragState.path.length < 2) {
         cancelDrag();
         return;
@@ -1966,7 +2061,7 @@ function main(): void {
           reserved.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
         }
       }
-      if (overlayState.miniMap) {
+      if (overlayState.miniMap && !panelOpen) {
         const r = miniMapRenderer.screenRect(viewportH);
         reserved.push({ x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height });
       }
@@ -1986,12 +2081,24 @@ function main(): void {
       );
       if (floatingLabels.length > 0) {
         floatingLabels = floatingLabels.filter((l) => !isLabelExpired(l, now));
-        drawDeliveryLabels(ctx, viewportW, viewportH, floatingLabels, now, (tile) => {
-          const station = state.stations.find((st) => st.tile === tile);
-          return station
-            ? stationLabelAnchor(camera, viewportW, viewportH, state, station)
-            : undefined;
-        });
+        drawDeliveryLabels(
+          ctx,
+          viewportW,
+          viewportH,
+          floatingLabels,
+          now,
+          (tile) => {
+            const station = state.stations.find((st) => st.tile === tile);
+            return station
+              ? stationLabelAnchor(camera, viewportW, viewportH, state, station)
+              : undefined;
+          },
+          {
+            fast: loop.getSpeed() >= 4,
+            formatRevenue: formatMoney,
+            deliveriesText: strings.trains.deliveriesMerged,
+          },
+        );
       }
       // Phase 114: the Line tool's marks go over the names on the map.
       lineTool.frame(
@@ -2000,7 +2107,7 @@ function main(): void {
         viewportH,
         mini ? [{ x: mini.x, y: mini.y, w: mini.width, h: mini.height }] : [],
       );
-      if (overlayState.miniMap) {
+      if (overlayState.miniMap && !panelOpen) {
         miniMapRenderer.draw(
           ctx,
           camera,

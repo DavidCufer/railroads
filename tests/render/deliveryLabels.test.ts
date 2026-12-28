@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addFloatingLabel, stackRanks, type FloatingLabel } from "../../src/render/deliveryLabels";
+import {
+  addFloatingLabel,
+  MAX_ON_SCREEN,
+  placeLabels,
+  stackRanks,
+  type FloatingLabel,
+} from "../../src/render/deliveryLabels";
 
 const fmt = (n: number): string => `$${n}`;
 const dl = (n: number): string => `${n} deliveries`;
@@ -45,5 +51,36 @@ describe("delivery label stacking", () => {
       dl,
     );
     expect(labels).toHaveLength(6);
+  });
+});
+
+describe("delivery labels at 4x and 8x (Phase 114)", () => {
+  const view = { w: 800, h: 360 };
+  const at = (tile: number): { x: number; y: number } => ({ x: tile, y: 100 });
+
+  it("keeps one label per station, merging over 2.5 s", () => {
+    const labels: FloatingLabel[] = [];
+    for (let i = 0; i < 5; i++) addFloatingLabel(labels, label(1, i * 2000), fmt, dl, true);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]!.text).toBe("+$500 · 5 deliveries");
+    addFloatingLabel(labels, label(1, 8000 + 2500), fmt, dl, true);
+    expect(labels).toHaveLength(2);
+    // only the newest of them is drawn
+    expect(placeLabels(labels, 10500, at, view, true, fmt, dl)).toHaveLength(1);
+  });
+
+  it("caps the labels on screen, newest first, and leaves the off-screen out", () => {
+    const labels = Array.from({ length: 12 }, (_, i) => label(i * 90, i));
+    const placed = placeLabels(labels, 100, at, view, false, fmt, dl);
+    expect(placed).toHaveLength(MAX_ON_SCREEN);
+    expect(placed.every((p) => p.anchor.x <= view.w)).toBe(true);
+    expect(placed[0]!.anchor.x).toBe(720);
+  });
+
+  it("adds up stations closer than 80 px, only when fast", () => {
+    const labels = [label(100, 0, 100), label(150, 10, 40)];
+    const fast = placeLabels(labels, 100, at, view, true, fmt, dl);
+    expect(fast.map((p) => p.text)).toEqual(["+$140 · 2 deliveries"]);
+    expect(placeLabels(labels, 100, at, view, false, fmt, dl)).toHaveLength(2);
   });
 });

@@ -229,6 +229,9 @@ test.describe("Phase 6 — Trains", () => {
       startYear: 1848,
     });
 
+    // Paused: the train is tapped where it stands, in the depot. With the clock running it has left
+    // by the time of the tap (several tiles a second), and the tap rightly opens the station.
+    await page.evaluate(() => window.__game!.setSpeed(0));
     await buildLineWithStations(page, 62, 81, ROW_Y);
 
     await selectTool(page, "Info");
