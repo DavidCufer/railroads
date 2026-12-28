@@ -1,12 +1,26 @@
 /** Runtime finance state (SPEC §9) living in `GameState.finance` — balance numbers/ledger shape
  * are in src/data/finance.ts, this is just the mutable state built from them. */
-import { emptyLedgerPeriod, type LedgerPeriod } from "../../data/finance";
+import { emptyLedgerPeriod, type DetailedPeriod } from "../../data/finance";
 
 export interface NetWorthSample {
   tick: number;
   cash: number;
   netWorth: number;
+  /** Phase 114: debt at that month's end; absent in older saves. */
+  loans?: number;
 }
+
+/** Phase 114: one closed year, for the statement and "where did my cash go". Cash, loans and net worth are the
+ * year's closing figures. */
+export interface YearBook {
+  year: number;
+  period: DetailedPeriod;
+  cash: number;
+  loans: number;
+  netWorth: number;
+}
+
+export const YEAR_BOOKS_MAX = 40;
 
 export interface FinanceState {
   loans: number;
@@ -22,14 +36,16 @@ export interface FinanceState {
   /** Phase 30A: land credit from completed goals still to be used against land bills, and the total ever granted. */
   landCredit?: number;
   landCreditGranted?: number;
-  thisMonth: LedgerPeriod;
-  thisYear: LedgerPeriod;
-  lastYear: LedgerPeriod;
+  thisMonth: DetailedPeriod;
+  thisYear: DetailedPeriod;
+  lastYear: DetailedPeriod;
   /** The last `OPERATING_HISTORY_MONTHS` completed months, oldest first (Phase 24A operating view). */
-  monthHistory: LedgerPeriod[];
+  monthHistory: DetailedPeriod[];
   /** Monthly cash/net-worth samples for the finance panel's line chart (SPEC §10.2). Capped so a
    * very long game doesn't grow this unboundedly. */
   netWorthHistory: NetWorthSample[];
+  /** Phase 114: the last `YEAR_BOOKS_MAX` closed years, oldest first; absent in older saves. */
+  yearBooks?: YearBook[];
   /** Operating losses from earlier years not yet set against profit for income tax (Economic model v2); absent
    * in older saves. */
   taxLossCarry?: number;

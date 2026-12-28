@@ -224,7 +224,8 @@ test.describe("Phase 7 — cargo flow and economy", () => {
     await page.locator(".cash").click();
     await page.waitForTimeout(300);
     await expect(page.locator(".panel-title")).toHaveText("Finance");
-    await expect(page.locator(".finance-chart")).toBeVisible();
+    await expect(page.locator(".fin-head")).toBeVisible();
+    await expect(page.locator(".fin-block")).toHaveCount(3);
 
     const loansBefore = (await page.evaluate(() => window.__game!.getFinance())).loans;
     await page.locator(".finance-loan-btn", { hasText: "Borrow" }).click();
@@ -239,11 +240,10 @@ test.describe("Phase 7 — cargo flow and economy", () => {
     const loansRepaid = (await page.evaluate(() => window.__game!.getFinance())).loans;
     expect(loansRepaid).toBe(loansBefore);
 
-    // Scroll just enough to bring the chart into view alongside the cash/loan summary above it.
-    await page.locator(".panel").evaluate((el) => {
-      const chart = el.querySelector(".finance-chart");
-      chart?.scrollIntoView({ block: "center" });
-    });
+    // Phase 114: the chart over time is on the Statement tab.
+    await page.getByRole("tab", { name: "Statement" }).click();
+    await page.getByRole("tab", { name: "Chart" }).click();
+    await expect(page.locator(".fin-chart")).toBeVisible();
     await page.waitForTimeout(50);
     await page.screenshot({ path: "docs/screenshots/phase-7-finance-panel.png" });
   });

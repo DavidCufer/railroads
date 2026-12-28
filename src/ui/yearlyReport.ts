@@ -3,24 +3,18 @@
  * automatically at the year boundary (src/main.ts, when no other panel is in the way) and from the
  * Finance panel's own button.
  */
-import {
-  ledgerInvestments,
-  ledgerOperatingCosts,
-  ledgerOperatingProfit,
-  ledgerRevenue,
-} from "../data/finance";
+import { ledgerRevenue } from "../data/finance";
+import { totalsOf } from "../sim/finance/report";
 import type { GameState } from "../sim/state";
 import { calendarFromTicks } from "../sim/time";
 import { newlyAvailableLocomotives } from "../sim/tick";
-import { stackedBar } from "./components/charts";
-import { section } from "./components/section";
-import { statRow, statTile } from "./components/statTile";
-import { costParts, incomeParts } from "./components/ledgerParts";
+import { financeStrings as F } from "./financeStrings";
+import { signed, threeBlocks } from "./financeViews";
 import { h } from "./h";
 import { icon } from "./icons";
 import { openPanel } from "./panel";
 import { strings } from "./strings";
-import { formatMoney, formatSigned } from "./format";
+import { formatMoney } from "./format";
 import { clearYearReportBadge } from "./yearReportBadge";
 import { formatSpeed, loadSettings } from "./settings";
 
@@ -38,43 +32,25 @@ export function openYearlyReport(container: HTMLElement, state: GameState): void
   // the year that just finished and the current calendar year is the new one already underway.
   const year = calendarFromTicks(state.startYear, state.ticks).year - 1;
   const period = state.finance.lastYear;
-  const profit = ledgerOperatingProfit(period);
+  const totals = totalsOf(period);
+  const lose = totals.profit < 0;
   clearYearReportBadge();
 
+  const change = revenueChange(state, year, ledgerRevenue(period));
   const body: Node[] = [
     h(
       "div",
-      { className: `yearly-report-headline ${profit >= 0 ? "good" : "bad"}` },
-      icon(profit >= 0 ? "trendUp" : "arrowDown"),
-      `${strings.finance.operatingProfit}: ${formatSigned(profit)}`,
+      { className: `yearly-report-headline ${lose ? "bad" : "good"}` },
+      icon(lose ? "arrowDown" : "arrowUp"),
+      F.earn.lastYear(year, formatMoney(Math.abs(totals.profit)), lose),
     ),
+    threeBlocks(period),
     h(
       "div",
-      { className: "yearly-report-investments", title: strings.finance.investmentsNote },
-      `${strings.finance.investments}: ${formatMoney(ledgerInvestments(period))}`,
+      { className: "yearly-report-investments" },
+      `${F.afterBuilding(signed(totals.left))} · ${strings.finance.cash} ${formatMoney(state.cash)}` +
+        (change ? ` · ${F.moneyIn}${change}` : ""),
     ),
-    statRow(
-      statTile({
-        icon: "arrowUp",
-        value: formatMoney(ledgerRevenue(period)),
-        caption: strings.finance.revenue + revenueChange(state, year, ledgerRevenue(period)),
-        tone: "go",
-      }),
-      statTile({
-        icon: "arrowDown",
-        value: formatMoney(ledgerOperatingCosts(period)),
-        caption: strings.finance.operatingCosts,
-        tone: "signal",
-      }),
-      statTile({
-        icon: "coin",
-        value: formatMoney(state.cash),
-        caption: strings.finance.cash,
-        tone: "brass",
-      }),
-    ),
-    section(strings.finance.revenue, [stackedBar(incomeParts(period), strings.finance.noneYet)]),
-    section(strings.finance.expenses, [stackedBar(costParts(period), strings.finance.noneYet)]),
   ];
 
   // Tech announcements key off the year that just *started* (src/sim/tick.ts pushes their news at
@@ -99,5 +75,10 @@ export function openYearlyReport(container: HTMLElement, state: GameState): void
     }
   }
 
-  openPanel(container, { title: strings.yearlyReport.title(year), thumb: icon("news"), body });
+  openPanel(container, {
+    title: strings.yearlyReport.title(year),
+    thumb: icon("news"),
+    body,
+    className: "fin-panel",
+  });
 }

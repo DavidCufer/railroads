@@ -375,7 +375,7 @@ export function dailyRivalStep(state: GameState): void {
       rival.first[city.id] = "you";
       const bonus = townBonus(state);
       state.cash += bonus;
-      addContractIncome(state, bonus);
+      addContractIncome(state, bonus, "i:bonus");
       pushNews(state, { kind: "rival", event: "youFirst", cityId: city.id, amount: bonus });
     }
   }
@@ -476,7 +476,7 @@ export function monthlyRivalStep(state: GameState): void {
     const paid = net * QUARTER_PAYS * (rival.quarters / QUARTERS);
     rival.cash -= paid;
     state.cash += paid;
-    addContractIncome(state, paid);
+    addContractIncome(state, paid, "i:dividend");
   }
   rival.cash -= DIVIDEND_PART * Math.max(0, rival.cash - money(state, DIVIDEND_ABOVE));
 

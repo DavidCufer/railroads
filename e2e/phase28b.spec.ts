@@ -185,7 +185,9 @@ test.describe("Phase 28B — modals never block", () => {
     await expect(page.locator(".fbtn.has-badge")).toBeVisible();
     await page.getByRole("button", { name: "Yearly Report" }).click();
     await page.waitForTimeout(400);
-    await expect(page.locator(".yearly-report-headline")).toContainText("Operating profit");
+    await expect(page.locator(".yearly-report-headline")).toContainText(
+      /In \d{4} you (earned|lost) \$/,
+    );
     await expect(page.locator(".yearly-report-investments")).toBeVisible();
     await expect(page.locator(".top-bar .cash.has-badge")).toHaveCount(0);
     await page.waitForTimeout(4000); // let the toasts clear

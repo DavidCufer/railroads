@@ -75,6 +75,9 @@ export interface PanelOptions {
    * shown is dropped, so scroll position, hover and focus are untouched; one that changed keeps the scroll offset
    * (same `key`). Skipped while an input or dropdown inside the panel has focus. */
   live?: (() => void) | undefined;
+  /** Phase 114: a panel that has gone a level deeper: the thumb becomes a back button and Android back calls this
+   * instead of closing. */
+  onBack?: (() => void) | undefined;
 }
 
 /** Opens a panel, replacing any panel currently open. A replacement swaps in place (no slide-in
@@ -94,6 +97,7 @@ export function openPanel(container: HTMLElement, options: PanelOptions): void {
       title: options.title,
       subtitle: options.subtitle,
       thumb: options.thumb,
+      onBack: options.onBack,
       onClose: close,
     }),
   ];
@@ -123,7 +127,7 @@ export function openPanel(container: HTMLElement, options: PanelOptions): void {
     root.classList.add("panel-open");
   }
 
-  const unregisterBack = pushBackHandler(close);
+  const unregisterBack = pushBackHandler(options.onBack ?? close);
   currentPanel = {
     root,
     key: options.key,

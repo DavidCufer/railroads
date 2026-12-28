@@ -78,6 +78,7 @@ import {
   TRADE_IN_MIN_FRACTION,
 } from "../data/trains";
 import { eraInflation } from "../data/finance";
+import { note, noteShare } from "./finance/books";
 import { addExpense, computeCreditLimit } from "./finance/ledger";
 import { issueLoan, repayPrincipal } from "./finance/credit";
 import { emptyTrainProfit, recordTrainRepair } from "./trains/profit";
@@ -384,7 +385,8 @@ export function buildTrack(
   state.finance.capitalInvested += plan.cost;
   state.finance.landSpent = (state.finance.landSpent ?? 0) + plan.land;
   spendLandGrant(state, plan.landGrant);
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:track");
+  noteShare(state, "b:track", "b:land", plan.land - plan.landGrant);
   if (plan.toBuild.length > 0) state.trackVersion++;
   // Phase 45: a town that wants a connection refunds its share of the track built towards it
   const subsidy = contractSubsidy(state, plan.toBuild, plan.cost);
@@ -425,7 +427,7 @@ export function upgradeTrack(state: GameState, path: readonly number[]): Command
   }
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:track");
   if (plan.edges.length > 0) state.trackVersion++;
   return { ok: true, cost: plan.cost };
 }
@@ -498,7 +500,7 @@ export function rebuildBridge(
   state.washouts = state.washouts.filter((w) => w.id !== washoutId);
   state.cash -= option.cost;
   state.finance.capitalInvested += option.cost;
-  addExpense(state, "construction", option.cost);
+  addExpense(state, "construction", option.cost, "b:track");
   state.trackVersion++;
   return { ok: true, cost: option.cost };
 }
@@ -549,7 +551,7 @@ export function upgradeBridge(
   plan.edge.cost += option.cost;
   state.cash -= option.cost;
   state.finance.capitalInvested += option.cost;
-  addExpense(state, "construction", option.cost);
+  addExpense(state, "construction", option.cost, "b:track");
   state.trackVersion++;
   return { ok: true, cost: option.cost };
 }
@@ -585,7 +587,7 @@ export function relayTrack(state: GameState, path?: readonly number[]): CommandR
   const year = costContext(state).year;
   for (const edge of plan.edges) relayEdge(edge, year);
   state.cash -= plan.cost;
-  addExpense(state, "trackWear", plan.cost);
+  addExpense(state, "trackWear", plan.cost, "relay");
   return { ok: true, cost: plan.cost };
 }
 
@@ -626,7 +628,7 @@ export function electrifyTrack(state: GameState, path: readonly number[]): Comma
   for (const edge of plan.edges) edge.electrified = true;
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:track");
   // Electrified-ness gates electric-loco routing (src/sim/trains/route.ts) — bump so any train
   // already routed (or parked `noRoute`) recomputes against the newly electrified edges.
   if (plan.edges.length > 0) state.trackVersion++;
@@ -662,6 +664,7 @@ export function bulldoze(state: GameState, path: readonly number[]): CommandResu
   for (const station of plan.stations) dropStation(state, station);
   pruneInterlockings(state);
   state.cash += plan.refund;
+  note(state, "sold", plan.refund);
   state.finance.capitalInvested -= plan.edges.reduce((sum, e) => sum + e.cost, 0);
   state.trackVersion++;
   if (plan.stations.length > 0) refreshStationEconomy(state);
@@ -679,6 +682,7 @@ export function removeStation(state: GameState, stationId: number): CommandResul
   state.cash += refund;
   // Phase 114: the works department does not put back a loop the player took up.
   if (station.passingLoop) state.works?.vetoed.push(station.tile);
+  note(state, "sold", refund);
   state.trackVersion++; // the station no longer splits its block
   refreshStationEconomy(state);
   return { ok: true, cost: -refund };
@@ -740,6 +744,7 @@ export function demolishStation(state: GameState, stationId: number): CommandRes
   for (const trainId of stranded) pushNews(state, { kind: "fewStops", trainId });
   dropStation(state, station);
   state.cash += refund;
+  note(state, "sold", refund);
   state.trackVersion++;
   refreshStationEconomy(state);
   return { ok: true, cost: -refund };
@@ -828,7 +833,8 @@ export function buildStation(state: GameState, tile: number, type: StationType):
   state.finance.capitalInvested += cost;
   state.finance.landSpent = (state.finance.landSpent ?? 0) + land;
   spendLandGrant(state, landGrant);
-  addExpense(state, "construction", cost);
+  addExpense(state, "construction", cost, "b:station");
+  noteShare(state, "b:station", "b:land", land - landGrant);
   state.trackVersion++; // a station is a block boundary (SPEC §7.5) — splits whatever block it sits in
   refreshStationEconomy(state);
   return { ok: true, cost };
@@ -881,7 +887,8 @@ export function buildPassingLoop(state: GameState, tile: number): CommandResult 
   state.finance.capitalInvested += plan.cost;
   state.finance.landSpent = (state.finance.landSpent ?? 0) + plan.land;
   spendLandGrant(state, plan.landGrant);
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:signal");
+  noteShare(state, "b:signal", "b:land", plan.land - plan.landGrant);
   state.trackVersion++;
   refreshStationEconomy(state);
   return { ok: true, cost: plan.cost };
@@ -943,7 +950,8 @@ export function upgradeStation(
   state.finance.capitalInvested += plan.cost;
   state.finance.landSpent = (state.finance.landSpent ?? 0) + plan.land;
   spendLandGrant(state, plan.landGrant);
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:station");
+  noteShare(state, "b:station", "b:land", plan.land - plan.landGrant);
   refreshStationEconomy(state);
   return { ok: true, cost: plan.cost };
 }
@@ -980,7 +988,7 @@ export function buildWaterTower(state: GameState, stationId: number): CommandRes
   station.hasWaterTower = true;
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:station");
   return { ok: true, cost: plan.cost };
 }
 
@@ -1007,7 +1015,7 @@ export function buildEngineShed(state: GameState, stationId: number): CommandRes
   station.hasEngineShed = true;
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:station");
   return { ok: true, cost: plan.cost };
 }
 
@@ -1052,7 +1060,7 @@ export function buildImprovement(
   station.improvements.push(type);
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:station");
   // Post Office changes this station's mail supply figure (SPEC §6.2) — refresh so it's reflected
   // before tomorrow's cargo accrual reads it.
   refreshStationEconomy(state);
@@ -1110,7 +1118,7 @@ export function civicInvestment(state: GameState, cityId: number): CommandResult
   getOrCreateCityGrowth(state, cityId).lastCivicInvestmentTick = state.ticks;
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:civic");
   pushNews(state, { kind: "civicInvestment", cityId });
   return { ok: true, cost: plan.cost };
 }
@@ -1218,7 +1226,7 @@ export function buyTrain(
   };
   state.trains.push(train);
   state.cash -= plan.cost;
-  addExpense(state, "rollingStock", plan.cost);
+  addExpense(state, "rollingStock", plan.cost, "b:train");
   return { ok: true, cost: plan.cost };
 }
 
@@ -1411,7 +1419,7 @@ export function editConsist(
     calendarFromTicks(state.startYear, state.ticks).year,
   );
   state.cash -= plan.netCost;
-  addExpense(state, "rollingStock", plan.netCost);
+  addExpense(state, "rollingStock", plan.netCost, "b:train");
   // The price the books measure against ("Paid back N %", net worth) follows the cars: a removed car takes its share of
   // what the train cost, an added one adds what was paid for it.
   const removedValue = plan.refund / CONSIST_EDIT_REFUND_FRACTION;
@@ -1494,7 +1502,7 @@ export function sellTrain(state: GameState, trainId: number): CommandResult {
   const index = state.trains.findIndex((t) => t.id === trainId);
   state.trains.splice(index, 1);
   state.cash += plan.refund;
-  addExpense(state, "rollingStock", -plan.refund);
+  addExpense(state, "rollingStock", -plan.refund, "b:sale");
   refreshStationEconomy(state);
   return { ok: true, cost: -plan.refund };
 }
@@ -1591,7 +1599,7 @@ export function overhaulLocomotive(state: GameState, trainId: number): CommandRe
   train.inOverhaul = true;
   train.lastServicedTick = state.ticks;
   state.cash -= plan.cost;
-  addExpense(state, "breakdownRepairs", plan.cost);
+  addExpense(state, "breakdownRepairs", plan.cost, `rep:${train.id}`);
   recordTrainRepair(train, plan.cost);
   return { ok: true, cost: plan.cost };
 }
@@ -1627,7 +1635,7 @@ export function replaceLocomotive(
   train.lastServicedTick = state.ticks;
   train.tilesSinceWaterTower = 0;
   state.cash -= plan.netCost;
-  addExpense(state, "rollingStock", plan.netCost);
+  addExpense(state, "rollingStock", plan.netCost, "b:train");
   return { ok: true, cost: plan.netCost };
 }
 
@@ -1649,6 +1657,7 @@ export function takeLoan(state: GameState, amount: number): CommandResult {
   }
   issueLoan(state, amount);
   state.cash += amount;
+  note(state, "borrowed", amount);
   return { ok: true, cost: -amount };
 }
 
@@ -1661,6 +1670,7 @@ export function repayLoan(state: GameState, amount: number): CommandResult {
   if (payment > state.cash) return { ok: false, reason: "cant-afford" };
   repayPrincipal(state, payment);
   state.cash -= payment;
+  note(state, "repaid", payment);
   return { ok: true, cost: payment };
 }
 

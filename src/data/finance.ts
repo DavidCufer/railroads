@@ -232,6 +232,12 @@ export interface LedgerPeriod {
   rollingStock: number;
 }
 
+/** Phase 114: a period that also says what its lines are made of, and holds the cash moves outside them (keys:
+ * src/sim/finance/books.ts). The game itself never reads `detail`; absent in older saves. */
+export interface DetailedPeriod extends LedgerPeriod {
+  detail?: Record<string, number>;
+}
+
 export function emptyLedgerPeriod(): LedgerPeriod {
   return {
     passengers: 0,
@@ -254,9 +260,15 @@ export function emptyLedgerPeriod(): LedgerPeriod {
   };
 }
 
-export function addLedgerPeriods(a: LedgerPeriod, b: LedgerPeriod): LedgerPeriod {
-  const result = { ...a };
-  for (const key of Object.keys(result) as Array<keyof LedgerPeriod>) result[key] += b[key];
+export function addLedgerPeriods(a: DetailedPeriod, b: DetailedPeriod): DetailedPeriod {
+  const result: DetailedPeriod = { ...a };
+  for (const key of Object.keys(emptyLedgerPeriod()) as Array<keyof LedgerPeriod>)
+    result[key] += b[key];
+  if (a.detail || b.detail) {
+    const detail = { ...a.detail };
+    for (const [k, v] of Object.entries(b.detail ?? {})) detail[k] = (detail[k] ?? 0) + v;
+    result.detail = detail;
+  }
   return result;
 }
 

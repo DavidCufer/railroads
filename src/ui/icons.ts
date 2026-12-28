@@ -90,6 +90,7 @@ export type IconName =
   | "minus"
   | "calendar"
   | "reliability"
+  | "crew"
   | "clock"
   | "arrowRight"
   | "arrowLeft"
@@ -174,6 +175,7 @@ const ICONS: Record<IconName, string> = {
   plus: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   calendar: `<svg viewBox="0 0 24 24" ${STROKE}><rect x="4" y="5" width="16" height="15" rx="2"/><line x1="4" y1="10" x2="20" y2="10"/><line x1="9" y1="3" x2="9" y2="7"/><line x1="15" y1="3" x2="15" y2="7"/></svg>`,
   reliability: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z"/><polyline points="9 12 11.5 14.5 15.5 9.5"/></svg>`,
+  crew: `<svg viewBox="0 0 24 24" ${STROKE}><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M17 14c2.5 0 4 1.8 4 5"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" ${STROKE}><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`,
   arrowRight: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>`,
   arrowLeft: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="20" y1="12" x2="5" y2="12"/><polyline points="11 6 5 12 11 18"/></svg>`,

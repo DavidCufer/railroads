@@ -21,7 +21,13 @@ const BEFORE: Record<string, number> = {
   history: 47,
 };
 const MEASURED: Record<string, number> = {};
-const PHASE50_CEILING: Record<string, number> = { "buy-cars": 65, train: 24, consist: 60 };
+// Phase 114: the owner asked for names beside the finance bars (three blocks of items), so "finance" has its own ceiling too.
+const PHASE50_CEILING: Record<string, number> = {
+  "buy-cars": 65,
+  train: 24,
+  consist: 60,
+  finance: 90,
+};
 
 async function words(page: Page, selector: string): Promise<number> {
   return page.evaluate((sel) => {

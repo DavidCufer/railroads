@@ -2784,22 +2784,12 @@ button.card-row:disabled {
 
 /* ---------- v2: finance, menu, news, goals ---------- */
 
-.finance-chart {
-  width: 100%;
-  height: 48px;
-  display: block;
-  border-radius: var(--radius-m);
-  background: var(--ink-750);
-}
 .finance-bankrupt-warning {
   padding: var(--gap-2) var(--gap-3);
   border-radius: var(--radius-m);
   background: var(--signal-soft);
   color: var(--text);
   font-size: var(--fs-xs);
-}
-.year-switch {
-  align-self: flex-start;
 }
 .card-list > .menu-cargo-picker {
   padding: 6px 12px 10px;
@@ -2821,14 +2811,6 @@ button.card-row:disabled {
 .panel-actions button.fbtn-wide {
   flex: 0 0 auto;
   padding: 0 10px;
-}
-.year-switch .segmented-btn {
-  min-height: 28px;
-  font-size: var(--fs-xs);
-  padding: 0 var(--gap-3);
-}
-.year-switch {
-  padding: 2px;
 }
 .stat-row-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4168,44 +4150,6 @@ button.rule-chip:active {
 .roster-card {
   gap: 2px;
   padding: 4px;
-}
-
-/* Finance overview: operating profit headline (Phase 24A) */
-.operating {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.operating-headline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.operating-headline.tone-go .operating-value {
-  color: var(--go);
-}
-.operating-headline.tone-signal .operating-value {
-  color: var(--signal);
-}
-.operating-value {
-  font-size: var(--fs-m);
-  font-variant-numeric: tabular-nums;
-}
-.op-bar-row {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-xs);
-  color: var(--muted);
-}
-.operating-notes {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--fs-2xs);
-  color: var(--muted);
 }
 
 /* Phase 43: load % under the profit figure in the train list; the over-served hint under a line */
@@ -6911,4 +6855,453 @@ select {
 .line-breakdown dd {
   margin: 0;
   text-align: right;
+}
+
+/* ======================================================================================
+   Phase 114 — finance: headline, three blocks on one scale, drill-down lists, statement
+   ====================================================================================== */
+
+.panel.fin-panel {
+  width: min(640px, calc(100vw - 72px - var(--safe-left)));
+}
+.fin-panel .panel-body {
+  gap: 8px;
+  padding-top: 6px;
+}
+.panel-back {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--ink-700);
+  color: var(--text);
+}
+.fin-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  min-height: 48px;
+  padding: 0 var(--gap-3);
+  border-bottom: 1px solid var(--line);
+}
+.fin-nav .fin-spans {
+  margin-left: auto;
+}
+.fin-nav .segmented-btn,
+.fin-controls .segmented-btn {
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.fin-crumbs {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.fin-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--gap-3);
+}
+.fin-head .operating-headline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fin-head .operating-value {
+  font: 700 var(--fs-l) var(--font-display);
+}
+.fin-head.tone-go .operating-value,
+.fin-head.tone-go .icon {
+  color: var(--go-lt);
+}
+.fin-head.tone-signal .operating-value,
+.fin-head.tone-signal .icon {
+  color: var(--signal-lt);
+}
+.fin-head-note {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.fin-panel b.tone-go {
+  color: var(--go-lt);
+}
+.fin-panel b.tone-signal {
+  color: var(--signal-lt);
+}
+.fin-panel b.tone-brass {
+  color: var(--brass);
+}
+.fin-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.fin-block {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--ink-750);
+  color: var(--text);
+  font: var(--fs-xs) var(--font-ui);
+  text-align: left;
+}
+.fin-block-head {
+  display: flex;
+  flex-direction: column;
+}
+.fin-block-title {
+  font-weight: 700;
+  color: var(--paper-dim);
+  white-space: nowrap;
+}
+.fin-block-total {
+  font-size: var(--fs-l);
+  font-variant-numeric: tabular-nums;
+}
+.fin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fin-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto 12px;
+  grid-template-areas: "icon name amount chevron" "track track track chevron" "note note note chevron";
+  align-content: center;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 44px;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--ink-750);
+  color: var(--text);
+  font: var(--fs-s) var(--font-ui);
+  text-align: left;
+}
+.fin-block .fin-row {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-areas: "icon name amount" "track track track";
+  min-height: 26px;
+  padding: 0;
+  gap: 2px 4px;
+  background: none;
+  font-size: var(--fs-xs);
+}
+.fin-row > .fin-icon {
+  grid-area: icon;
+  width: 18px;
+  height: 18px;
+}
+.fin-row > .cargo-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.fin-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fin-amount {
+  grid-area: amount;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fin-track {
+  grid-area: track;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink-700);
+  overflow: hidden;
+}
+.fin-track .fin-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 3px;
+}
+.fin-fill.tone-go {
+  background: var(--go);
+}
+.fin-fill.tone-signal {
+  background: var(--signal);
+}
+.fin-fill.tone-brass {
+  background: var(--brass);
+}
+.fin-note {
+  grid-area: note;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fin-chevron {
+  grid-area: chevron;
+  color: var(--muted);
+}
+.fin-more {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.fin-cash {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: var(--fs-s) var(--font-ui);
+  text-align: left;
+}
+.fin-cash .stat-row {
+  width: 100%;
+}
+.fin-cash-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--brass);
+}
+.fin-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.fin-compare-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--ink-750);
+  color: var(--muted);
+  font: var(--fs-xs) var(--font-ui);
+}
+.fin-compare-cell b {
+  font-size: var(--fs-m);
+}
+.fin-compare-cell.active {
+  border-color: var(--brass);
+  color: var(--text);
+}
+.fin-advice {
+  color: var(--paper-dim);
+  font-size: var(--fs-s);
+}
+.fin-reason {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-m);
+  background: var(--signal-soft);
+}
+.fin-reason > span:nth-child(2) {
+  flex: 1;
+}
+.fin-reason .fbtn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  max-width: 45%;
+  overflow: hidden;
+}
+.fin-reason .fbtn > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fin-row-plain {
+  grid-template-areas: "icon name name chevron";
+}
+.fin-cash-row {
+  grid-template-columns: minmax(0, 1fr) auto 12px;
+  grid-template-areas: "name amount chevron" "track track chevron";
+}
+.fin-row.fin-row-total {
+  font-weight: 700;
+  background: var(--ink-700);
+}
+.fin-by {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+.fin-win {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 62px 12px;
+  grid-template-areas: "name bar amount chevron" "note note note chevron";
+  align-content: center;
+  align-items: center;
+  gap: 1px 8px;
+  min-height: 44px;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: var(--ink-750);
+  color: var(--text);
+  font: var(--fs-s) var(--font-ui);
+  text-align: left;
+}
+.fin-win .fin-note {
+  color: var(--signal-lt);
+}
+.fin-diverge {
+  grid-area: bar;
+  position: relative;
+  height: 14px;
+}
+.fin-diverge .fin-fill {
+  position: absolute;
+  top: 3px;
+  height: 8px;
+  min-width: 2px;
+  border-radius: 2px;
+}
+.fin-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+}
+.fin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.fin-table-wrap {
+  overflow-x: auto;
+}
+.fin-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fin-table th,
+.fin-table td {
+  padding: 3px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.fin-table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--ink-800);
+}
+.fin-table th {
+  color: var(--paper-dim);
+  font-weight: 600;
+}
+.fin-table .fin-row-total > * {
+  font-weight: 700;
+  color: var(--paper);
+  border-bottom-color: var(--ink-600);
+}
+.fin-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.fin-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.fin-key {
+  width: 18px;
+  height: 6px;
+}
+.fin-chart {
+  width: 100%;
+  height: auto;
+}
+.fin-chart text {
+  fill: var(--muted);
+  font: 10px var(--font-ui);
+}
+.fin-grid,
+.fin-cursor {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.fin-cursor {
+  stroke: var(--muted);
+}
+.fin-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.fin-s-in {
+  stroke: var(--go-lt);
+}
+.fin-s-out {
+  stroke: var(--signal-lt);
+  stroke-dasharray: 6 3;
+}
+.fin-s-net {
+  stroke: var(--paper);
+  stroke-dasharray: 2 2;
+}
+.fin-dot {
+  stroke-dasharray: none;
+  fill: var(--ink-800);
+}
+.top-bar .cash .cash-trend {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--go-lt);
+  white-space: nowrap;
+}
+.top-bar .cash .cash-trend.loss {
+  color: var(--signal-lt);
+}
+.top-bar .cash .cash-trend[hidden] {
+  display: none;
+}
+.yearly-report-investments {
+  text-align: center;
+}
+.fin-panel .panel-actions button {
+  min-height: 44px;
 }

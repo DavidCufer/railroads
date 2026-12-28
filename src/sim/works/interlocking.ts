@@ -9,6 +9,7 @@ import {
 } from "../../data/works";
 import { BULLDOZE_REFUND_FRACTION } from "../../data/track";
 import { eraInflation } from "../../data/finance";
+import { note } from "../finance/books";
 import { addExpense } from "../finance/ledger";
 import { costContext, type CommandResult } from "../commands";
 import type { GameState } from "../state";
@@ -138,7 +139,7 @@ export function buildInterlocking(
   list.push({ node, kind, cost: plan.cost });
   state.cash -= plan.cost;
   state.finance.capitalInvested += plan.cost;
-  addExpense(state, "construction", plan.cost);
+  addExpense(state, "construction", plan.cost, "b:signal");
   return { ok: true, cost: plan.cost };
 }
 
@@ -156,6 +157,7 @@ export function removeInterlocking(state: GameState, node: number): CommandResul
   const refund = interlockingRefund(works);
   drop(state, works);
   state.cash += refund;
+  note(state, "sold", refund);
   if (state.works && !state.works.vetoed.includes(node)) state.works.vetoed.push(node);
   return { ok: true, cost: -refund };
 }
@@ -172,7 +174,9 @@ export function pruneInterlockings(state: GameState): void {
     const legs = state.trackGraph.neighborsOf(works.node).length;
     const stands = works.kind === "box" ? legs >= 3 : isPlainCrossing(state, works.node) === "yes";
     if (stands) continue;
-    state.cash += interlockingRefund(works);
+    const refund = interlockingRefund(works);
+    state.cash += refund;
+    note(state, "sold", refund);
     drop(state, works);
   }
 }

@@ -63,10 +63,13 @@ test("finance panel lists Track upkeep and Head office after the first months", 
   await page.waitForTimeout(300);
   await expect(page.locator(".panel-title")).toHaveText("Finance");
   await page.getByRole("tab", { name: "This year" }).click();
-  await page.waitForTimeout(300);
+  // Phase 114: the cost lines are behind the Running costs block, track upkeep one level further.
+  await page.getByTestId("fin-block-running").click();
   const panel = page.locator(".panel");
-  await expect(panel).toContainText("Track upkeep");
   await expect(panel).toContainText("Head office");
+  await panel.getByRole("button", { name: /^Track/ }).click();
+  await expect(panel).toContainText("Track upkeep");
+  await page.locator(".panel-back").click();
   await panel.getByText("Head office").first().scrollIntoViewIfNeeded();
   await page.waitForTimeout(100);
   await page.screenshot({ path: "docs/screenshots/phase-60-finance.png" });

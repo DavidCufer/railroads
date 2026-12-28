@@ -33,6 +33,7 @@ import {
 } from "../../data/trains";
 import { handlingCost } from "../finance/costs";
 import { addExpense, addRevenue } from "../finance/ledger";
+import { note } from "../finance/books";
 import { recordCarried } from "../stations/routeCarried";
 import { addLot, Boarding, lotFate, takePassengers, upcomingStops } from "../stations/boarding";
 import { serviceKey, stampDeparture } from "../stations/waiting";
@@ -482,10 +483,12 @@ function payDelivery(
     deliveredRevenue = revenue;
     state.cash += revenue;
     addRevenue(state, cargo, revenue);
+    note(state, `r:${train.id}:${cargo}`, revenue);
+    note(state, `s:${station.id}:${cargo}`, revenue);
     if (cargo === "passengers" || cargo === "mail") {
       const handling = handlingCost(revenue, calendarFromTicks(state.startYear, state.ticks).year);
       state.cash -= handling;
-      addExpense(state, "stationMaintenance", handling);
+      addExpense(state, "stationMaintenance", handling, `h:${train.id}`);
       recordTrainRunning(train, handling);
     }
     if (loadedStation) recordLoadedRevenue(state, loadedStation.id, cargo, unitsDelivered, revenue);

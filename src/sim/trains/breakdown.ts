@@ -147,7 +147,7 @@ export function startBreakdown(state: GameState, train: Train, days: number): vo
   if (crew) train.repairCrew = { ...crew, cost };
   else delete train.repairCrew;
   state.cash -= cost.total;
-  addExpense(state, "breakdownRepairs", cost.total);
+  addExpense(state, "breakdownRepairs", cost.total, `rep:${train.id}`);
   recordTrainRepair(train, cost.total);
   recordBreakdown(train);
   pushNews(state, { kind: "breakdown", trainId: train.id });

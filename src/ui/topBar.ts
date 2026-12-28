@@ -9,6 +9,8 @@ import { cashFlashTone } from "./components/chartMath";
 import { h } from "./h";
 import { icon, type IconName } from "./icons";
 import { strings } from "./strings";
+import { financeStrings } from "./financeStrings";
+import { signed } from "./financeViews";
 import { formatDate, formatMoney } from "./format";
 import type { Calendar } from "../sim/time";
 import { boardBadge, onYearReportBadgeChange, yearReportBadge } from "./yearReportBadge";
@@ -32,6 +34,8 @@ export interface TopBarHandlers {
 export interface TopBarController {
   root: HTMLElement;
   update: (calendar: Calendar, cash: number, dateSuffix?: string) => void;
+  /** Phase 114: average earnings a month, shown small beside the cash; hidden while undefined. */
+  setTrend: (monthly: number | undefined) => void;
   /** Number of trains needing attention; the chip hides at 0. */
   setStuckCount: (count: number) => void;
 }
@@ -39,6 +43,7 @@ export interface TopBarController {
 export function createTopBar(container: HTMLElement, handlers: TopBarHandlers): TopBarController {
   const dateEl = h("span", { className: "date" }, "");
   const cashAmount = h("span", { className: "cash-amount" }, "");
+  const cashTrend = h("span", { className: "cash-trend", hidden: true });
   const cashEl = h(
     "button",
     {
@@ -48,6 +53,7 @@ export function createTopBar(container: HTMLElement, handlers: TopBarHandlers): 
     },
     icon("coin", "icon-sm"),
     cashAmount,
+    cashTrend,
   );
   const syncBadge = (): void => {
     cashEl.classList.toggle("has-badge", yearReportBadge() !== null || boardBadge());
@@ -142,8 +148,21 @@ export function createTopBar(container: HTMLElement, handlers: TopBarHandlers): 
   );
   container.appendChild(root);
 
+  let lastTrend: string | undefined = "";
   return {
     root,
+    setTrend: (monthly) => {
+      const text = monthly === undefined ? undefined : signed(monthly);
+      if (text === lastTrend) return;
+      lastTrend = text;
+      cashTrend.hidden = text === undefined;
+      cashTrend.textContent = text === undefined ? "" : financeStrings.trend(text);
+      cashTrend.classList.toggle("loss", (monthly ?? 0) < 0);
+      cashEl.setAttribute(
+        "aria-label",
+        text === undefined ? strings.topBar.cash : financeStrings.trendLabel(text),
+      );
+    },
     setStuckCount: (count) => {
       if (count === lastStuck) return;
       lastStuck = count;

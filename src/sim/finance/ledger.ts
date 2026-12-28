@@ -38,6 +38,7 @@ import {
   wearCostPerUnit,
 } from "./costs";
 import { NET_WORTH_HISTORY_MAX_SAMPLES } from "./types";
+import { closeMonthDetail, closeYearBook, note, noteMonth } from "./books";
 import { fuelPriceMult, panicStartingNow } from "./panics";
 import { amortise, creditLimitFor, interestRate, issueLoan } from "./credit";
 import {
@@ -55,6 +56,7 @@ const MONTH_TICKS = (DAYS_PER_YEAR * HOURS_PER_DAY) / 12;
 type ExpenseCategory = Exclude<keyof LedgerPeriod, "passengers" | "mail" | "freight" | "contracts">;
 
 export function addRevenue(state: GameState, cargo: CargoType, amount: number): void {
+  if (cargo !== "passengers" && cargo !== "mail") note(state, `c:${cargo}`, amount);
   const bucket: "passengers" | "mail" | "freight" =
     cargo === "passengers" ? "passengers" : cargo === "mail" ? "mail" : "freight";
   state.finance.thisMonth[bucket] += amount;
@@ -62,12 +64,19 @@ export function addRevenue(state: GameState, cargo: CargoType, amount: number): 
 }
 
 /** A contract reward (Phase 47): its own income line, not taxed (see `ledgerTradeProfit`). */
-export function addContractIncome(state: GameState, amount: number): void {
+export function addContractIncome(state: GameState, amount: number, kind?: string): void {
+  if (kind) note(state, kind, amount);
   state.finance.thisMonth.contracts += amount;
   state.finance.thisYear.contracts += amount;
 }
 
-export function addExpense(state: GameState, category: ExpenseCategory, amount: number): void {
+export function addExpense(
+  state: GameState,
+  category: ExpenseCategory,
+  amount: number,
+  kind?: string,
+): void {
+  if (kind) note(state, kind, amount);
   state.finance.thisMonth[category] += amount;
   state.finance.thisYear[category] += amount;
 }
@@ -150,6 +159,9 @@ export function monthlyFinanceStep(state: GameState): void {
     train.wearUnits = 0;
     trackWear += wear;
     recordTrainWear(train, wear);
+    note(state, `fuel:${train.id}`, running);
+    note(state, `crew:${train.id}`, wages);
+    note(state, `wear:${train.id}`, wear);
   }
 
   addExpense(state, "trackMaintenance", trackMaint);
@@ -171,7 +183,9 @@ export function monthlyFinanceStep(state: GameState): void {
     addExpense(state, "interest", interest);
     state.cash -= interest;
     // Phase 39: the bonds amortise — the month's slice of principal is paid out of cash, whether or not there is any.
-    state.cash -= amortise(state);
+    const principal = amortise(state);
+    state.cash -= principal;
+    note(state, "repaid", principal);
   }
 
   accrueIncomeTax(state);
@@ -195,6 +209,7 @@ export function monthlyFinanceStep(state: GameState): void {
       if (forced > 0) {
         issueLoan(state, forced);
         state.cash += forced;
+        note(state, "borrowed", forced);
         pushNews(state, { kind: "forcedLoan", amount: forced });
       }
       if (state.cash < 0) {
@@ -218,11 +233,13 @@ export function monthlyFinanceStep(state: GameState): void {
     tick: state.ticks,
     cash: state.cash,
     netWorth: netWorth(state),
+    loans: state.finance.loans,
   });
   if (state.finance.netWorthHistory.length > NET_WORTH_HISTORY_MAX_SAMPLES) {
     state.finance.netWorthHistory.shift();
   }
 
+  closeMonthDetail(state.finance.thisMonth);
   state.finance.monthHistory.push(state.finance.thisMonth);
   while (state.finance.monthHistory.length > OPERATING_HISTORY_MONTHS) {
     state.finance.monthHistory.shift();
@@ -268,6 +285,8 @@ function chargeIncomeTax(state: GameState, taxYear: number): void {
   } else if (due < 0) {
     state.finance.thisYear.incomeTax += due;
     state.cash -= due;
+    // the cash arrives in the month just begun; the closed year's tax line already counts it
+    noteMonth(state, "taxback", -due);
   }
 }
 
@@ -276,6 +295,11 @@ export function yearlyFinanceRollover(state: GameState): void {
   // The rollover runs in the first hour of the new year; the year being closed is the one before.
   chargeIncomeTax(state, calendarFromTicks(state.startYear, Math.max(0, state.ticks - 1)).year);
   state.finance.lastYear = state.finance.thisYear;
+  closeYearBook(
+    state,
+    calendarFromTicks(state.startYear, Math.max(0, state.ticks - 1)).year,
+    netWorth(state),
+  );
   state.finance.thisYear = emptyLedgerPeriod();
   for (const train of state.trains) rollTrainYear(train);
 }

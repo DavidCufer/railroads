@@ -182,6 +182,7 @@ import { interlockingAt, interlockingRefund, removeInterlocking } from "./sim/wo
 import { WORKS_JAM_HOURS } from "./data/works";
 import { worksStrings } from "./ui/worksStrings";
 import { openFinancePanel } from "./ui/financePanel";
+import { monthlyTrend } from "./sim/finance/report";
 import { eventTargets } from "./ui/townEventStrings";
 import { openBoardPanel } from "./ui/boardPanel";
 import { clearYearReportBadge, setYearReportBadge, syncBoardBadge } from "./ui/yearReportBadge";
@@ -1909,6 +1910,7 @@ function main(): void {
         state.cash,
         yearsLeft === null ? "" : story.charter.dateSuffix(yearsLeft),
       );
+      topBar.setTrend(monthlyTrend(state));
       topBar.setStuckCount(stuckTrains(state).length);
       statusBanner.update(state);
       showGameOverOnce();
@@ -1948,14 +1950,16 @@ function main(): void {
     camera.x = (at.x + 0.5) * TILE_SIZE;
     camera.y = (at.y + 0.5) * TILE_SIZE;
   }
-  const statusBanner = createStatusBanner(ui, () => openFinancePanel(ui, state));
+  const showFinance = (): void =>
+    openFinancePanel(ui, state, { openTrain: showTrainPanel, openStation: openStationById });
+  const statusBanner = createStatusBanner(ui, showFinance);
   const topBar = createTopBar(ui, {
     onSetSpeed: (speed: GameSpeed) => {
       startsWithTrains = null;
       loop.setSpeed(speed);
     },
     getSpeed: () => loop.getSpeed(),
-    onOpenFinance: () => openFinancePanel(ui, state),
+    onOpenFinance: showFinance,
     onStuckTap: () => {
       const next = nextStuck(stuckTrains(state), lastStuckTrainId);
       if (!next) return;
