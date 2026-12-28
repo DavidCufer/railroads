@@ -993,6 +993,9 @@ All tap targets ≥ 44 CSS px. Respect Android safe-area insets.
 - **Top bar** (thin, translucent): company cash (tap → finances), date, speed controls (⏸ 1× 2× 4× 8×), ☰ menu.
   The ☰ menu's **Main menu** row (Phase 55) autosaves (never under `?debug=1`), pauses, and shows the title screen
   (Continue loads that autosave, New Game / Scenarios / Load replace the game and restore the speed).
+- **The map (Phase 114)**: a new game opens on the biggest town and its best rail partner, if both fit. The mini-map is hidden while a panel is open. At 4x and 8x the labels of what
+  was earned are summed, at most six on screen. A tap on any car opens the train. The route step of buying a train zooms out to show the stations. Undo is offered only when it
+  can succeed. A tap with a tool that needs a drag says so.
 - **Explanations** (Phase 55): text the player asked for by tapping (a cargo chip, a demand tile) is not a news toast: it
   stays until tapped, until the panel closes or until the next explanation replaces it, and news toasts never push it out.
 - **Left build toolbar** (vertical, collapsible): Line, Track, Station, Improve, Bulldoze, Info (default).

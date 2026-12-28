@@ -18,7 +18,7 @@ import {
 } from "./render/stations";
 import { drawStationSupplyBubbles, stationLabelAnchor } from "./render/stationSupplyBubbles";
 import { drawStationCatchment, type StationCatchmentPreview } from "./render/stationPreview";
-import { drawTrains } from "./render/trains";
+import { consistLengthTiles, drawTrains, layoutConsist } from "./render/trains";
 import { startBreakdown } from "./sim/trains/breakdown";
 import { drawRepairCrews } from "./render/repairCrews";
 import { emitIndustrySmoke } from "./render/industrySmoke";
@@ -152,7 +152,7 @@ import { STATION_TYPE_DEFS, type StationImprovementType, type StationType } from
 import { CARGO, type CargoType } from "./data/cargo";
 import type { DeliveryEvent } from "./sim/state";
 import { advanceOneHour } from "./sim/tick";
-import type { TrainOrder } from "./sim/trains/types";
+import type { Train, TrainOrder } from "./sim/trains/types";
 import type { Station } from "./sim/stations/types";
 import { debugTriggerCrash, installErrorBoundary } from "./ui/errorBoundary";
 import { dismissHeadlines, showRivalHeadline } from "./ui/rivalHeadline";
@@ -731,20 +731,40 @@ function main(): void {
     return null;
   }
 
-  /** Screen-space hit test against every train's current head position — trains are small and
-   * moving, so this is simpler and more accurate than mapping the tap back to a tile. */
-  function findTrainAt(canvasX: number, canvasY: number, viewportW: number, viewportH: number) {
-    const hitRadius = TILE_SIZE * camera.zoom * 0.6;
+  /** Screen-space hit test against every train as drawn, the nearest one wins: trains are small and moving, so this is
+   * simpler and more accurate than mapping the tap back to a tile. On a station's own tile only the engine counts
+   * (Phase 114), or a long train standing there would hide the station from the finger. */
+  function findTrainAt(
+    canvasX: number,
+    canvasY: number,
+    viewportW: number,
+    viewportH: number,
+    engineOnly: boolean,
+  ): Train | null {
+    let reach = TILE_SIZE * camera.zoom * 0.6;
+    let found: Train | null = null;
+    const env = {
+      mapWidth: state.map.width,
+      graph: state.trackGraph,
+      stationTiles: new Set(state.stations.map((st) => st.tile)),
+      splitCache: new Map(),
+    };
+    const far = consistLengthTiles(60) * TILE_SIZE * camera.zoom + reach;
     for (const train of state.trains) {
-      const screen = camera.worldToScreen(
-        train.renderToX * TILE_SIZE,
-        train.renderToY * TILE_SIZE,
-        viewportW,
-        viewportH,
-      );
-      if (Math.hypot(screen.x - canvasX, screen.y - canvasY) <= hitRadius) return train;
+      const distTo = (x: number, y: number): number => {
+        const at = camera.worldToScreen(x * TILE_SIZE, y * TILE_SIZE, viewportW, viewportH);
+        return Math.hypot(at.x - canvasX, at.y - canvasY);
+      };
+      const head = distTo(train.renderToX, train.renderToY);
+      if (head > far) continue;
+      const cars = engineOnly ? [] : layoutConsist(env, train, 1).slice(1);
+      const dist = Math.min(head, ...cars.map((v) => distTo(v.x, v.y)));
+      if (dist <= reach) {
+        reach = dist;
+        found = train;
+      }
     }
-    return null;
+    return found;
   }
 
   /** Stations within their (generous) touch radius of the tap, nearest first (PLAN Phase 17 C). */
@@ -1046,7 +1066,8 @@ function main(): void {
       return;
     }
 
-    const trainHit = findTrainAt(canvasX, canvasY, viewportW, viewportH);
+    const onStation = inMap && stationAtTile(state.stations, idx) !== undefined;
+    const trainHit = findTrainAt(canvasX, canvasY, viewportW, viewportH, onStation);
     const near = stationsNearTap(canvasX, canvasY, viewportW, viewportH);
     const industry = industryIdx >= 0 ? state.industries[industryIdx] : undefined;
     const city = cityId >= 0 ? state.cities[cityId] : undefined;

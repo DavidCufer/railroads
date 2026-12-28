@@ -140,4 +140,36 @@ test.describe("Phase 114 — map and HUD polish", () => {
       expect(s.y).toBeLessThan(top);
     }
   });
+
+  test("a tap on the last car opens the train", async ({ page }) => {
+    await setup(page, 1860);
+    await line(page, true, 76);
+    await page.evaluate(() => {
+      const g = window.__game!;
+      const [a, b] = g.getStations();
+      const t = g.buyTrain(a!.id, "american-4-4-0", ["mail", "mail", "mail", "mail", "mail"]);
+      if (!t.ok) throw new Error(t.reason);
+      g.setOrders(t.trainId!, [
+        { stationId: a!.id, rule: "any" },
+        { stationId: b!.id, rule: "any" },
+      ]);
+    });
+    // out on the line, running east
+    await page.waitForFunction(() => {
+      const g = window.__game!;
+      const t = g.getTrains()[0]!;
+      if (t.renderX > 72 && t.renderX < 80) return true;
+      g.setSpeed(1);
+      return false;
+    });
+    await page.evaluate(() => window.__game!.setSpeed(0));
+    await page.waitForTimeout(200);
+    const tap = await page.evaluate(() => {
+      const t = window.__game!.getTrains()[0]!;
+      const p = window.__game!.tileScreenPoint(t.renderX - 0.5, t.renderY - 0.5);
+      return { x: p.x - 1.7 * 32, y: p.y }; // the engine and five cars are about 1.9 tiles long
+    });
+    await page.mouse.click(tap.x, tap.y);
+    await expect(page.locator(".panel-title")).toHaveText("Train 1");
+  });
 });
