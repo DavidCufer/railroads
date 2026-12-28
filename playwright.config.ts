@@ -5,17 +5,20 @@ const executablePath = fs.existsSync("/opt/pw-browsers/chromium-1194/chrome-linu
   ? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
   : undefined;
 
+/** Two checkouts tested at the same time need a port each: `E2E_PORT=4201 npm run e2e`. */
+const port = process.env["E2E_PORT"] ?? "4173";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:4173",
+    baseURL: `http://localhost:${port}`,
     launchOptions: executablePath ? { executablePath } : undefined,
   },
   webServer: {
-    command: "npm run build && npm run preview -- --port 4173",
-    url: "http://localhost:4173",
+    command: `npm run build && npm run preview -- --port ${port}`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: !process.env["CI"],
     timeout: 120_000,
   },
