@@ -9,6 +9,7 @@ import { locomotiveById } from "../data/trains";
 import { refreshStationEconomy, type CommandReasonCode, type CommandResult } from "../sim/commands";
 import type { GameState } from "../sim/state";
 import type { Station } from "../sim/stations/types";
+import type { Interlocking } from "../sim/works/types";
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, HOURS_PER_DAY } from "../sim/time";
 import { edgeKey } from "../sim/track/graph";
 import { derivedRoutes, routeKey } from "../sim/track/routes";
@@ -43,6 +44,8 @@ interface UndoEntry {
   added: Array<{ station: Station; look: string }>;
   removed: RemovedStation[];
   washouts: GameState["washouts"];
+  /** Signal boxes and flyovers built and taken down. */
+  works: { added: Interlocking[]; removed: Interlocking[] };
   money: Money;
   contracts: Array<{ id: number; paid: number }>;
 }
@@ -99,6 +102,7 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
     ]),
   );
   const washouts = [...state.washouts];
+  const works = [...(state.interlockings ?? [])];
   const money = moneyOf(state);
   const paid = new Map(state.contracts.active.map((c) => [c.id, c.paid ?? 0]));
 
@@ -121,7 +125,14 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
     const k = kept.get(station.id);
     return [{ index, station, economy: k?.economy, cargo: k?.cargo, transfer: k?.transfer }];
   });
-  if (changed.length === 0 && added.length === 0 && removed.length === 0) return result; // dragged over old track
+  const worksNow = state.interlockings ?? [];
+  const worksChange = {
+    added: worksNow.filter((i) => !works.includes(i)),
+    removed: works.filter((i) => !worksNow.includes(i)),
+  };
+  const worksTouched = worksChange.added.length + worksChange.removed.length > 0;
+  if (changed.length === 0 && added.length === 0 && removed.length === 0 && !worksTouched)
+    return result; // dragged over old track
 
   const moneyNow = moneyOf(state);
   const entry: UndoEntry = {
@@ -135,6 +146,7 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
     added: added.map((station) => ({ station, look: lookOf(station) })),
     removed,
     washouts: washouts.filter((w) => !state.washouts.includes(w)),
+    works: worksChange,
     money: Object.fromEntries(
       Object.entries(moneyNow).map(([k, v]) => [k, v - (money[k] as number)]),
     ),
@@ -164,6 +176,7 @@ function lastEntry(state: GameState): UndoEntry | null {
     state.ticks - entry.tick <= UNDO_DAYS * HOURS_PER_DAY &&
     entry.marks === marksOf(state) &&
     entry.added.every((s) => state.stations.includes(s.station) && lookOf(s.station) === s.look) &&
+    entry.works.added.every((i) => state.interlockings?.includes(i)) &&
     entry.edges.every(({ after }) => {
       const live = after && state.trackGraph.getEdge(after.a, after.b);
       return !after || (live !== undefined && sameTrack(live, after));
@@ -198,6 +211,13 @@ function blocker(state: GameState, entry: UndoEntry): CommandReasonCode | null {
       if (upgraded.has(key) && (here || electric)) return "train-on-track";
     }
   }
+  // a flyover two trains are crossing on cannot go back to one level
+  for (const i of entry.works.added)
+    if (
+      i.kind === "flyover" &&
+      state.trains.filter((t) => t.nodeClaims?.some((c) => c.node === i.node)).length > 1
+    )
+      return "train-on-track";
   if (state.cash - (entry.money["cash"] ?? 0) < Math.min(0, state.cash)) return "cant-afford";
   return null;
 }
@@ -246,6 +266,11 @@ export function undoLast(state: GameState): UndoResult {
     if (r.transfer) state.stationTransfer.set(r.station.id, r.transfer as never);
   }
   state.washouts.push(...entry.washouts);
+  if (entry.works.added.length + entry.works.removed.length > 0)
+    state.interlockings = [
+      ...(state.interlockings ?? []).filter((i) => !entry.works.added.includes(i)),
+      ...entry.works.removed,
+    ];
 
   const m = entry.money;
   state.cash -= m["cash"] ?? 0;
@@ -283,6 +308,8 @@ export function undoLast(state: GameState): UndoResult {
       return [e.a, ...e.bridgeSpan, e.b];
     }),
     ...entry.added.map((s) => s.station.tile),
+    ...entry.works.added.map((i) => i.node),
+    ...entry.works.removed.map((i) => i.node),
     ...entry.removed.map((s) => s.station.tile),
   ];
   return { ok: true, refund: -(m["cash"] ?? 0), tiles };

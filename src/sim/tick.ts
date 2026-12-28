@@ -32,6 +32,7 @@ import { monthlyBreakdownStep } from "./trains/breakdown";
 import { yearlyWashoutStep } from "./track/washout";
 import { yearlyTrackConditionStep } from "./track/condition";
 import { stepTrains } from "./trains";
+import { monthlyWorksStep, recordWaits } from "./works/works";
 import { yearlyAgeingStep } from "./trains/ageing";
 import { dailyUndeliverableStep } from "./trains/undeliverable";
 
@@ -46,6 +47,7 @@ export function newlyAvailableLocomotives(state: GameState, year: number) {
 export function advanceOneHour(state: GameState): void {
   state.ticks++;
   stepTrains(state);
+  if (state.works) recordWaits(state);
 
   if (isDayBoundary(state.ticks)) {
     accrueDailyCargo(state);
@@ -77,6 +79,7 @@ export function advanceOneHour(state: GameState): void {
     monthlyContractsStep(state);
     monthlyLineHintStep(state);
     monthlyHistoryStep(state);
+    monthlyWorksStep(state);
   }
 
   if (isYearBoundary(state.ticks)) {

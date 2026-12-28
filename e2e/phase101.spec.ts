@@ -80,8 +80,6 @@ test("the new-station sheet by a mill names both inputs, and nothing once trains
   await page.getByRole("button", { name: "Station", exact: true }).click();
   const place = async (): Promise<void> => {
     await page.mouse.click(400, 180);
-    const chooser = page.locator('[data-testid="chooser"]'); // plain straight track: station or passing loop
-    await chooser.getByText("Station", { exact: true }).click();
   };
   await place();
   await expect(page.getByTestId("missing-input")).toHaveText(

@@ -6345,3 +6345,62 @@ select {
   background: transparent;
   color: #2a231c;
 }
+
+/* Signals tool (Phase 114) */
+.signals-card {
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top, 0px));
+  right: calc(92px + env(safe-area-inset-right, 0px));
+  width: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--glass);
+  border: 1px solid var(--brass-line);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  z-index: 20;
+}
+.signals-card button {
+  min-height: 44px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--ink-700);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.signals-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.signals-switch.active .switch {
+  background: var(--go);
+}
+.signals-switch.active .switch::after {
+  left: 14px;
+}
+.signals-budget {
+  display: flex;
+  gap: 4px;
+}
+.signals-budget button {
+  flex: 1;
+}
+.signals-card .signals-budget button.active {
+  background: var(--brass);
+  color: var(--ink-900);
+}
+.signals-none {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 6px 4px;
+}

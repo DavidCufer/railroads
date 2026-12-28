@@ -91,7 +91,6 @@ import {
 import {
   buildImprovement,
   buildStation,
-  computePassingLoopPlan,
   buildTrack,
   setNodeRoute,
   bulldoze,
@@ -172,9 +171,13 @@ import {
   openNewsPanel,
 } from "./ui/newsPanel";
 import { openHelpPanel } from "./ui/helpPanel";
-import { openPassingLoopPanel } from "./ui/loopPanel";
-import { diagnoseJam } from "./ui/jamDiagnosis";
-import { suggestPassingLoop } from "./sim/loopSuggest";
+import { createSignalsTool } from "./ui/signalsPanel";
+import { drawFlyovers, drawSignalBoxes, drawSignals, drawWaitMarks } from "./render/signals";
+import type { WaitMark } from "./render/signals";
+import { bottlenecks, setWorks } from "./sim/works/works";
+import { interlockingAt, interlockingRefund, removeInterlocking } from "./sim/works/interlocking";
+import { WORKS_JAM_HOURS } from "./data/works";
+import { worksStrings } from "./ui/worksStrings";
 import { openFinancePanel } from "./ui/financePanel";
 import { eventTargets } from "./ui/townEventStrings";
 import { openBoardPanel } from "./ui/boardPanel";
@@ -259,6 +262,7 @@ function main(): void {
 
   let currentOptions: NewGameOptions = DEFAULT_NEW_GAME;
   let state: GameState = createGameState(currentOptions);
+  if (!state.works) setWorks(state, {}); // Phase 114: count where trains wait
   // Installed as early as possible so it covers everything below too — an uncaught exception
   // during map generation or the very first render is exactly the kind of thing a player should
   // see a recovery dialog for, not a silently frozen title screen.
@@ -473,6 +477,8 @@ function main(): void {
     gameOverEl = null;
     lastStuckTrainId = null;
     newsButton.refreshBadge(state);
+    if (!state.works) setWorks(state, {});
+    marksKey = "";
     setTool("info");
   }
 
@@ -855,34 +861,25 @@ function main(): void {
       if (station) {
         openStationById(station.id);
       } else if (inMap && canPlaceStationAt(state.map, state.trackGraph, idx)) {
-        // Phase 55: on plain straight track the tap offers a passing loop as well as a station.
-        const loopPlan = computePassingLoopPlan(state, idx);
-        if (loopPlan.valid) {
-          showChooser(
-            ui,
-            canvasX,
-            canvasY,
-            [
-              { kind: "station", id: 0, name: strings.station.choiceStation },
-              {
-                kind: "station",
-                id: 1,
-                name: strings.station.choiceLoop(formatMoney(loopPlan.cost)),
-              },
-            ],
-            (pick) => {
-              if (pick.id === 0) startStationPlacement(idx);
-              else openPassingLoopPanel(ui, state, idx);
-            },
-            ["station", "passingLoop"],
-          );
-        } else startStationPlacement(idx);
+        startStationPlacement(idx);
       } else if (inMap) {
         showToast(ui, strings.station.tapTrackTile, "warn");
       }
       return;
     }
+    if (currentTool === "signals") {
+      if (inMap)
+        signalsTool.tap(markAt(canvasX, canvasY, viewportW, viewportH) ?? idx, canvasX, canvasY);
+      return;
+    }
     if (currentTool !== "info") return;
+    // Phase 114: a jam mark on the map opens the Signals tool there
+    const jam = markAt(canvasX, canvasY, viewportW, viewportH);
+    if (jam !== undefined) {
+      setTool("signals");
+      signalsTool.tap(jam, canvasX, canvasY);
+      return;
+    }
 
     const trainHit = findTrainAt(canvasX, canvasY, viewportW, viewportH);
     const near = stationsNearTap(canvasX, canvasY, viewportW, viewportH);
@@ -900,6 +897,52 @@ function main(): void {
     applyOutcome(outcome, canvasX, canvasY, openPicked);
   }
   cameraInput.setOnTap(handleTap);
+
+  // --- Phase 114: the Signals tool and the marks where trains lose time -------------------------
+  const signalsTool = createSignalsTool({
+    ui,
+    state: () => state,
+    changed: (tile) => {
+      refreshStationTiles();
+      trackRenderer.invalidateTiles([tile]);
+      marksKey = "";
+      play("build");
+    },
+    focus: (tile) =>
+      focusTile({ x: tile % state.map.width, y: Math.floor(tile / state.map.width) }),
+  });
+  let marks: WaitMark[] = [];
+  let marksKey = "";
+  /** The rings of the Signals tool; elsewhere, with the works department off, the places badly jammed. */
+  function waitMarks(): WaitMark[] {
+    const tool = currentTool === "signals";
+    const key = `${tool}|${Math.floor(state.ticks / 24)}|${state.trackVersion}|${state.works?.auto}`;
+    if (key === marksKey) return marks;
+    marksKey = key;
+    marks = [];
+    if (tool || state.works?.auto === false) {
+      for (const b of bottlenecks(state)) {
+        if (!tool && b.hours < WORKS_JAM_HOURS) continue;
+        const tile = typeof b.spot === "string" ? b.place.tile : b.spot.tile;
+        marks.push({ tile, hours: b.hours, label: tool ? `${Math.round(b.hours)} h` : "" });
+      }
+    }
+    return marks;
+  }
+  function markAt(x: number, y: number, vw: number, vh: number): number | undefined {
+    const w = state.map.width;
+    for (const mark of waitMarks()) {
+      const p = camera.worldToScreen(
+        ((mark.tile % w) + 0.5) * TILE_SIZE,
+        (Math.floor(mark.tile / w) + 0.5) * TILE_SIZE,
+        vw,
+        vh,
+      );
+      // the plain mark sits just above its tile
+      if (Math.hypot(p.x - x, p.y - (mark.label ? 0 : 16) - y) <= 26) return mark.tile;
+    }
+    return undefined;
+  }
 
   // --- Build mode drag handling (SPEC §5.2) ---------------------------------------------------
 
@@ -1163,6 +1206,26 @@ function main(): void {
     });
   }
 
+  /** Bulldoze + tap a junction: take down its signal box or flyover. */
+  function offerWorksRemoval(node: number): void {
+    const works = interlockingAt(state, node);
+    if (!works) return;
+    showConfirmBar(ui, {
+      mode: "bulldoze",
+      cost: interlockingRefund(works),
+      ok: true,
+      title: worksStrings.title(works.kind),
+      confirmLabel: worksStrings.remove,
+      onConfirm: () => {
+        const result = recordBuild(state, () => removeInterlocking(state, node));
+        if (!result.ok) showToast(ui, strings.build.reasons[result.reason], "warn");
+        else play("bulldoze");
+        hideConfirmBar();
+      },
+      onCancel: () => hideConfirmBar(),
+    });
+  }
+
   function cancelDrag(): void {
     dragState = null;
     ghost = null;
@@ -1238,8 +1301,10 @@ function main(): void {
       hideDragCostLabel();
       if (committed && dragState.mode === "bulldoze" && dragState.path.length < 2) {
         const tapped = stationAtTile(state.stations, dragState.path[0] as number);
+        const node = dragState?.path[0];
         cancelDrag();
         if (tapped) offerStationRemoval(tapped);
+        else if (node !== undefined) offerWorksRemoval(node);
         return;
       }
       if (!committed || dragState.path.length < 2) {
@@ -1307,12 +1372,17 @@ function main(): void {
     currentTool = tool;
     toolbar.setActive(tool);
     cancelDrag();
+    if (tool !== "signals") signalsTool.hide();
     if (stationPlacementOpen) closePanel();
     // Track/Double/Electrify/Bulldoze are drag-to-build; Station and Info are tap-driven (SPEC
     // §6.1's placement flow is a tap + panel, not a drag).
     const isDragBuildMode =
       tool === "track" || tool === "double" || tool === "electrify" || tool === "bulldoze";
     cameraInput.setBuildMode(isDragBuildMode, isDragBuildMode ? buildHandlers : null);
+    if (tool === "signals") {
+      closePanel();
+      signalsTool.show();
+    }
   }
 
   /** Applies everything about `settings` that isn't just "read it when needed" — the UI-scale CSS
@@ -1370,6 +1440,8 @@ function main(): void {
 
     // SPEC §13: autosave monthly (rotating 3 slots). Fire-and-forget — a failed autosave (e.g.
     // IndexedDB unavailable in a private-browsing context) shouldn't interrupt play.
+    if (currentTool === "signals" && state.ticks % 24 === 0) signalsTool.refresh();
+
     if (isMonthBoundary(state.ticks) && !state.finance.bankrupt) {
       void autosave(state).catch(() => {});
     }
@@ -1399,13 +1471,6 @@ function main(): void {
           // Phase 47: the first "add a train" hint is a card, not a toast (it stays in News as well).
         } else {
           const at = newsFocusTile(state, item);
-          // A single-track jam: the tap goes to the passing loop that would help (Phase 41).
-          const jamTile = item.kind === "trafficJam" ? item.tile : undefined;
-          const jam = jamTile !== undefined ? diagnoseJam(state, jamTile) : undefined;
-          const loop =
-            jamTile !== undefined && jam && jam.singleTrack && jam.trains >= 2
-              ? suggestPassingLoop(state, jamTile)
-              : undefined;
           const onTap =
             item.kind === "contract" && item.event === "offered"
               ? () =>
@@ -1417,17 +1482,16 @@ function main(): void {
                   )
               : item.kind === "board"
                 ? () => openBoardPanel(ui, state)
-                : loop
-                  ? () => {
-                      focusTile({
-                        x: loop.tile % state.map.width,
-                        y: Math.floor(loop.tile / state.map.width),
-                      });
-                      openPassingLoopPanel(ui, state, loop.tile);
-                    }
-                  : at
-                    ? () => focusTile(at)
-                    : undefined;
+                : at
+                  ? () => focusTile(at)
+                  : undefined;
+          // Phase 114: jams and the works department's lines are quiet (the map marks them, News lists them)
+          if (item.kind === "works") {
+            refreshStationTiles();
+            trackRenderer.invalidateTiles([item.tile]);
+            continue;
+          }
+          if (item.kind === "trafficJam" || item.kind === "worksNeed") continue;
           showToast(ui, formatNewsItem(state, item), newsToastKind(item), onTap, false);
         }
       }
@@ -1571,6 +1635,35 @@ function main(): void {
         loop.getSpeed(),
         ui.querySelector(".title-screen") !== null,
       );
+      {
+        const year = calendarFromTicks(state.startYear, state.ticks).year;
+        drawFlyovers(ctx, camera, viewportW, viewportH, state, (onDeck) =>
+          drawTrains(
+            ctx,
+            camera,
+            viewportW,
+            viewportH,
+            state.map.width,
+            state.trackGraph,
+            onDeck,
+            alpha,
+            now,
+            stationTiles,
+            year,
+          ),
+        );
+        drawSignalBoxes(ctx, camera, viewportW, viewportH, state);
+        drawSignals(ctx, camera, viewportW, viewportH, state, year);
+        drawWaitMarks(
+          ctx,
+          camera,
+          viewportW,
+          viewportH,
+          state.map.width,
+          waitMarks(),
+          WORKS_JAM_HOURS,
+        );
+      }
       drawRepairCrews(
         ctx,
         camera,

@@ -24,6 +24,8 @@ export type NewsPayload =
   | { kind: "slowOrders"; tile: number; edges: number }
   | { kind: "locoWornOut"; trainId: number }
   | { kind: "trafficJam"; tile: number; toStationId?: number | undefined }
+  | { kind: "works"; what: "loop" | "box" | "flyover"; tile: number; cost: number }
+  | { kind: "worksNeed"; need: "double" | "spot" | "cash" | "budget"; tile: number }
   | { kind: "noRoute"; trainId: number; stationId: number }
   | { kind: "undeliverable"; trainId: number; cargo: CargoType; cars: number }
   | { kind: "stationDemolished"; name: string; trains: number }
@@ -112,6 +114,9 @@ function newsKey(state: GameState, p: NewsPayload): string | null {
  * same kind and place within `NEWS_COLLAPSE_DAYS` fold into the earlier item (count + latest tick)
  * without a new toast; a traffic jam repeating within `NEWS_JAM_MIN_DAYS` is dropped outright. */
 export function pushNews(state: GameState, payload: NewsPayload): NewsItem {
+  // Phase 114: with the works department on, jams are its business; it says itself what it cannot fix.
+  if (payload.kind === "trafficJam" && state.works?.auto)
+    return { ...payload, id: -1, tick: state.ticks };
   const key = newsKey(state, payload);
   if (key !== null) {
     for (let i = state.news.length - 1; i >= 0; i--) {

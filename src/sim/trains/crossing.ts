@@ -22,6 +22,7 @@ import {
   LOCO_LENGTH_TILES,
 } from "../../data/trains";
 import type { GameState } from "../state";
+import { boxClaimDistance, worksAllow } from "../works/interlocking";
 import { computeConflictMap, edgeCrossingKey, type ConflictMap } from "../track/conflicts";
 import { edgeLengthTiles } from "./geometry";
 import type { NodeClaim, Train } from "./types";
@@ -61,6 +62,8 @@ export function getConflictMap(state: GameState): ConflictMap {
  * legs on double track use separate lanes. */
 function compatible(state: GameState, node: number, a: NodeClaim, b: NodeClaim): boolean {
   if (a.inNode < 0 || a.outNode < 0 || b.inNode < 0 || b.outNode < 0) return false;
+  // Phase 114: a signal box or flyover lets movements that do not touch each other run together.
+  if (state.interlockings && worksAllow(state, node, a, b)) return true;
   if (a.inNode !== b.outNode || a.outNode !== b.inNode) return false;
   // A mid-tile crossing point lies on the edge itself: opposing trains on its two lanes are apart.
   if (node >= state.map.width * state.map.height) {
@@ -116,6 +119,22 @@ function queuedBehindWaiterOf(train: Train, other: Train, all: readonly Train[])
     }
   }
   return false;
+}
+
+/** Phase 114: whether the way the waiting train `other` wants through touches this train's claims: if the works let
+ * both run at once there is nothing to be polite about. */
+function waiterTouches(state: GameState, other: Train, mine: readonly NodeClaim[]): boolean {
+  const node = other.crossingWait!.node;
+  const claim = mine.find((c) => c.node === node);
+  if (!claim) return true;
+  const i = other.route.indexOf(node, other.routeIndex);
+  const theirs = {
+    node,
+    atDistance: 0,
+    inNode: i > 0 ? (other.route[i - 1] as number) : -1,
+    outNode: i >= 0 ? (other.route[i + 1] ?? -1) : -1,
+  };
+  return !worksAllow(state, node, claim, theirs);
 }
 
 /** Hours a train waits at a junction before it checks whether it is in a wait-for cycle (Phase 109: a week; it was a month, in which a busy
@@ -231,6 +250,9 @@ export function updateCrossing(
     const start = cursor;
     const first = conflict[cursor] as (typeof conflict)[number];
     if (first.dist > CROSSING_CLAIM_LOOKAHEAD_TILES) break;
+    // Phase 114: with a signal box the road is asked for, and held, only close to the junction.
+    const near = state.interlockings && boxClaimDistance(state, first.node, first.clearance);
+    if (near !== undefined && first.dist > near) break;
     // Cluster: successive junction nodes closer than a train length (+lookahead + clearance).
     const cluster = [first];
     let k = cursor + 1;
@@ -295,6 +317,7 @@ export function updateCrossing(
         if (other.id === train.id || other.status !== "moving" || !w) continue;
         if (!cluster.some((c) => c.node === w.node)) continue;
         if (w.since > since || (w.since === since && other.id > train.id)) continue;
+        if (state.interlockings && !waiterTouches(state, other, mine)) continue;
         if (isAheadOnSharedBlock(train, other)) continue; // queued behind me: I cannot wait for it
         blockers.add(other.id);
       }

@@ -140,6 +140,7 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
         seed: 1,
         region: selectedRegion,
         difficulty,
+        works: true,
         ...(rival && rivalOffered() ? { rival: true } : {}),
       };
     }
@@ -152,6 +153,7 @@ export function renderNewGameScreen(handlers: NewGameScreenHandlers): HTMLElemen
       resourceDensity: random.resourceDensity,
       startYear: random.startYear,
       difficulty,
+      works: true,
     };
   }
 

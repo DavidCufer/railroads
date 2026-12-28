@@ -24,7 +24,7 @@ describe("jam diagnosis (Phase 30B)", () => {
   it("names the fix in the news text", () => {
     const item = { id: 1, tick: 0, kind: "trafficJam", tile: 4 } as const;
     expect(formatNewsItem(jamState(false, 3), item)).toContain("3 trains share a single line near");
-    expect(formatNewsItem(jamState(false, 3), item)).toContain("passing loop or double track");
+    expect(formatNewsItem(jamState(false, 3), item)).toContain("see Signals");
     expect(formatNewsItem(jamState(true, 3), item)).toContain("3 trains queue near");
     expect(formatNewsItem(jamState(false, 1), item)).toContain("Traffic jam near");
   });

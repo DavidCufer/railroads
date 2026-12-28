@@ -70,11 +70,6 @@ test("a new station shows one price, land included, and can be undone", async ({
   await page.getByRole("button", { name: "Station", exact: true }).click();
   await centerOn(page, 50, 34, 1);
   await page.mouse.click(at(44, 34).x, at(44, 34).y);
-  await page
-    .locator(".chooser-option, .chooser button", { hasText: "Station" })
-    .first()
-    .click({ timeout: 1500 })
-    .catch(() => undefined);
   await expect(page.locator(".panel-title")).toHaveText("New Station");
   for (const type of ["Depot", "Station", "Terminal"]) {
     const btn = page.locator(".station-type-btn", { hasText: type });

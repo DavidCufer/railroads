@@ -6,13 +6,15 @@
 import { h } from "./h";
 import { icon, type IconName } from "./icons";
 import { strings } from "./strings";
+import { worksStrings } from "./worksStrings";
 
-export type ToolId = "track" | "double" | "electrify" | "station" | "bulldoze" | "info";
+export type ToolId = "track" | "double" | "electrify" | "signals" | "station" | "bulldoze" | "info";
 
 const TOOLS: Array<{ id: ToolId; label: string; icon: IconName; enabled: boolean }> = [
   { id: "track", label: strings.toolbar.track, icon: "track", enabled: true },
   { id: "double", label: strings.toolbar.double, icon: "doubleTrack", enabled: true },
   { id: "electrify", label: strings.toolbar.electrify, icon: "electrify", enabled: true },
+  { id: "signals", label: worksStrings.tool, icon: "signals", enabled: true },
   { id: "station", label: strings.toolbar.station, icon: "station", enabled: true },
   { id: "bulldoze", label: strings.toolbar.bulldoze, icon: "bulldoze", enabled: true },
   { id: "info", label: strings.toolbar.info, icon: "info", enabled: true },

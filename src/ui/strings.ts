@@ -149,6 +149,10 @@ export const strings = {
       tooManyBranches: "Only one branch per side at a junction — join further along",
       junctionsTooClose: "Junctions need 2 tiles between them — join further along the line",
       stationBend: "Too sharp — trains can't run through a station at more than 45° to the line",
+      "not-junction": "Not a junction",
+      "not-crossing": "A flyover needs two lines crossing straight over",
+      "trains-turn-here": "Trains turn here: a flyover carries two straight lines",
+      "flyover-here": "A flyover stands here",
       "cant-afford": "Not enough cash",
       "no-track-to-upgrade": "No single track to upgrade there",
       "overhaul-not-needed": "This locomotive is too young to need an overhaul",
@@ -233,9 +237,6 @@ export const strings = {
     terminalRecommended: (trains: number, platforms: number) =>
       `Terminal recommended — ${trains} trains call here but it has ${platforms} platforms`,
     type: "Type",
-    /** Phase 55: the Station tool's choice on plain straight track. */
-    choiceStation: "Station",
-    choiceLoop: (price: string) => `Passing loop · ${price}`,
     tapTrackTile: "Tap a straight or dead-end track tile to place a station",
     catchment: "Catchment",
     maxTrainLength: "Max cars",
@@ -855,7 +856,15 @@ export const strings = {
       },
       {
         icon: "swap",
-        text: "A passing loop is a short double section on single track where two trains can meet. It is cheap, and spaced departures let three or four trains share one line. A loop also lets a fast train overtake a slow one.",
+        text: "A passing loop is a short double section on single track where two trains can meet. It is cheap, and spaced departures let three or four trains share one line. A loop also lets a fast train overtake a slow one. The Signals tool shows where one helps.",
+      },
+      {
+        icon: "signals",
+        text: "The works department builds loops and signal boxes where trains wait most, when it pays. Switch it and set its budget in the Signals tool.",
+      },
+      {
+        icon: "signals",
+        text: "A signal box lets trains through a junction closer together. A flyover carries one crossing line over the other. A red arm shows where a train is waiting.",
       },
       {
         icon: "doubleTrack",
@@ -929,13 +938,10 @@ export const strings = {
       locoWornOut: (trainName: string) => `${trainName}: engine worn out — overhaul it`,
       slowOrders: (n: number, nearName: string) =>
         `Worn track near ${nearName}: ${n} slow ${n === 1 ? "section" : "sections"}`,
-      trafficJam: (nearName: string) =>
-        `Traffic jam near ${nearName} — consider double track or more stations`,
+      trafficJam: (nearName: string) => `Traffic jam near ${nearName}`,
       /** A jam where the sim can count the trains involved (Phase 30B). */
-      trafficJamSingle: (n: number, nearName: string, loopPrice?: string) =>
-        loopPrice
-          ? `${n} trains share a single line near ${nearName} — passing loop ${loopPrice}, tap to build`
-          : `${n} trains share a single line near ${nearName} — add a passing loop or double track`,
+      trafficJamSingle: (n: number, nearName: string) =>
+        `${n} trains share a single line near ${nearName} — see Signals`,
       trafficJamBusy: (n: number, nearName: string) =>
         `${n} trains queue near ${nearName} — add platforms`,
       noRoute: (trainName: string, stationName: string) =>
@@ -1409,12 +1415,6 @@ export const strings = {
     doneLabel: "Finish tips",
     skip: "Skip",
     skipLabel: "Skip tips",
-  },
-  loop: {
-    title: "Passing loop",
-    line: "A short double section where two trains can meet, or a fast train can pass a slow one.",
-    build: "Build",
-    built: (cost: string) => `Passing loop built · ${cost}`,
   },
   newGame: {
     title: "New Game",

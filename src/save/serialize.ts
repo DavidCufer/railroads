@@ -124,6 +124,8 @@ export function serializeGameState(state: GameState): SerializedGameStateV3 {
     ...(state.board ? { board: state.board } : {}),
     ...(state.townEvents ? { townEvents: state.townEvents } : {}),
     ...(state.rival ? { rival: state.rival } : {}),
+    ...(state.works ? { works: state.works } : {}),
+    ...(state.interlockings ? { interlockings: state.interlockings } : {}),
     ...(state.scenario ? { scenario: state.scenario } : {}),
     history: state.history,
   };
@@ -217,6 +219,8 @@ export function deserializeGameState(data: SerializedGameStateV3): GameState {
     ...(data.board ? { board: data.board } : {}),
     ...(data.townEvents ? { townEvents: data.townEvents } : {}),
     ...(data.rival ? { rival: data.rival } : {}),
+    ...(data.works ? { works: data.works } : {}),
+    ...(data.interlockings ? { interlockings: data.interlockings } : {}),
     ...(data.scenario ? { scenario: data.scenario } : {}),
     history: data.history
       ? { ...data.history, achievements: renameAchievements(data.history.achievements) }

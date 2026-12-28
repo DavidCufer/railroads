@@ -27,6 +27,7 @@ import { icon, type IconName } from "./icons";
 import { closePanel, openPanel } from "./panel";
 import { trainWeightBridgeBlock } from "../sim/trains/bridgeBlock";
 import { suggestPassingLoop } from "../sim/loopSuggest";
+import { worksStrings } from "./worksStrings";
 import { diagnoseJam } from "./jamDiagnosis";
 import { openTrainListPanel, openTrainPanel } from "./trainPanels";
 import { strings } from "./strings";
@@ -71,15 +72,14 @@ export function formatNewsItem(state: GameState, item: NewsItem): string {
       const near = nearestStationName(state, item.tile);
       const jam = diagnoseJam(state, item.tile);
       if (jam.trains < 2) return strings.news.kinds.trafficJam(near);
-      const loop = jam.singleTrack ? suggestPassingLoop(state, item.tile) : undefined;
       return jam.singleTrack
-        ? strings.news.kinds.trafficJamSingle(
-            jam.trains,
-            near,
-            loop ? formatMoney(loop.cost) : undefined,
-          )
+        ? strings.news.kinds.trafficJamSingle(jam.trains, near)
         : strings.news.kinds.trafficJamBusy(jam.trains, near);
     }
+    case "works":
+      return worksStrings.news(item.what, nearestStationName(state, item.tile), item.cost);
+    case "worksNeed":
+      return worksStrings.newsNeed(nearestStationName(state, item.tile), item.need);
     case "noRoute": {
       const train = state.trains.find((t) => t.id === item.trainId);
       const loco = train && locomotiveById(train.locoModelId);
@@ -186,9 +186,15 @@ export function newsFocusTile(state: GameState, item: NewsItem): { x: number; y:
       return contractFocusTile(state, item.contract);
     case "townEvent":
       return townEventFocus(state, item.event);
+    case "trafficJam": {
+      // Show where a loop would help, if anywhere
+      const tile = suggestPassingLoop(state, item.tile)?.tile ?? item.tile;
+      return { x: tile % width, y: Math.floor(tile / width) };
+    }
+    case "works":
+    case "worksNeed":
     case "washout":
     case "slowOrders":
-    case "trafficJam":
       return { x: item.tile % width, y: Math.floor(item.tile / width) };
     default:
       return null;
@@ -202,6 +208,8 @@ const NEWS_ICONS: Record<NewsItem["kind"], { icon: IconName; tone: Tone }> = {
   slowOrders: { icon: "warning", tone: "signal" },
   locoWornOut: { icon: "wrench", tone: "signal" },
   trafficJam: { icon: "warning", tone: "signal" },
+  works: { icon: "signals", tone: "go" },
+  worksNeed: { icon: "signals", tone: "brass" },
   noRoute: { icon: "warning", tone: "signal" },
   undeliverable: { icon: "warning", tone: "signal" },
   stationDemolished: { icon: "trash", tone: "brass" },
@@ -255,6 +263,7 @@ export function foldNews(state: GameState, news: readonly NewsItem[]): NewsItem[
 }
 const REPEATS = new Set<NewsItem["kind"]>([
   "trafficJam",
+  "worksNeed",
   "breakdown",
   "washout",
   "slowOrders",
