@@ -1,4 +1,5 @@
 /** Scenario runtime (Phase 46): the state of the one scenario a game was started from, and its daily goal check. Pure. */
+import { note } from "../finance/books";
 import { scenarioById, type ScenarioDef } from "../../data/scenarios";
 import type { CargoType } from "../../data/cargo";
 import { INDUSTRIES } from "../../data/industries";
@@ -32,6 +33,7 @@ export function applyScenarioStart(state: GameState, def: ScenarioDef): void {
   if (def.startLoans) {
     state.finance.loans = def.startLoans;
     state.cash += def.startLoans;
+    note(state, "borrowed", def.startLoans);
   }
   state.scenario = createScenarioRun(def.id);
 }

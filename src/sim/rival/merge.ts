@@ -9,6 +9,7 @@ import {
   upgradeTrack,
 } from "../commands";
 import { addExpense } from "../finance/ledger";
+import { note } from "../finance/books";
 import { pushNews } from "../news";
 import type { GameState } from "../state";
 import type { RivalLine } from "./types";
@@ -75,7 +76,7 @@ export function buyRivalImpl(state: GameState): CommandResult & { merger?: Merge
     rival.quarters++;
     state.cash -= price;
     state.finance.capitalInvested += price;
-    addExpense(state, "construction", price);
+    addExpense(state, "construction", price, "b:shares");
     pushNews(state, { kind: "rival", event: "quarter", amount: price });
     return { ok: true, cost: price };
   }
@@ -121,7 +122,8 @@ export function buyRivalImpl(state: GameState): CommandResult & { merger?: Merge
   state.contracts.active = contracts;
   state.cash = cash - price + sold;
   state.finance.capitalInvested += price;
-  addExpense(state, "construction", price);
+  addExpense(state, "construction", price, "b:shares");
+  note(state, "sold", sold);
   refreshStationEconomy(state);
   pushNews(state, { kind: "rival", event: "bought", amount: price });
   return { ok: true, cost: price, merger };

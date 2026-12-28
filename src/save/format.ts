@@ -7,7 +7,7 @@
  */
 import type { RngState } from "../sim/rng";
 import type { Difficulty } from "../data/finance";
-import type { LedgerPeriod } from "../data/finance";
+import type { DetailedPeriod } from "../data/finance";
 import type { CargoType } from "../data/cargo";
 import type { City, CityGrowthState, Industry, IndustryEconomyState } from "../sim/economy/types";
 import type { Station } from "../sim/stations/types";
@@ -94,12 +94,20 @@ export interface SerializedFinanceStateV1 {
   loans: number;
   amortMonthly?: number;
   capitalInvested: number;
-  thisMonth: LedgerPeriod;
-  thisYear: LedgerPeriod;
-  lastYear: LedgerPeriod;
+  thisMonth: DetailedPeriod;
+  thisYear: DetailedPeriod;
+  lastYear: DetailedPeriod;
   /** Absent in saves written before Phase 24A. */
-  monthHistory?: LedgerPeriod[];
-  netWorthHistory: Array<{ tick: number; cash: number; netWorth: number }>;
+  monthHistory?: DetailedPeriod[];
+  netWorthHistory: Array<{ tick: number; cash: number; netWorth: number; loans?: number }>;
+  /** Phase 114; absent in older saves. */
+  yearBooks?: Array<{
+    year: number;
+    period: DetailedPeriod;
+    cash: number;
+    loans: number;
+    netWorth: number;
+  }>;
   negativeCashMonths: number;
   bankrupt: boolean;
 }

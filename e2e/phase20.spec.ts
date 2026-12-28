@@ -148,10 +148,10 @@ test.describe("Phase 20 — UI v2 panels", () => {
     await page.locator(".cash").click();
     await page.waitForTimeout(300);
     await expect(page.locator(".panel-title")).toHaveText("Finance");
-    await expect(page.locator(".finance-chart")).toBeVisible();
+    await expect(page.locator(".fin-blocks")).toBeVisible();
     await panelLayoutOk(page);
     await shot(page, "finance-overview");
-    await page.locator(".tab", { hasText: "This year" }).click();
+    await page.getByRole("tab", { name: "This year" }).click();
     await panelLayoutOk(page);
     await shot(page, "finance-year");
   });

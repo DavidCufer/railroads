@@ -6,7 +6,7 @@ import {
   sparklinePoints,
   stackSegments,
 } from "../../src/ui/components/chartMath";
-import { costParts, incomeParts } from "../../src/ui/components/ledgerParts";
+import { buildItems, incomeItems, runningItems } from "../../src/sim/finance/report";
 import { emptyLedgerPeriod } from "../../src/data/finance";
 
 describe("sparklinePoints", () => {
@@ -70,19 +70,12 @@ describe("cashFlashTone", () => {
   });
 });
 
-describe("ledger parts", () => {
-  it("covers every income and cost category of a period", () => {
-    const p = { ...emptyLedgerPeriod(), passengers: 10, mail: 5, freight: 20, interest: 3 };
-    expect(incomeParts(p).map((x) => x.value)).toEqual([10, 5, 20, 0]);
-    // Every cost line of the ledger has a legend entry (Economic model v2 added wages, wear and taxes).
-    const costKeys = Object.keys(p).filter(
-      (k) => !["passengers", "mail", "freight", "contracts"].includes(k),
-    );
-    expect(
-      costParts(p)
-        .map((x) => x.key)
-        .sort(),
-    ).toEqual(costKeys.sort());
-    expect(costParts(p).find((x) => x.key === "interest")!.value).toBe(3);
+describe("ledger blocks", () => {
+  it("covers every income, cost and investment line of a period (Phase 114)", () => {
+    const p = emptyLedgerPeriod();
+    let v = 0;
+    for (const k of Object.keys(p) as Array<keyof typeof p>) p[k] = ++v;
+    const sum = (items: Array<{ value: number }>): number => items.reduce((a, i) => a + i.value, 0);
+    expect(sum(incomeItems(p)) + sum(runningItems(p)) + sum(buildItems(p))).toBe((v * (v + 1)) / 2);
   });
 });

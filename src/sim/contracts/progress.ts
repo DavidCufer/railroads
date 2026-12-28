@@ -185,7 +185,7 @@ export function contractSubsidy(
   if (total > 0) {
     state.cash += total;
     state.finance.capitalInvested -= total;
-    addExpense(state, "construction", -total);
+    addExpense(state, "construction", -total, "b:subsidy");
     state.contracts.stats.income += total;
   }
   return total;

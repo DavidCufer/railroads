@@ -176,6 +176,7 @@ import { openPassingLoopPanel } from "./ui/loopPanel";
 import { diagnoseJam } from "./ui/jamDiagnosis";
 import { suggestPassingLoop } from "./sim/loopSuggest";
 import { openFinancePanel } from "./ui/financePanel";
+import { monthlyTrend } from "./sim/finance/report";
 import { eventTargets } from "./ui/townEventStrings";
 import { openBoardPanel } from "./ui/boardPanel";
 import { clearYearReportBadge, setYearReportBadge, syncBoardBadge } from "./ui/yearReportBadge";
@@ -1662,6 +1663,7 @@ function main(): void {
 
       const calendar = calendarFromTicks(state.startYear, state.ticks);
       topBar.update(calendar, state.cash);
+      topBar.setTrend(monthlyTrend(state));
       topBar.setStuckCount(stuckTrains(state).length);
       statusBanner.update(state);
       showGameOverOnce();
@@ -1699,14 +1701,16 @@ function main(): void {
     camera.x = (at.x + 0.5) * TILE_SIZE;
     camera.y = (at.y + 0.5) * TILE_SIZE;
   }
-  const statusBanner = createStatusBanner(ui, () => openFinancePanel(ui, state));
+  const showFinance = (): void =>
+    openFinancePanel(ui, state, { openTrain: showTrainPanel, openStation: openStationById });
+  const statusBanner = createStatusBanner(ui, showFinance);
   const topBar = createTopBar(ui, {
     onSetSpeed: (speed: GameSpeed) => {
       startsWithTrains = null;
       loop.setSpeed(speed);
     },
     getSpeed: () => loop.getSpeed(),
-    onOpenFinance: () => openFinancePanel(ui, state),
+    onOpenFinance: showFinance,
     onStuckTap: () => {
       const next = nextStuck(stuckTrains(state), lastStuckTrainId);
       if (!next) return;

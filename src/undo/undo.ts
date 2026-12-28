@@ -58,7 +58,9 @@ function moneyOf(state: GameState): Money {
     landCredit: f.landCredit ?? 0,
     contractIncome: state.contracts.stats.income,
   };
-  for (const [k, v] of Object.entries(f.thisYear)) out[`ledger.${k}`] = v as number;
+  for (const [k, v] of Object.entries(f.thisYear))
+    if (k !== "detail") out[`ledger.${k}`] = v as number;
+  for (const [k, v] of Object.entries(f.thisYear.detail ?? {})) out[`detail.${k}`] = v;
   return out;
 }
 
@@ -135,9 +137,7 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
     added: added.map((station) => ({ station, look: lookOf(station) })),
     removed,
     washouts: washouts.filter((w) => !state.washouts.includes(w)),
-    money: Object.fromEntries(
-      Object.entries(moneyNow).map(([k, v]) => [k, v - (money[k] as number)]),
-    ),
+    money: Object.fromEntries(Object.entries(moneyNow).map(([k, v]) => [k, v - (money[k] ?? 0)])),
     contracts: state.contracts.active.flatMap((c) => {
       const d = (c.paid ?? 0) - (paid.get(c.id) ?? 0);
       return d > 0 ? [{ id: c.id, paid: d }] : [];
@@ -261,7 +261,10 @@ export function undoLast(state: GameState): UndoResult {
       : monthHistory[monthHistory.length - 1];
   for (const period of month ? [month, thisYear] : [thisYear]) {
     const books = period as unknown as Record<string, number>;
-    for (const k of Object.keys(books)) books[k] = (books[k] as number) - (m[`ledger.${k}`] ?? 0);
+    for (const k of Object.keys(books))
+      if (k !== "detail") books[k] = (books[k] as number) - (m[`ledger.${k}`] ?? 0);
+    const detail = period.detail;
+    for (const k of Object.keys(detail ?? {})) detail![k]! -= m[`detail.${k}`] ?? 0;
   }
   for (const { id, paid } of entry.contracts) {
     const c = state.contracts.active.find((x) => x.id === id);

@@ -20,7 +20,7 @@ import { PARTY_SIZE } from "../data/economy";
 import { collectPickups } from "../sim/stations/pickups";
 import { computeStationEconomies } from "../sim/stations/economy";
 import { destinationSets, passengerNetwork } from "../sim/stations/destinations";
-import { emptyLedgerPeriod, type LedgerPeriod } from "../data/finance";
+import { emptyLedgerPeriod, type DetailedPeriod } from "../data/finance";
 import type {
   SerializedFinanceStateV1,
   SerializedGameMapV1,
@@ -132,7 +132,7 @@ export function serializeGameState(state: GameState): SerializedGameStateV3 {
 /** Ledger periods saved before Economic model v2 lack the wage, wear and tax lines — read them as zero
  * (no version bump, like the other optional fields added since v4). */
 function normalizeFinance(f: SerializedFinanceStateV1): GameState["finance"] {
-  const period = (p: LedgerPeriod): LedgerPeriod => ({ ...emptyLedgerPeriod(), ...p });
+  const period = (p: DetailedPeriod): DetailedPeriod => ({ ...emptyLedgerPeriod(), ...p });
   return {
     ...f,
     thisMonth: period(f.thisMonth),
