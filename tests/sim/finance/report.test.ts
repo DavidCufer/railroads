@@ -93,12 +93,19 @@ describe("finance report (Phase 114)", () => {
       const f = cashFlow(state, span);
       expect(f.start).toBeDefined();
       const end = f.start! + f.income - f.running - f.build + f.borrowed - f.repaid + f.refunds;
-      expect(end + f.other).toBeCloseTo(f.end!, 0);
+      expect(end + f.other + (f.thisMonth ?? 0)).toBeCloseTo(f.end!, 0);
       // a year's book is rounded to whole dollars
       expect(Math.abs(f.other)).toBeLessThan(20);
     }
     expect(cashFlow(state, "last12").borrowed).toBeGreaterThan(0);
-    expect(cashFlow(state, "last12").refunds).toBeGreaterThan(0);
+    // the sale was this month, which the 12 closed months do not count
+    expect(cashFlow(state, "year").refunds).toBeGreaterThan(0);
+  });
+
+  it("counts the same 12 months on the cash screen as on the Money tab", () => {
+    const f = cashFlow(state, "last12");
+    const t = totalsOf(spanData(state, "last12").period);
+    expect([f.income, f.running, f.build]).toEqual([t.income, t.running, t.build]);
   });
 
   it("keeps the years, and survives a save", () => {

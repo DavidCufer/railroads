@@ -40,6 +40,8 @@ export interface MenuPanelHandlers {
   onToggle: (key: OverlayToggle) => void;
   onSetHeatmapCargo: (cargo: CargoType) => void;
   onSaveGame: () => void;
+  /** Phase 114: the Load screen, over the running game. */
+  onLoadGame?: () => void;
   onOpenSettings: () => void;
   /** Phase 114: the soundtrack on or off with one tap. */
   isMusicOn: () => boolean;
@@ -81,6 +83,15 @@ export function openMenuPanel(container: HTMLElement, handlers: MenuPanelHandler
         chevron: true,
         onClick: handlers.onSaveGame,
       }),
+      handlers.onLoadGame
+        ? cardRow({
+            thumb: icon("load"),
+            title: strings.titleScreen.loadGame,
+            chevron: true,
+            onClick: handlers.onLoadGame,
+            testId: "menu-load",
+          })
+        : null,
       cardRow({
         thumb: icon("settings"),
         title: strings.menu.settings,

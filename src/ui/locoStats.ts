@@ -6,6 +6,7 @@ import { icon, type IconName } from "./icons";
 import { formatMoney } from "./format";
 import { pips } from "./components/meter";
 import { infoTip } from "./components/infoTip";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 import { formatSpeed, loadSettings, type Units } from "./settings";
 
@@ -46,6 +47,7 @@ function statRow(r: StatRow): HTMLElement {
     "div",
     { className: "eng-stat", "data-stat": r.key, title: r.label, "aria-label": r.label },
     icon(r.icon, "icon-sm eng-stat-icon"),
+    h("span", { className: "eng-stat-label" }, panelStrings.stat[r.key] ?? r.key),
     r.fraction === null
       ? h("div", { className: "eng-stat-bar" }, pips(r.pipsValue ?? 0))
       : h(

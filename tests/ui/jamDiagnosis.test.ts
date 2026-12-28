@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnoseJam } from "../../src/ui/jamDiagnosis";
+import { diagnoseJam, queueFix } from "../../src/ui/jamDiagnosis";
 import { formatNewsItem } from "../../src/ui/newsPanel";
 import { makeTestMap, makeTestState } from "../sim/track/helpers";
 import type { GameState } from "../../src/sim/state";
@@ -27,5 +27,29 @@ describe("jam diagnosis (Phase 30B)", () => {
     expect(formatNewsItem(jamState(false, 3), item)).toContain("see Signals");
     expect(formatNewsItem(jamState(true, 3), item)).toContain("3 trains queue near");
     expect(formatNewsItem(jamState(false, 1), item)).toContain("Traffic jam near");
+  });
+});
+
+describe("what helps a queue on double track (Phase 114)", () => {
+  const item = { id: 1, tick: 0, kind: "trafficJam", tile: 4 } as const;
+  const withStation = (type: "station" | "terminal", passingLoop = false): GameState => {
+    const state = jamState(true, 3);
+    state.stations = [{ id: 7, tile: 3, type, name: "Brno", passingLoop }] as never;
+    return state;
+  };
+
+  it("offers the upgrade at the station beside the queue", () => {
+    expect(queueFix(withStation("station"), 4)).toEqual({ kind: "upgrade", stationId: 7 });
+    expect(formatNewsItem(withStation("station"), item)).toContain("add platforms");
+  });
+  it("does not promise platforms where none can be bought", () => {
+    for (const state of [
+      withStation("terminal"),
+      withStation("station", true),
+      jamState(true, 3),
+    ]) {
+      expect(queueFix(state, 4)).toEqual({ kind: "none" });
+      expect(formatNewsItem(state, item)).not.toContain("add platforms");
+    }
   });
 });

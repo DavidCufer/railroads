@@ -141,7 +141,7 @@ test("Finance tiles, the train panel and station results say what their numbers 
 
   await page.evaluate((id) => window.__game!.debugOpenTrain(id), ids.train);
   await expect(page.locator(".train-hero")).toBeVisible();
-  await expect(page.getByTestId("route-train")).toHaveText(/^Carries \d+\/\d+$/);
+  await expect(page.getByTestId("route-train")).toHaveText(/^\d+ of \d+ travellers a month$/);
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot("train-route") });
   await page.locator(".tab", { hasText: "Stats" }).click();

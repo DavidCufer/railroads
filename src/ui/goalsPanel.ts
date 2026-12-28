@@ -21,6 +21,7 @@ import { charterCard } from "./charterUi";
 import { h } from "./h";
 import { icon } from "./icons";
 import { closePanel, openPanel } from "./panel";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 
 function goalCard(state: GameState, status: ReturnType<typeof evaluateGoals>[number]): HTMLElement {
@@ -55,8 +56,8 @@ function goalCard(state: GameState, status: ReturnType<typeof evaluateGoals>[num
             className: "goal-reward",
             title: status.complete ? strings.goals.rewardReceived : strings.goals.reward(grant),
           },
-          icon(status.complete ? "check" : "coin", "icon-xs"),
-          status.complete ? "" : `+${grant}`,
+          icon(status.complete ? "check" : "map", "icon-xs"),
+          status.complete ? "" : panelStrings.landReward(grant),
         ),
         status.overdue ? h("span", { className: "goal-overdue" }, strings.goals.overdue) : null,
       ),

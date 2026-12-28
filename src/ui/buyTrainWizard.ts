@@ -30,7 +30,7 @@ import { cardRow } from "./components/cardRow";
 import { emptyState } from "./components/emptyState";
 import { footerButton } from "./components/footer";
 import { cargoUsableOnMap } from "../sim/economy/longHaulPay";
-import { consistBuilder, suggestConsists } from "./consistBuilder";
+import { consistBuilder, newCarCost, suggestConsists } from "./consistBuilder";
 import { aboutMoney, formatMoney } from "./format";
 import { flashLast, h } from "./h";
 import { icon, type IconName } from "./icons";
@@ -438,6 +438,7 @@ export function openBuyTrainPanel(
       cars,
       stripHeight: 56,
       onMap: (c) => cargoUsableOnMap(state, c),
+      priceOf: (c) => newCarCost(state, c),
       suggestions: () => suggestConsists(state.stationEconomy.get(stationId), selected, year),
       onChange: () => {
         builder.refresh();

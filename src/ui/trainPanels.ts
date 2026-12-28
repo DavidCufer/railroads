@@ -51,7 +51,9 @@ import {
   trainWagesPerYear,
 } from "../sim/finance/costs";
 import { attendantsPerCoach, trainCrewSize } from "../data/economy";
-import { lineSummaries, trainsNeeded } from "../sim/finance/lines";
+import { lineKey, lineSummaries, trainsNeeded } from "../sim/finance/lines";
+import { lossReason, spanData } from "../sim/finance/report";
+import { lossReasonText } from "./financeStrings";
 import { addTrainHint } from "../sim/finance/lineHints";
 import { booksProfit, trainProfitPerYear, trainProfitStatus } from "../sim/trains/profit";
 import type { Train, TrainOrder } from "../sim/trains/types";
@@ -65,7 +67,7 @@ import { statRow, statTile } from "./components/statTile";
 import { tabs } from "./components/tabs";
 import { careerSection, recordStar, trainTitle } from "./trainStory";
 import { cargoUsableOnMap } from "../sim/economy/longHaulPay";
-import { consistBuilder } from "./consistBuilder";
+import { consistBuilder, newCarCost } from "./consistBuilder";
 import { formatMoney } from "./format";
 import { chipTextColor } from "./infoPanels";
 import { flashLast, h } from "./h";
@@ -216,7 +218,7 @@ const STATUS_ICON: Record<Train["status"], { icon: IconName; tone: Tone }> = {
   noRoute: { icon: "warning", tone: "signal" },
   stuck: { icon: "warning", tone: "signal" },
   broken: { icon: "wrench", tone: "signal" },
-  laidUp: { icon: "pause", tone: "steel" },
+  laidUp: { icon: "shed", tone: "steel" },
 };
 
 function stationName(state: GameState, id: number): string {
@@ -429,7 +431,8 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
     const p = strings.trains.panel;
 
     const heroHost = h("div", { className: "train-live" });
-    // Phase 66: icon-only (the panel's word count stays); the words are its label and tooltip.
+    // the car strip and the route's figures come after the stops on the Route tab
+    const belowHost = h("div", { className: "train-live train-below" });
     const layUpButton = (t: Train): HTMLElement => {
       const queued = !!t.layUpQueued && !t.laidUp;
       const label = t.laidUp
@@ -457,7 +460,8 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
             fillLive();
           },
         },
-        icon(t.laidUp ? "arrowRight" : queued ? "close" : "pause", "icon-sm"),
+        icon(t.laidUp ? "arrowRight" : queued ? "close" : "shed", "icon-sm"),
+        h("span", null, label),
       );
     };
     const fillLive = (): void => {
@@ -466,37 +470,37 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
       const stuck = [...undeliverableCars(state, t)];
       const status = statusLine(state, t, loco);
       status.append(layUpButton(t));
-      heroHost.replaceChildren(
-        // Phase 104: the Stats tab starts with its numbers; the header still shows the engine
-        ...(tab === "route" ? [heroStrip(state, t)] : []),
-        status,
-        ...[renderRouteTrain(state, t, tab === "stats")].filter(
-          (n): n is HTMLElement => n !== null,
-        ),
-        ...[
-          warningsLine(
-            [
-              ...cargoGaps(
-                state,
-                t.cars.map((c) => c.cargoType),
-                t.orders,
-              ).map((gap) => cargoGapLine(state, gap)),
-              ...stuck.map(([cargo, cars]) =>
-                h(
-                  "div",
-                  { className: "cargo-gap-line undeliverable-chip" },
-                  strings.trains.undeliverableChip(cars, CARGO[cargo].name.toLowerCase()),
-                ),
-              ),
-            ],
-            warningsOpen,
-            (open) => {
-              warningsOpen = open;
-              fillLive();
-            },
+      const route = renderRouteTrain(state, t, tab === "stats");
+      const warnings = warningsLine(
+        [
+          ...cargoGaps(
+            state,
+            t.cars.map((c) => c.cargoType),
+            t.orders,
+          ).map((gap) => cargoGapLine(state, gap)),
+          ...stuck.map(([cargo, cars]) =>
+            h(
+              "div",
+              { className: "cargo-gap-line undeliverable-chip" },
+              strings.trains.undeliverableChip(cars, CARGO[cargo].name.toLowerCase()),
+            ),
           ),
-        ].filter((n): n is HTMLElement => n !== null),
+        ],
+        warningsOpen,
+        (open) => {
+          warningsOpen = open;
+          fillLive();
+        },
       );
+      const present = (n: HTMLElement | null): n is HTMLElement => n !== null;
+      // Phase 104: the Stats tab starts with its numbers; the header still shows the engine
+      if (tab === "route") {
+        heroHost.replaceChildren(...[status, warnings].filter(present));
+        belowHost.replaceChildren(...[heroStrip(state, t), route].filter(present));
+      } else {
+        heroHost.replaceChildren(...[status, route, warnings].filter(present));
+        belowHost.replaceChildren();
+      }
     };
     fillLive();
 
@@ -793,7 +797,7 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
           render();
         },
       ),
-      body: [heroHost, tabBody],
+      body: [heroHost, tabBody, belowHost],
       footer: [
         footerButton({
           icon: "edit",
@@ -851,6 +855,7 @@ function openEditConsistSheet(container: HTMLElement, state: GameState, trainId:
     cars,
     stripHeight: 56,
     onMap: (c) => cargoUsableOnMap(state, c),
+    priceOf: (c) => newCarCost(state, c),
     onChange: () => {
       builder.refresh();
       updateConfirm();
@@ -1098,6 +1103,22 @@ export function openTrainListPanel(
         ),
       ),
     );
+  // the same window and reason as Finance's "Winners & losers"
+  const books = spanData(state, "last12").period;
+  const why = (t: Train): HTMLElement | null => {
+    const stops = lineKey([...new Set(t.orders.map((o) => o.stationId))]);
+    const line = state.trains.filter(
+      (x) => lineKey([...new Set(x.orders.map((o) => o.stationId))]) === stops,
+    );
+    const reason = lossReason(state, books, t.orders.length < 2 ? [t.id] : line.map((x) => x.id));
+    return reason
+      ? h(
+          "span",
+          { className: "train-list-line train-list-why", "data-testid": "train-why" },
+          lossReasonText(reason),
+        )
+      : null;
+  };
   const body: Node[] =
     state.trains.length === 0
       ? [emptyState(strings.trains.none, "trains")]
@@ -1115,7 +1136,7 @@ export function openTrainListPanel(
                 const st = STATUS_ICON[t.status];
                 const verdict = trainProfitStatus(t, state.ticks);
                 const perYear = trainProfitPerYear(t, state.ticks);
-                return cardRow({
+                const row = cardRow({
                   className: "train-list-row",
                   thumb: h("div", { className: "eng-thumb" }, locoThumbFor(t)),
                   title: h(
@@ -1154,6 +1175,9 @@ export function openTrainListPanel(
                     openTrainPanel(container, state, t.id);
                   },
                 });
+                const reason = verdict === "bad" ? why(t) : null;
+                if (reason) row.querySelector(".card-meta")?.append(reason);
+                return row;
               }),
             ),
           ];

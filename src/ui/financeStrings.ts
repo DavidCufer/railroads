@@ -1,4 +1,6 @@
 /** Phase 114: the words of the finance screens and the yearly report. Everyday words, not accounting terms. */
+import type { LossReason } from "../sim/finance/report";
+
 export const financeStrings = {
   tabs: { money: "Money", winners: "Winners & losers", statement: "Statement" },
   spans: { last12: "12 months", year: "This year", lastYear: "Last year" },
@@ -147,3 +149,12 @@ export const financeStrings = {
   trend: (signed: string) => `${signed}/mo`,
   trendLabel: (signed: string) => `Finance: ${signed} a month`,
 };
+
+/** Why a line loses, in words: shared by Finance and the train list. */
+export function lossReasonText(r: LossReason): string {
+  const F = financeStrings.reason;
+  if (r.kind === "new") return F.new(r.months);
+  if (r.kind === "tooMany") return F.tooMany(r.needed);
+  if (r.kind === "empty") return F.empty(r.percent);
+  return F[r.kind];
+}

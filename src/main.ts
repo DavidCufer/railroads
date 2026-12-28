@@ -192,7 +192,7 @@ import { isPanelOpen } from "./ui/panel";
 import { formatMoney } from "./ui/format";
 import { devicePixelRatioNow } from "./render/pixelSnap";
 import { openTitleScreen } from "./ui/titleScreen";
-import { autosave, exportSaveJson, latestSaveSlot, loadSlot } from "./save";
+import { autosave, exportSaveJson, latestSaveSlot, loadSlot, OldMapScaleError } from "./save";
 import { migrateSaveFile } from "./save/migrate";
 import { deserializeGameState } from "./save/serialize";
 import { createStatusBanner } from "./ui/statusBanner";
@@ -766,21 +766,27 @@ function main(): void {
     if (t) keepVisibleBesidePanel(t.renderToX, t.renderToY);
   }
 
-  function openStationById(stationId: number): void {
+  function openStationById(stationId: number, tab?: "build"): void {
     const station = state.stations.find((st) => st.id === stationId);
     if (station)
       keepVisibleBesidePanel(
         station.tile % state.map.width,
         Math.floor(station.tile / state.map.width),
       );
-    openStationPanel(ui, state, stationId, {
-      onBuyTrain: () => openBuyTrain(stationId),
-      onOpenTrain: (trainId) => showTrainPanel(trainId),
-      onDemolished: (tile) => {
-        refreshStationTiles();
-        trackRenderer.invalidateTiles([tile]);
+    openStationPanel(
+      ui,
+      state,
+      stationId,
+      {
+        onBuyTrain: () => openBuyTrain(stationId),
+        onOpenTrain: (trainId) => showTrainPanel(trainId),
+        onDemolished: (tile) => {
+          refreshStationTiles();
+          trackRenderer.invalidateTiles([tile]);
+        },
       },
-    });
+      tab,
+    );
   }
 
   function openCityById(cityId: number): void {
@@ -1573,6 +1579,32 @@ function main(): void {
     openFullScreenOverlay((close) => renderSaveLoadScreen({ mode: "save", onBack: close, state }));
   }
 
+  /** Phase 114: Load from the ☰ menu. The running game is autosaved first (as "Main menu" does), after the chosen
+   * save has been read, so the rotation cannot write over it. */
+  function openLoadScreen(): void {
+    openFullScreenOverlay((close) =>
+      renderSaveLoadScreen({
+        mode: "load",
+        onBack: close,
+        onLoad: (slotId) => {
+          void loadSlot(slotId)
+            .then(async (loaded) => {
+              if (!loaded) return;
+              if (!DEBUG) await autosave(state).catch(() => {});
+              close();
+              closePanel();
+              loadGame(loaded);
+            })
+            .catch((err) =>
+              window.alert(
+                err instanceof OldMapScaleError ? strings.saveLoad.oldMapScale : String(err),
+              ),
+            );
+        },
+      }),
+    );
+  }
+
   const fps = new FpsCounter();
 
   /** One in-game hour of simulation — shared by the real-time game loop and the `runDays` debug
@@ -1979,6 +2011,7 @@ function main(): void {
           overlayState = { ...overlayState, heatmapCargo: cargo };
         },
         onSaveGame: () => openSaveScreen(),
+        onLoadGame: () => openLoadScreen(),
         onOpenSettings: () => openSettingsOverlay(),
         isMusicOn: () => musicState().level !== "off",
         onToggleMusic: toggleMusic,
@@ -2008,7 +2041,13 @@ function main(): void {
   const rivalButton = createRivalButton(floatingPill, openRival);
   rivalButton.refresh(state);
   const newsButton = createNewsButton(floatingPill, () => {
-    openNewsPanel(ui, state, () => newsButton.refreshBadge(state), focusTile);
+    openNewsPanel(
+      ui,
+      state,
+      () => newsButton.refreshBadge(state),
+      focusTile,
+      (id) => openStationById(id, "build"),
+    );
     newsButton.refreshBadge(state);
   });
   createTrainListButton(floatingPill, () => {

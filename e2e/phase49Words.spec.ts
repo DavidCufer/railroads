@@ -23,10 +23,14 @@ const BEFORE: Record<string, number> = {
 const MEASURED: Record<string, number> = {};
 // Phase 114: the owner asked for names beside the finance bars (three blocks of items), so "finance" has its own ceiling too.
 const PHASE50_CEILING: Record<string, number> = {
-  "buy-cars": 65,
-  train: 24,
-  consist: 60,
+  // Phase 114 (panel polish): words that were missing to read the panel at all. A word under each of the six engine
+  // bars; a unit and a price on every car tile; "travellers a month" and "Lay up" on the train; "land" on goal rewards.
+  "buy-engine": 42,
+  "buy-cars": 96,
+  train: 29,
+  consist: 86,
   finance: 90,
+  goals: 30,
 };
 
 async function words(page: Page, selector: string): Promise<number> {

@@ -3,13 +3,18 @@
  * it), suggestions, and a palette of car tiles (tap to append). Shared by the buy wizard and the
  * train panel's "Edit cars".
  */
-import { newCarCapacity } from "../sim/trains/capacity";
+import { carPrice, newCarCapacity } from "../sim/trains/capacity";
+import { costContext } from "../sim/commands";
+import type { GameState } from "../sim/state";
+import { eraInflation } from "../data/finance";
 import { CARGO, CARGO_TYPES, type CargoType } from "../data/cargo";
 import type { LocomotiveDef } from "../data/trains";
 import type { StationEconomy } from "../sim/stations/economy";
 import { meter } from "./components/meter";
+import { formatMoney } from "./format";
 import { h } from "./h";
 import { icon } from "./icons";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 import { cargoBadge, carArt, consistStrip } from "./trainArt";
 
@@ -77,6 +82,8 @@ export interface ConsistBuilderOptions {
   stripHeight?: number;
   /** Phase 40: whether a cargo has any use on this map (default: all do). */
   onMap?: (cargo: CargoType) => boolean;
+  /** What one new car costs today (shown on its tile). */
+  priceOf?: (cargo: CargoType) => number;
 }
 
 export interface ConsistBuilder {
@@ -203,7 +210,16 @@ export function consistBuilder(options: ConsistBuilderOptions): ConsistBuilder {
               cargoBadge(c, "cargo-icon-xs"),
               CARGO[c].carLabel,
             ),
-            h("span", { className: "car-tile-cap tabular" }, `${newCarCapacity(c, options.year)}`),
+            h(
+              "span",
+              { className: "car-tile-cap tabular" },
+              options.priceOf
+                ? panelStrings.carPrice(
+                    carCapacityText(c, options.year),
+                    formatMoney(options.priceOf(c)),
+                  )
+                : carCapacityText(c, options.year),
+            ),
           ),
         ),
       ),
@@ -212,4 +228,12 @@ export function consistBuilder(options: ConsistBuilderOptions): ConsistBuilder {
 
   refresh();
   return { el, refresh };
+}
+
+/** The price of one new car today, as buying and editing charge it. */
+export function newCarCost(state: GameState, cargo: CargoType): number {
+  const ctx = costContext(state);
+  return (
+    carPrice(cargo, newCarCapacity(cargo, ctx.year)) * eraInflation(ctx.year) * ctx.buildCostMult
+  );
 }

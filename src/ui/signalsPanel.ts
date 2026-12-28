@@ -20,6 +20,7 @@ import { showChooser } from "./chooser";
 import { formatMoney } from "./format";
 import { h } from "./h";
 import { nearestStationName } from "./placeNames";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 import { showToast } from "./toast";
 import { worksStrings as t } from "./worksStrings";
@@ -178,6 +179,7 @@ export function createSignalsTool(host: SignalsHost): SignalsTool {
         h("span", null, t.department),
         h("span", { className: "switch" }),
       ),
+      h("div", { className: "signals-explain" }, panelStrings.worksExplained),
       ...(auto
         ? [
             h(

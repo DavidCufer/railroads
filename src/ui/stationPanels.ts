@@ -62,6 +62,7 @@ import { tabs } from "./components/tabs";
 import type { Tone } from "./components/tone";
 import { closePanel, openPanel } from "./panel";
 import { openDestinationsSheet } from "./passengerDestinations";
+import { panelStrings } from "./panelStrings";
 import { strings } from "./strings";
 import { formatMoney, formatYearly } from "./format";
 import { showToast } from "./toast";
@@ -1218,9 +1219,10 @@ export function openStationPanel(
   state: GameState,
   stationId: number,
   handlers?: StationPanelHandlers,
+  initialTab: StationTab = "cargo",
 ): void {
   let editingName = false;
-  let tab: StationTab = "cargo";
+  let tab: StationTab = initialTab;
 
   const render = (): void => {
     const station = state.stations.find((s) => s.id === stationId);
@@ -1299,19 +1301,38 @@ export function openStationPanel(
 
     const footer: Node[] = [];
     if (handlers && !station.passingLoop) {
-      const shed = station.hasEngineShed;
-      footer.push(
-        footerButton({
-          kind: "primary",
-          icon: "trains",
-          label: strings.trains.buyTitle,
-          className: "station-buy-train-btn",
-          disabled: !shed,
-          ...(shed ? { onClick: () => handlers.onBuyTrain() } : {}),
-        }),
-      );
-      if (!shed)
-        footer.push(h("span", { className: "station-no-shed" }, strings.trains.needsEngineShed));
+      if (station.hasEngineShed) {
+        footer.push(
+          footerButton({
+            kind: "primary",
+            icon: "trains",
+            label: strings.trains.buyTitle,
+            className: "station-buy-train-btn",
+            onClick: () => handlers.onBuyTrain(),
+          }),
+        );
+      } else {
+        // no shed: the footer builds it right here, then offers Buy train
+        const cost = computeEngineShedPlan(state, stationId).cost;
+        footer.push(
+          footerButton({
+            // one shed serves a whole network: only the first is what to do next
+            kind: state.stations.some((s) => s.hasEngineShed) ? "secondary" : "primary",
+            icon: "shed",
+            label: panelStrings.buildShed(formatMoney(cost)),
+            className: "station-build-shed-btn",
+            disabled: cost > state.cash,
+            onClick: () => {
+              const result = buildEngineShed(state, stationId);
+              if (!result.ok) {
+                showToast(container, strings.build.reasons[result.reason], "warn");
+                return;
+              }
+              render();
+            },
+          }),
+        );
+      }
     }
 
     const nearestCity = stationTownName(state, station);
