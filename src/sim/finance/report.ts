@@ -99,11 +99,13 @@ export function totalsOf(p: DetailedPeriod): Totals {
   return { income, running, build, profit: income - running, left: income - running - build };
 }
 
-/** Average earnings a month over the last three completed months; undefined before the first. */
+/** Average earnings a month over the last three completed months; undefined before the first, and for a company that does
+ * nothing yet. */
 export function monthlyTrend(state: GameState): number | undefined {
   const last = state.finance.monthHistory.slice(-3);
   if (last.length === 0) return undefined;
-  return last.reduce((a, p) => a + totalsOf(p).profit, 0) / last.length;
+  const mean = last.reduce((a, p) => a + totalsOf(p).profit, 0) / last.length;
+  return Math.abs(mean) < 1 ? undefined : mean;
 }
 
 // --- The three blocks ------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # Iron & Steam — Game Design Specification (formerly "Railroads"; app ID com.davidc.ironandsteam, version 1.0.0)
 
 A 2D top-down railway-building tycoon game for Android, inspired by *Sid Meier's Railroad Tycoon Deluxe*.
-**No competitors, no stock market** (trial since Phase 113: a rival railway, only on the American West and only if chosen, §11g). The player builds track to cities and resources, runs trains,
+**No stock market**; one competitor if the player chooses one (§11g). The player builds track to cities and resources, runs trains,
 earns money from deliveries, and upgrades stations, cities' service, and rolling stock as the eras
 progress from steam to diesel to electric.
 
@@ -659,7 +659,7 @@ stream (no other map changes), after the ordinary industries and `ensureIndustry
   risk premium above a debt-to-net-worth threshold. A company is bankrupt when cash stays negative past the grace
   period because interest, instalments or running costs cannot be paid (a forced loan covers a shortfall only within the
   limit).
-- No stock market, no shares, no competitors (but for the rival of §11g, a trial).
+- No stock market, no shares, no competitors but the rival of §11g.
 
 ### 9.2 Ledger categories (tracked per month and per year)
 
@@ -1208,26 +1208,31 @@ A scenario that is not decided yet has none.
 
 A pennant marks the place, the Contracts panel lists the event, and the news tells of the announcement and the start.
 
-### 11g. The rival railway (Phase 113, a trial)
+### 11g. The rival railway (Phase 113, a strategist since Phase 114)
 
-A switch on the New Game screen, off by default and only for the American West (`RIVAL_REGIONS`). Without it nothing in the game changes. Numbers:
-`src/data/rival.ts`; rules: `src/sim/rival/`.
+One other company, chosen on New Game: none, **Silas Crane** (races to towns), **Augusta Vane** (careful, no fare wars) or **Bruno Stahl** (freight). On every map, not in scenarios. Without it
+nothing in the game changes. Numbers: `src/data/rival.ts`; rules: `src/sim/rival/`; whole games: `tools/bench/rival.ts`.
 
-- **Founded** three months after the player's first train has carried something, at the latest after a year, at least 25 tiles from the player's stations if the map allows:
-  the "Rocky Mountain & Pacific" under Silas Crane, purple.
-- **Lines:** one at a time, by the building rules and prices of every builder (`rivalWorld`). It is announced three months before the first rail, then built 8 / 9 / 11 tiles a
-  month (Easy / Normal / Hard). It likes towns that pay for their line, more so new ones near the player's stations, and from its third year the player's own.
+- **Founded** three months after the player's first train has carried something, at the latest after a year, at least 25 tiles from the player's stations if the map allows.
+- **What it builds:** a line is worth what its whole network would earn with it less what it earns without, after upkeep and interest, against its price. It looks two lines ahead,
+  links its own towns, and takes freight from mines and farms to works. Lines are laid by the building rules and prices of every builder (`rivalWorld`), announced three months before the first
+  rail, then built 10 / 10 / 12 tiles a month (Easy / Normal / Hard).
+- **What it does with them:** it buys and sells trains, buys newer engines, doubles crowded lines, takes up lines that do not pay, borrows and repays.
+- **Against the player:** it races to a town the player is building towards, attacks the player's best town once it is big enough, adds trains or a bigger station in a shared town it is losing, and starts fare
+  wars it can win (not on Easy). Its panel always says what it is after and what to do about it.
 - **First railway in a town:** the town pays a bonus ($40,000 of 1830), and the favour of its people makes that railway's service count half as much again.
 - **Shared towns:** the travellers and mail of a town both serve are split. The first gets 70 % (the player) or 65 % (the rival) at the start; the share then moves up to 2.5
-  points a month towards what trains, station and favour deserve, between 25 and 80 % for the player. A journey counts by the end where the player has less. Freight is not shared.
-- **Its money** is a sum, not a simulation: fares of every pair of towns it links, limited by its trains, less costs and upkeep, plus what its backers send; the more towns the
-  player reached first, the less they send. Its trains on the map are drawn only.
+  points a month towards what trains, station and favour deserve, between 25 and 80 % for the player; faster in a fare war. A journey counts by the end where the player has less.
+- **Its money** is a sum, not a simulation: the traffic of its network, limited by its trains, less costs. Its trains on the map are drawn only.
+- **Its help**, all of it: it starts with 80 % of the player's Normal cash; backers send a small sum a month that ends after six years; on Easy and Normal it takes in a tenth more for
+  the same traffic. Easy is gentler rather than poorer, Hard is hard because the player earns less there.
 - **Crossing** the other railway's track costs extra land money per tile.
 - **Worth** of either company: net worth and three years of operating profit.
 - **Its shares:** from its third year its owners sell in quarters at a quarter of its worth and 15 %. A quarter pays its part of 60 % of the rival's profit. With all four its lines,
   stations and trains become the player's (lines with more than one train as double track). A line that finds no legal way in beside the player's track is sold for half its cost.
-- **Its bid:** from its seventh year, if it is worth 2.5 times the player. The player has two years to get above half its worth or to own two quarters; else the company is
-  sold and the game is over. Never on Easy.
+- **Its bid:** from its sixth or seventh year, if it is worth 2.1 (Vane) or 2.5 times the player. The player has two years to get above half its worth or to own two quarters; else the
+  company is sold and the game is over. Never on Easy.
+- **News of it:** a newspaper slip over the map, never over a panel. After its first two years only what the player can answer gets one.
 
 ### 11h. The Charter, front pages and trains with names (Phase 114)
 

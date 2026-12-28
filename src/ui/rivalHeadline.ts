@@ -4,6 +4,7 @@
  * panel: it waits until the panel is shut.
  */
 import type { GameState } from "../sim/state";
+import { DAYS_PER_YEAR, HOURS_PER_DAY } from "../sim/time";
 import { h } from "./h";
 import { icon } from "./icons";
 import { isPanelOpen } from "./panel";
@@ -54,6 +55,14 @@ function watch(container: HTMLElement, left: number): void {
     else if (left > LOOK_MS) return watch(container, left - LOOK_MS);
     next(container);
   }, LOOK_MS);
+}
+
+/** Its first two years every step is a headline. After that only what the player can answer or has long worked for is; the
+ * rest comes as plain news, or at 8x there would always be a slip on the map. */
+export function isHeadline(state: GameState, item: RivalNews): boolean {
+  if (!["youFirst", "arrived", "peace", "retreat"].includes(item.event)) return true;
+  const since = state.ticks - (state.rival?.foundedTick ?? state.ticks);
+  return since < 2 * HOURS_PER_DAY * DAYS_PER_YEAR;
 }
 
 export function showRivalHeadline(

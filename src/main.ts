@@ -155,7 +155,7 @@ import { advanceOneHour } from "./sim/tick";
 import type { Train, TrainOrder } from "./sim/trains/types";
 import type { Station } from "./sim/stations/types";
 import { debugTriggerCrash, installErrorBoundary } from "./ui/errorBoundary";
-import { dismissHeadlines, showRivalHeadline } from "./ui/rivalHeadline";
+import { dismissHeadlines, isHeadline, showRivalHeadline } from "./ui/rivalHeadline";
 import { createRivalButton, openRivalPanel } from "./ui/rivalPanel";
 import { drawRivalTrack, drawRivalTrains, rivalTargets } from "./render/rival";
 import { rivalColors } from "./render/palette";
@@ -1840,7 +1840,7 @@ function main(): void {
         // A new locomotive model gets an announcement card (STYLE §11.4) instead of a toast.
         if (item.kind === "newLocomotive") {
           announceNewEngine(ui, item.locoId, () => openRosterSheet(ui, state));
-        } else if (item.kind === "rival") {
+        } else if (item.kind === "rival" && isHeadline(state, item)) {
           const at = newsFocusTile(state, item);
           // the end of the rival is a front page of its own
           if (item.event !== "tookOver" && !(item.event === "bought" && frontPagesOn()))

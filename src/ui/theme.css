@@ -6270,6 +6270,10 @@ select {
     animation: none;
   }
 }
+/* the news waits below the slip */
+:has(> .headline) > .toast-container {
+  top: calc(172px + var(--safe-top));
+}
 .headline-main {
   flex: 1 1 auto;
   min-width: 0;
