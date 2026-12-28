@@ -76,6 +76,8 @@ export interface ConfirmBarOptions {
   onConfirm: () => void;
   onCancel: () => void;
   onCycleBridge?: () => void;
+  /** Phase 114: one more way to build, beside the plain one ("+ Stations"). */
+  extra?: { label: string; ariaLabel: string; onPick: () => void };
 }
 
 const CONFIRM_LABEL: Record<BuildMode, string> = {
@@ -106,6 +108,19 @@ export function showConfirmBar(container: HTMLElement, options: ConfirmBarOption
       ),
     );
   }
+  const { extra } = options;
+  if (extra)
+    children.push(
+      h(
+        "button",
+        {
+          className: "confirm-bar-bridge confirm-bar-extra",
+          "aria-label": extra.ariaLabel,
+          onClick: () => extra.onPick(),
+        },
+        extra.label,
+      ),
+    );
   children.push(
     h(
       "button",

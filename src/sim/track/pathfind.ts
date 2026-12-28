@@ -56,6 +56,10 @@ export interface PathfindOptions {
   searchPadding?: number;
   /** Land prices (Phase 30A): the search then avoids dear land (city centres) like it avoids mountains. */
   land?: LandPrices;
+  /** Cost of a step over track that is already there (with `respectTurns`), so a line reuses it; unset: as new. */
+  builtCost?: number;
+  /** Multiplies the distance-to-go guess: above 1 the search heads for the goal and finds long ways in a fraction of the work. */
+  heuristicWeight?: number;
 }
 
 interface Neighbor {
@@ -320,7 +324,8 @@ export function findBuildPath(
   seen[startState] = stamp;
   g[startState] = 0;
   from[startState] = -1;
-  heap.push(octileHeuristic(map, start, goal), startState);
+  const weight = options.heuristicWeight ?? 1;
+  heap.push(octileHeuristic(map, start, goal) * weight, startState);
 
   let expansions = 0;
   let goalState = -1;
@@ -376,13 +381,15 @@ export function findBuildPath(
       }
       const turnPenalty = turnSteps * TURN_PENALTY_PER_STEP;
       const zigzagPenalty = turnSteps === 1 && arrivedViaTurn ? CONSECUTIVE_TURN_PENALTY : 0;
-      const tentativeG = currentG + (w.stepCost[k] as number) + turnPenalty + zigzagPenalty;
+      const reuse = options.builtCost !== undefined && w.stepBuilt[k] === 1;
+      const step = reuse ? (options.builtCost as number) : (w.stepCost[k] as number);
+      const tentativeG = currentG + step + turnPenalty + zigzagPenalty;
       const nextState = next * DIR_SLOTS + dir + 1;
       if (seen[nextState] !== stamp || tentativeG < (g[nextState] as number)) {
         seen[nextState] = stamp;
         g[nextState] = tentativeG;
         from[nextState] = current;
-        heap.push(tentativeG + octileHeuristic(map, next, goal), nextState);
+        heap.push(tentativeG + octileHeuristic(map, next, goal) * weight, nextState);
       }
     }
   }

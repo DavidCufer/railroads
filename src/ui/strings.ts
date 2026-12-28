@@ -1,4 +1,6 @@
 /** All user-facing strings live here (CLAUDE.md hard rule), including dev-only debug UI. */
+import { lineStrings } from "./lineStrings";
+
 export const strings = {
   /** Phase 90: route demand on the station and train panels (SPEC 9.5d). */
   routes: {
@@ -841,6 +843,7 @@ export const strings = {
     linesTitle: "Running a line",
     upkeepTitle: "Upkeep and capital",
     lines: [
+      { icon: "line", text: lineStrings.help },
       {
         icon: "town",
         text: "Waiting passengers and mail are people: the longer they wait, the more give up and go by road or stay home. Frequent trains keep them. A station's panel shows how many it turned away and the fares lost.",
@@ -1394,15 +1397,7 @@ export const strings = {
     nameDefault: "My Game",
   },
   hints: {
-    /** Each waits for the player to do it (Phase 93). */
-    track: "Pick Track, then drag between two towns.",
-    station: "Pick Station, then tap both ends.",
-    buy: "Tap your first station, then Buy Train.",
-    run: "Watch your train earn its first fare.",
     earned: "First fare earned! Goals shows what's next.",
-    hardMoney: "Hard: save cash for the engine before laying track. Short? Borrow in Finance.",
-    earlyEngines: (loco: { name: string; introYear: number }): string =>
-      `Early engines are slow: keep lines short. ${loco.name} arrives in ${loco.introYear}.`,
     next: "OK",
     nextLabel: "Got it",
     done: "Done",

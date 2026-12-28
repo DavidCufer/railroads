@@ -123,6 +123,9 @@ import {
   type UpgradePlan,
 } from "./sim/commands";
 import { suggestLegalConnection } from "./sim/trackSuggest";
+import { buildTrackWithStations, stationsForTrack } from "./sim/linePlan";
+import { createLineTool } from "./ui/lineTool";
+import { lineStrings } from "./ui/lineStrings";
 import { INDUSTRIES, type IndustryType } from "./data/industries";
 import type { City } from "./sim/economy/types";
 import { findBuildPath } from "./sim/track/pathfind";
@@ -203,7 +206,7 @@ import { loadSettings, type Settings } from "./ui/settings";
 import { renderSettingsScreen } from "./ui/settingsScreen";
 import { renderSaveLoadScreen } from "./ui/saveLoadScreen";
 import { drawGridOverlay } from "./render/overlays";
-import { getTipStationId, showFirstGameHints, showHintCard } from "./ui/hints";
+import { showFirstGameHints, showHintCard } from "./ui/hints";
 import { finishIntro, startIntro, withIntro } from "./ui/intro";
 import { audioState, initAudio, play, setSoundLevel } from "./audio/engine";
 import { coinSound, newsSound } from "./audio/eventSounds";
@@ -848,6 +851,11 @@ function main(): void {
       return;
     }
 
+    if (currentTool === "line") {
+      lineTool.tap(canvasX, canvasY);
+      return;
+    }
+
     if (currentTool === "station") {
       // Placing a station needs tile precision; only a tap on an existing station's own tile
       // opens it.
@@ -900,6 +908,22 @@ function main(): void {
     applyOutcome(outcome, canvasX, canvasY, openPicked);
   }
   cameraInput.setOnTap(handleTap);
+  const lineTool = createLineTool({
+    ui,
+    state: () => state,
+    camera,
+    setGhost: (g) => {
+      ghost = g;
+    },
+    built: (path) => {
+      invalidateAlongPath(path);
+      refreshStationTiles();
+      play("build");
+    },
+    done: () => setTool("info"),
+    isMiniMap: (x, y) =>
+      overlayState.miniMap && miniMapRenderer.worldPointAt(x, y, window.innerHeight) !== null,
+  });
 
   // --- Build mode drag handling (SPEC §5.2) ---------------------------------------------------
 
@@ -1017,11 +1041,38 @@ function main(): void {
       }
     }
     const note = mode === "track" && ok ? trackEndsNote(state, dragState.path) : null;
+    // Phase 114: a hand-drawn line into a town without a station offers them on the same bar.
+    const path = dragState.path;
+    const bridge = dragState.bridgeOverride ?? undefined;
+    const stations = mode === "track" && ok ? stationsForTrack(state, path, bridge) : null;
     showConfirmBar(ui, {
       mode,
       cost,
       ok,
       ...(note ? { note } : {}),
+      ...(stations && stations.total <= state.cash
+        ? {
+            extra: {
+              label: lineStrings.withStations(
+                stations.sites.length,
+                formatMoney(stations.total - cost),
+              ),
+              ariaLabel: lineStrings.withStationsLabel,
+              onPick: () => {
+                const r = recordBuild(state, () =>
+                  buildTrackWithStations(state, path, stations, bridge),
+                );
+                if (!r.ok) showToast(ui, strings.build.reasons[r.reason], "warn");
+                else {
+                  invalidateAlongPath(path);
+                  refreshStationTiles();
+                  play("build");
+                }
+                cancelDrag();
+              },
+            },
+          }
+        : {}),
       ...(dragState.suggested ? { title: strings.build.suggestedTitle } : {}),
       ...(bridgeLabel !== undefined ? { bridgeLabel } : {}),
       onConfirm: () => {
@@ -1307,12 +1358,17 @@ function main(): void {
     currentTool = tool;
     toolbar.setActive(tool);
     cancelDrag();
+    lineTool.deactivate();
     if (stationPlacementOpen) closePanel();
     // Track/Double/Electrify/Bulldoze are drag-to-build; Station and Info are tap-driven (SPEC
     // §6.1's placement flow is a tap + panel, not a drag).
     const isDragBuildMode =
       tool === "track" || tool === "double" || tool === "electrify" || tool === "bulldoze";
     cameraInput.setBuildMode(isDragBuildMode, isDragBuildMode ? buildHandlers : null);
+    if (tool === "line") {
+      lineTool.activate();
+      cameraInput.setBuildMode(true, lineTool.handlers);
+    }
   }
 
   /** Applies everything about `settings` that isn't just "read it when needed" — the UI-scale CSS
@@ -1521,20 +1577,6 @@ function main(): void {
           now,
         );
       }
-      const tipStation = getTipStationId();
-      if (tipStation !== null && !stationPickHandler) {
-        const world = stationWorldOf(state);
-        const only = world.stations.filter((x) => x.id === tipStation);
-        drawPickHighlights(
-          ctx,
-          camera,
-          viewportW,
-          viewportH,
-          { ...world, stations: only },
-          [],
-          now,
-        );
-      }
       drawStationSupplyBubbles(ctx, camera, viewportW, viewportH, state);
       drawZoomMarkers(
         ctx,
@@ -1604,7 +1646,10 @@ function main(): void {
         currentTool === "track" || currentTool === "double" || currentTool === "station";
       floatingPill.classList.toggle("floating-hidden", panelOpen);
       quickBuildToggle.classList.toggle("floating-hidden", panelOpen || !placing);
-      const undo = panelOpen || dragState || isConfirmBarOpen() ? null : undoable(state);
+      const undo =
+        panelOpen || dragState || isConfirmBarOpen() || currentTool === "line"
+          ? null
+          : undoable(state);
       undoButton.update(undo ? undo.refund : null);
       const reserved: ReservedScreenRect[] = [];
       if (!panelOpen) {
@@ -1618,6 +1663,8 @@ function main(): void {
         const r = miniMapRenderer.screenRect(viewportH);
         reserved.push({ x0: r.x, y0: r.y, x1: r.x + r.width, y1: r.y + r.height });
       }
+      const mini =
+        overlayState.miniMap && !panelOpen ? miniMapRenderer.screenRect(viewportH) : null;
 
       drawCityLabels(ctx, camera, viewportW, viewportH, state.cities, state.map.width, reserved);
       drawStationLabels(
@@ -1639,6 +1686,13 @@ function main(): void {
             : undefined;
         });
       }
+      // Phase 114: the Line tool's marks go over the names on the map.
+      lineTool.frame(
+        ctx,
+        viewportW,
+        viewportH,
+        mini ? [{ x: mini.x, y: mini.y, w: mini.width, h: mini.height }] : [],
+      );
       if (overlayState.miniMap) {
         miniMapRenderer.draw(
           ctx,

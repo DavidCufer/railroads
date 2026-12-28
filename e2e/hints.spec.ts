@@ -22,65 +22,23 @@ test.describe("First-game tips (Phase 11, Phase 93)", () => {
     await startGame(page, "Real World"); // New York: the same map every time
     const hint = page.locator(".hint-card");
     const ringed = page.locator(".tip-target");
-    const track = page.getByRole("button", { name: "Track", exact: true });
-    const station = page.getByRole("button", { name: "Station", exact: true });
+    const line = page.getByRole("button", { name: "Line", exact: true });
 
-    // 1830: a tip to read comes first, before any money goes into a long line.
-    await expect(hint).toContainText("Norris");
-    await page.getByRole("button", { name: "Got it" }).click();
-
-    await expect(hint).toContainText("Pick Track");
-    await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
-    await expect(track).toHaveClass(/tip-target/);
+    await expect(hint).toContainText("Tap Line.");
+    await expect(line).toHaveClass(/tip-target/);
     await page.screenshot({ path: "docs/screenshots/phase-11-hint.png" });
-    await track.click();
+    await line.click();
     await expect(ringed).toHaveCount(0);
-    await page.mouse.move(320, 200);
-    await page.mouse.down();
-    await page.mouse.move(240, 200, { steps: 6 });
-    await page.mouse.move(130, 200, { steps: 6 });
-    await page.mouse.up();
-    // The card makes way for the build bar.
-    await expect(page.locator(".confirm-bar")).toBeVisible();
-    await expect(hint).toBeHidden();
-    await page.locator(".confirm-bar-build").click();
 
-    await expect(hint).toContainText("Pick Station");
-    await expect(station).toHaveClass(/tip-target/);
-    await station.click();
-    for (const x of [130, 320]) {
-      await page.mouse.click(x, 200);
-      // In a town: how many people each route would bring, before any money is spent.
-      if (x === 320) {
-        await expect(page.getByTestId("route-preview")).toContainText(/\w \d/);
-        await expect(page.locator(".panel.panel-open")).toHaveCount(1);
-        await page.waitForTimeout(400); // the panel slides in
-        await page.getByTestId("route-preview").scrollIntoViewIfNeeded();
-        await page.screenshot({ path: "docs/screenshots/phase-93-station-routes.png" });
-      }
-      await page.locator(".panel .panel-action-build").click();
-      await expect(page.locator(".panel")).toHaveCount(0);
-    }
-
-    await expect(hint).toContainText("Buy Train");
+    await expect(hint).toContainText("then Build");
     await page.screenshot({ path: "docs/screenshots/phase-93-tip-buy.png" });
-    await page.mouse.click(130, 200);
-    await expect(page.locator(".station-buy-train-btn")).toHaveClass(/tip-target/);
-    await page.locator(".station-buy-train-btn").click();
-    await page.locator(".wizard-next").last().click();
-    await page.locator(".car-tile-name", { hasText: "Mail car" }).click();
-    await page.locator(".wizard-next").last().click();
-
-    // The station the train is bought at is already the first stop.
-    await expect(page.locator(".route-count")).toHaveText(/^1 /);
-    await page.locator(".rs-list-btn").click();
-    await page.locator('[data-testid="rs-station"]').last().click();
-    await expect(page.locator(".route-count")).toHaveText(/^2 /);
-    await expect(page.getByTestId("train-estimate")).toContainText("a year");
-    await page.screenshot({ path: "docs/screenshots/phase-93-estimate.png" });
-    await page.locator(".route-sheet .panel-action-build").click();
-    const anyway = page.locator(".gap-buy-anyway");
-    if (await anyway.isVisible().catch(() => false)) await anyway.click();
+    await page.mouse.click(400, 195); // New York, in the middle of the screen
+    // The card makes way for the line's bar.
+    await expect(page.locator(".line-asking")).toBeVisible();
+    await expect(hint).toBeHidden();
+    await page.waitForTimeout(600); // the view zooms out to the best partner, Philadelphia, and marks it
+    await page.mouse.click(306, 252);
+    await page.locator(".line-build").click();
 
     await expect(hint).toContainText("Watch your train");
     expect(await seen(page)).toBeNull();
@@ -97,6 +55,57 @@ test.describe("First-game tips (Phase 11, Phase 93)", () => {
     // A second game in the same browser doesn't show them again.
     await startGame(page, "Random");
     await expect(page.locator(".hint-card")).toHaveCount(0);
+  });
+
+  test("by hand: the station's routes and the train's estimate are shown before paying", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize(PHONE_VIEWPORT);
+    await page.addInitScript(() => window.localStorage.setItem("railroads.hintsSeen", "1"));
+    await startGame(page, "Real World");
+    const track = page.getByRole("button", { name: "Track", exact: true });
+    const station = page.getByRole("button", { name: "Station", exact: true });
+    await track.click();
+    await page.mouse.move(320, 200);
+    await page.mouse.down();
+    await page.mouse.move(240, 200, { steps: 6 });
+    await page.mouse.move(130, 200, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator(".confirm-bar")).toBeVisible();
+    await page.locator(".confirm-bar-build").click();
+
+    await station.click();
+    for (const x of [130, 320]) {
+      await page.mouse.click(x, 200);
+      // In a town: how many people each route would bring, before any money is spent.
+      if (x === 320) {
+        await expect(page.getByTestId("route-preview")).toContainText(/\w \d/);
+        await expect(page.locator(".panel.panel-open")).toHaveCount(1);
+        await page.waitForTimeout(400); // the panel slides in
+        await page.getByTestId("route-preview").scrollIntoViewIfNeeded();
+        await page.screenshot({ path: "docs/screenshots/phase-93-station-routes.png" });
+      }
+      await page.locator(".panel .panel-action-build").click();
+      await expect(page.locator(".panel")).toHaveCount(0);
+    }
+
+    await page.mouse.click(130, 200);
+    await page.locator(".station-buy-train-btn").click();
+    await page.locator(".wizard-next").last().click();
+    await page.locator(".car-tile-name", { hasText: "Mail car" }).click();
+    await page.locator(".wizard-next").last().click();
+
+    // The station the train is bought at is already the first stop.
+    await expect(page.locator(".route-count")).toHaveText(/^1 /);
+    await page.locator(".rs-list-btn").click();
+    await page.locator('[data-testid="rs-station"]').last().click();
+    await expect(page.locator(".route-count")).toHaveText(/^2 /);
+    await expect(page.getByTestId("train-estimate")).toContainText("a year");
+    await page.screenshot({ path: "docs/screenshots/phase-93-estimate.png" });
+    await page.locator(".route-sheet .panel-action-build").click();
+    const anyway = page.locator(".gap-buy-anyway");
+    if (await anyway.isVisible().catch(() => false)) await anyway.click();
   });
 
   test("Skip tips dismisses immediately and marks hints as seen", async ({ page }) => {
@@ -119,7 +128,7 @@ test.describe("First-game tips (Phase 11, Phase 93)", () => {
     await page.screenshot({ path: "docs/screenshots/phase-93-scenario-start.png" });
     await card.getByRole("button", { name: "Begin" }).click();
     await expect(card).toHaveCount(0);
-    await expect(page.locator(".hint-card")).toContainText("Pick Track");
+    await expect(page.locator(".hint-card")).toContainText("Tap Line.");
     await expect(page.locator(".top-bar")).toContainText("Jan 1, 1850");
     await page.screenshot({ path: "docs/screenshots/phase-93-scenario-flags.png" });
   });

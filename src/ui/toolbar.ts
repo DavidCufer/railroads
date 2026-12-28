@@ -1,19 +1,33 @@
 /**
- * Left build toolbar (SPEC §10.1): Track, Double, Electrify, Station, Bulldoze, Info. All live —
+ * Left build toolbar (SPEC §10.1): Line, Track, Station, Improve (Double, Electrify), Bulldoze, Info. All live —
  * Electrify's 1905 era gate (SPEC §5.3) is enforced by the command/plan it drives (main.ts), same
  * as Track mode's own era-gated bridge types, rather than by disabling the button itself.
  */
 import { h } from "./h";
 import { icon, type IconName } from "./icons";
+import { lineStrings } from "./lineStrings";
 import { strings } from "./strings";
 
-export type ToolId = "track" | "double" | "electrify" | "station" | "bulldoze" | "info";
+export type ToolId = "line" | "track" | "double" | "electrify" | "station" | "bulldoze" | "info";
 
-const TOOLS: Array<{ id: ToolId; label: string; icon: IconName; enabled: boolean }> = [
-  { id: "track", label: strings.toolbar.track, icon: "track", enabled: true },
+interface Tool {
+  id: ToolId;
+  label: string;
+  icon: IconName;
+  enabled: boolean;
+}
+
+/** Phase 114: what improves track that is there, behind one button. A new one is one line here. */
+const IMPROVE: Tool[] = [
   { id: "double", label: strings.toolbar.double, icon: "doubleTrack", enabled: true },
   { id: "electrify", label: strings.toolbar.electrify, icon: "electrify", enabled: true },
+];
+
+const TOOLS: Array<Tool | "improve"> = [
+  { id: "line", label: lineStrings.tool, icon: "line", enabled: true },
+  { id: "track", label: strings.toolbar.track, icon: "track", enabled: true },
   { id: "station", label: strings.toolbar.station, icon: "station", enabled: true },
+  "improve",
   { id: "bulldoze", label: strings.toolbar.bulldoze, icon: "bulldoze", enabled: true },
   { id: "info", label: strings.toolbar.info, icon: "info", enabled: true },
 ];
@@ -35,10 +49,20 @@ export function createToolbar(
   onSelect: (tool: ToolId) => void,
 ): ToolbarController {
   const buttonById = new Map<ToolId, HTMLButtonElement>();
+  const flyout = h("div", { className: "toolbar-flyout", hidden: true });
+  const improve = h("button", {
+    "aria-label": lineStrings.improve,
+    "aria-expanded": "false",
+    onClick: () => openFlyout(flyout.hidden),
+  });
 
-  const buttons: HTMLElement[] = [];
-  TOOLS.forEach((tool) => {
-    if (tool.id === "info") buttons.push(h("div", { className: "toolbar-gap" }));
+  function openFlyout(open: boolean): void {
+    flyout.hidden = !open;
+    improve.setAttribute("aria-expanded", String(open));
+    if (open) flyout.style.top = `${improve.getBoundingClientRect().top}px`;
+  }
+
+  function button(tool: Tool): HTMLButtonElement {
     const btn = h(
       "button",
       {
@@ -55,15 +79,43 @@ export function createToolbar(
       h("span", null, tool.label),
     );
     buttonById.set(tool.id, btn);
-    buttons.push(btn);
-  });
+    return btn;
+  }
+
+  /** The Improve button shows the tool of its group that is in use. */
+  function face(tool: ToolId): void {
+    const chosen = IMPROVE.find((t) => t.id === tool);
+    improve.replaceChildren(
+      icon(chosen?.icon ?? "wrench"),
+      h("span", null, chosen?.label ?? lineStrings.improve),
+    );
+    improve.classList.toggle("active", chosen !== undefined);
+  }
+
+  const buttons: HTMLElement[] = [];
+  for (const tool of TOOLS) {
+    if (tool === "improve") {
+      buttons.push(improve);
+      continue;
+    }
+    if (tool.id === "info") buttons.push(h("div", { className: "toolbar-gap" }));
+    buttons.push(button(tool));
+  }
+  flyout.append(...IMPROVE.map(button));
 
   function setActive(tool: ToolId): void {
     for (const [id, btn] of buttonById) btn.classList.toggle("active", id === tool);
+    face(tool);
+    openFlyout(false);
   }
+  face("info");
 
   const root = h("div", { className: "toolbar" }, ...buttons);
-  container.appendChild(root);
+  container.append(root, flyout);
+  window.addEventListener("pointerdown", (e) => {
+    const on = e.target as Node;
+    if (!flyout.hidden && !flyout.contains(on) && !improve.contains(on)) openFlyout(false);
+  });
 
   return { root, setActive };
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 
 /** Phone-sized viewport (SPEC §10.1: "~800×360 CSS px"), matching earlier phases' e2e specs. */
 const PHONE_VIEWPORT = { width: 800, height: 360 };
@@ -40,7 +41,7 @@ async function tileScreenPoint(
 }
 
 async function selectTool(page: Page, name: "Track" | "Station" | "Info"): Promise<void> {
-  await page.getByRole("button", { name, exact: true }).click();
+  await pickTool(page, name);
 }
 
 const LOCO = "american-4-4-0"; // medium steam, available from 1848 — a flat map defaults to 1830,
@@ -387,7 +388,7 @@ test.describe("Phase 6 — Trains", () => {
     // player would actually do it).
     await centerOn(page, 71, ROW_Y, 1);
     await selectTool(page, "Track"); // ensure a known tool state before switching
-    await page.getByRole("button", { name: "Double", exact: true }).click();
+    await pickTool(page, "Double");
     const p1 = await tileScreenPoint(page, 62, ROW_Y);
     const p2 = await tileScreenPoint(page, 81, ROW_Y);
     await page.mouse.move(p1.x, p1.y);

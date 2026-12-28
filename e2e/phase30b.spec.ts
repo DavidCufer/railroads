@@ -45,7 +45,7 @@ test.describe("Phase 30B", () => {
     for (const r of toasts) expect(r).toBeLessThanOrEqual(panel!.x + 1);
   });
 
-  test("first-hour hints mention loans on Hard and the Norris on an 1830 start", async ({
+  test("first-hour tips start with the Line tool, on Hard in 1830 too (Phase 114)", async ({
     page,
   }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
@@ -56,11 +56,10 @@ test.describe("Phase 30B", () => {
     await page.getByRole("button", { name: "Hard", exact: true }).click();
     await page.getByRole("button", { name: "Start Game" }).click();
     const hint = page.locator(".hint-card");
-    await expect(hint).toContainText("Norris 4-2-0 arrives in 1838");
+    // Nothing to read first: what is short, and the loan for it, are on the line's own bar.
+    await expect(hint).toContainText("Tap Line.");
+    await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
     await page.screenshot({ path: shot("hint-1830") });
-    await page.getByRole("button", { name: "Got it" }).click();
-    await expect(hint).toContainText("Borrow");
-    await page.screenshot({ path: shot("hint-hard") });
   });
 
   test("the new-engine card shows each engine's year after a fast-forward", async ({ page }) => {

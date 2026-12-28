@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { lineStrings } from "../src/ui/lineStrings";
 import { strings } from "../src/ui/strings";
 import "./gameWindow";
 
@@ -188,13 +189,14 @@ test("first-game hints and the new-engine card", async ({ page }) => {
     await page.locator(".hint-card-btn-next").click();
   }
   // Phase 93: the other tips wait for the player to build (hints.spec.ts plays them), so the first is counted on screen and
-  // the rest from their texts, each with its one button.
+  // the rest from their texts, each with its one button. Phase 114: the steps are those of the Line tool.
   const t = strings.hints;
-  await expect(page.locator(".hint-card")).toContainText(t.track);
+  await expect(page.locator(".hint-card")).toContainText(lineStrings.tips.line);
   total += await words(page, ".hint-card");
   const count = (text: string): number =>
     text.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
-  for (const text of [t.station, t.buy, t.run]) total += count(`${text} ${t.skip}`);
+  for (const text of [lineStrings.tips.pick, lineStrings.tips.run])
+    total += count(`${text} ${t.skip}`);
   total += count(`${t.earned} ${t.done}`);
   MEASURED["hints-all-steps"] = total;
   console.log(`WORDS hints-all-steps ${total}`);

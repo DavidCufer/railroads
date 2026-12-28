@@ -1,11 +1,11 @@
 /**
- * First-game hints (SPEC/PLAN Phase 11, Phase 93): a lightweight tip sequence — build track, build two stations, buy a
- * train, watch it earn. Each tip waits until the player has done it and rings the button to press. Shown once per browser/
+ * First-game hints (SPEC/PLAN Phase 11, Phase 93, Phase 114): a lightweight tip sequence — tap Line, pick two towns and
+ * build, watch the train earn. Each tip waits until the player has done it and rings the button to press. Shown once per browser/
  * device (a localStorage flag), skippable at any point, and never intercepts map input: it's a small floating card, not an
  * overlay over the canvas.
  */
 import { h } from "./h";
-import { locomotiveById } from "../data/trains";
+import { lineStrings } from "./lineStrings";
 import { strings } from "./strings";
 import type { GameState } from "../sim/state";
 
@@ -37,50 +37,28 @@ interface Tip {
 
 const TIP_POLL_MS = 250;
 /** Things that use the bottom of the screen or cover the map: the card steps aside while one is open. */
-const COVERING = ".panel-open, .sheet, .confirm-bar, .route-sheet, .game-over, .chooser";
-
-/** The station the current tip asks the player to tap; the map rings it. */
-let tipStationId: number | null = null;
-export function getTipStationId(): number | null {
-  return tipStationId;
-}
+const COVERING =
+  ".panel-open, .sheet, .confirm-bar, .line-asking, .line-planned, .line-failed, .route-sheet, .game-over, .chooser";
 
 /** Mounts the hint card into `container` if this is the player's first game; no-ops otherwise. */
 export function showFirstGameHints(container: HTMLElement, state: GameState): void {
   container.querySelector(".hint-card")?.remove(); // a card left from the game before this one
-  tipStationId = null;
   if (hasSeenHints()) return;
   const s = strings.hints;
-  const toolButton = (label: string): Element | null => {
-    const btn = container.querySelector(`.toolbar button[aria-label="${label}"]`);
-    return btn?.classList.contains("active") ? null : btn;
-  };
-  const stations = (): GameState["stations"] => state.stations.filter((x) => !x.passingLoop);
-  const tips: Tip[] = [];
-  // 1830–1837: only the weak Grasshopper/Planet are for sale (Playtest 2: "nothing to do" for 8 years).
-  const norris = locomotiveById("norris-4-2-0");
-  if (norris && state.startYear < norris.introYear) tips.push({ text: s.earlyEngines(norris) });
-  // Hard starts with little cash and a $190k+ locomotive: say so before the player spends it all on track.
-  if (state.difficulty === "hard") tips.push({ text: s.hardMoney });
-  tips.push(
+  const lineButton = (): Element | null =>
+    container.querySelector(`.toolbar button[aria-label="${lineStrings.tool}"]`);
+  // Phase 114: three short steps around the Line tool. Track laid by hand counts too.
+  const tips: Tip[] = [
     {
-      text: s.track,
-      done: () => state.trackGraph.edgeCount > 0,
-      target: () => toolButton(strings.toolbar.track),
+      text: lineStrings.tips.line,
+      done: () =>
+        lineButton()?.classList.contains("active") === true || state.trackGraph.edgeCount > 0,
+      target: lineButton,
     },
-    {
-      text: s.station,
-      done: () => stations().length >= 2,
-      target: () => toolButton(strings.toolbar.station),
-    },
-    {
-      text: s.buy,
-      done: () => state.trains.some((t) => t.orders.length >= 2),
-      target: () => container.querySelector(".station-buy-train-btn:not(:disabled)"),
-    },
-    { text: s.run, done: () => state.trains.some((t) => t.lifetimeRevenue > 0) },
+    { text: lineStrings.tips.pick, done: () => state.trains.some((t) => t.orders.length >= 2) },
+    { text: lineStrings.tips.run, done: () => state.trains.some((t) => t.lifetimeRevenue > 0) },
     { text: s.earned, target: () => container.querySelector(".goals-button") },
-  );
+  ];
   let step = 0;
   let ringed: Element | null = null;
   const card = h("div", { className: "hint-card first-tips" });
@@ -137,15 +115,12 @@ export function showFirstGameHints(container: HTMLElement, state: GameState): vo
     const tip = tips[step] as Tip;
     if (tip.done?.()) return advance();
     ring(tip.target?.() ?? null);
-    tipStationId =
-      tip.text === s.buy ? (stations().find((x) => x.hasEngineShed)?.id ?? null) : null;
     card.classList.toggle("tip-aside", container.querySelector(COVERING) !== null);
   }
 
   function stop(): void {
     window.clearInterval(timer);
     ring(null);
-    tipStationId = null;
   }
 
   function finish(): void {
