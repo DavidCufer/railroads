@@ -132,6 +132,8 @@ export function drawTrackTypeOverlay(
     const sa = camera.worldToScreen(ax, ay, viewportW, viewportH);
     const sb = camera.worldToScreen(bx, by, viewportW, viewportH);
     ctx.strokeStyle = color;
+    // Phase 114: dashed under the hills
+    ctx.setLineDash(edge.tunnel ? [3, 7] : []);
     ctx.beginPath();
     ctx.moveTo(sa.x, sa.y);
     ctx.lineTo(sb.x, sb.y);

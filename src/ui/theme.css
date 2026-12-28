@@ -6404,3 +6404,24 @@ select {
   color: var(--muted);
   padding: 6px 4px;
 }
+
+/* Phase 114: tunnels */
+.confirm-bar-ways {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--ink-900);
+  border-radius: var(--radius-m);
+}
+.confirm-bar .confirm-bar-way {
+  background: transparent;
+  color: var(--muted);
+  font: 600 var(--fs-s) var(--font-ui);
+  padding: 0 var(--gap-2);
+  white-space: nowrap;
+}
+.confirm-bar .confirm-bar-way.chosen {
+  background: var(--ink-700);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}

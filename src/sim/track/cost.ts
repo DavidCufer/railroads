@@ -11,6 +11,8 @@ import {
   DOUBLE_TRACK_BRIDGE_MULTIPLIER,
   DOUBLE_TRACK_BRIDGE_UPGRADE_MULTIPLIER,
   DOUBLE_TRACK_MULTIPLIER,
+  DOUBLE_TRACK_TUNNEL_UPGRADE_MULTIPLIER,
+  TUNNEL_ELECTRIFICATION_MULTIPLIER,
   DOUBLE_TRACK_UPGRADE_MULTIPLIER,
   ELECTRIFICATION_COST_PER_EDGE,
   ELECTRIFICATION_DOUBLE_SURCHARGE,
@@ -22,6 +24,7 @@ import {
 import { tileIndex } from "../map/grid";
 import { terrainAt } from "../map/terrain";
 import type { GameMap } from "../map/types";
+import type { TunnelEdge } from "./types";
 
 export interface CostContext {
   year: number;
@@ -135,6 +138,8 @@ export interface PathStep {
   blocked: boolean;
   /** Land and way-leave bought for this step (Phase 30A), not included in `cost`. */
   land: number;
+  /** Set when the step is part of a tunnel; `cost` is then its share of the tunnel's price. */
+  tunnel?: TunnelEdge;
 }
 
 /** Classifies and prices every step of a path of land-tile nodes (see track/pathfind.ts for how
@@ -219,10 +224,16 @@ export function pathIsValid(steps: readonly PathStep[]): boolean {
 
 /** Cost to upgrade an existing single-track edge to double (SPEC §5.3: 0.6× a fresh edge's cost,
  * 0.8× over a bridge). */
-export function doubleUpgradeCost(edge: { cost: number; bridge: string | null }): number {
-  const mult = edge.bridge
-    ? DOUBLE_TRACK_BRIDGE_UPGRADE_MULTIPLIER
-    : DOUBLE_TRACK_UPGRADE_MULTIPLIER;
+export function doubleUpgradeCost(edge: {
+  cost: number;
+  bridge: string | null;
+  tunnel?: TunnelEdge;
+}): number {
+  const mult = edge.tunnel
+    ? DOUBLE_TRACK_TUNNEL_UPGRADE_MULTIPLIER
+    : edge.bridge
+      ? DOUBLE_TRACK_BRIDGE_UPGRADE_MULTIPLIER
+      : DOUBLE_TRACK_UPGRADE_MULTIPLIER;
   return edge.cost * mult;
 }
 
@@ -232,8 +243,13 @@ export function freshDoubleCost(singleCost: number, isBridge: boolean): number {
 }
 
 /** Cost to electrify an existing edge (SPEC §5.3: "$6,000 per edge (+50% on double track)"). */
-export function electrifyCost(edge: { double: boolean }, ctx: CostContext): number {
+export function electrifyCost(
+  edge: { double: boolean; tunnel?: TunnelEdge },
+  ctx: CostContext,
+): number {
   const base =
-    ELECTRIFICATION_COST_PER_EDGE * (edge.double ? 1 + ELECTRIFICATION_DOUBLE_SURCHARGE : 1);
+    ELECTRIFICATION_COST_PER_EDGE *
+    (edge.double ? 1 + ELECTRIFICATION_DOUBLE_SURCHARGE : 1) *
+    (edge.tunnel ? TUNNEL_ELECTRIFICATION_MULTIPLIER : 1);
   return base * eraInflation(ctx.year) * ctx.buildCostMult;
 }

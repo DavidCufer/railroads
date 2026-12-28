@@ -7,6 +7,7 @@ import { safeInsets } from "../render/safeInsets";
 import { h } from "./h";
 import { icon } from "./icons";
 import { strings } from "./strings";
+import { tunnelStrings } from "./tunnelStrings";
 import { formatMoney } from "./format";
 import type { BuildMode } from "../render/buildPreview";
 
@@ -76,6 +77,14 @@ export interface ConfirmBarOptions {
   onConfirm: () => void;
   onCancel: () => void;
   onCycleBridge?: () => void;
+  /** Phase 114: the line could go through the hill: which way is chosen, and what the tunnel costs. */
+  tunnel?: {
+    through: boolean;
+    /** The other way is a different line that goes round, not the same one over the top. */
+    round: boolean;
+    price: string;
+    onChoose: (through: boolean) => void;
+  };
 }
 
 const CONFIRM_LABEL: Record<BuildMode, string> = {
@@ -103,6 +112,28 @@ export function showConfirmBar(container: HTMLElement, options: ConfirmBarOption
           onClick: () => options.onCycleBridge?.(),
         },
         options.bridgeLabel,
+      ),
+    );
+  }
+  const tunnel = options.tunnel;
+  if (tunnel) {
+    const side = (through: boolean, label: string): HTMLElement =>
+      h(
+        "button",
+        {
+          className: tunnel.through === through ? "confirm-bar-way chosen" : "confirm-bar-way",
+          "aria-pressed": String(tunnel.through === through),
+          "data-testid": through ? "way-through" : "way-over",
+          onClick: () => tunnel.onChoose(through),
+        },
+        label,
+      );
+    children.push(
+      h(
+        "div",
+        { className: "confirm-bar-ways", role: "group", "aria-label": tunnelStrings.choose },
+        side(false, tunnel.round ? tunnelStrings.roundTheHills : tunnelStrings.overTheHill),
+        side(true, tunnelStrings.tunnel(tunnel.price)),
       ),
     );
   }

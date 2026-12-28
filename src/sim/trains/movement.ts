@@ -27,16 +27,13 @@ import {
   DEADLOCK_REROUTE_DAYS,
   DEADLOCK_STUCK_DAYS,
   DEAD_END_REVERSE_HOURS,
-  GRADE_EFFORT_FACTOR,
   LOCO_LENGTH_TILES,
   LOCO_WEIGHT_UNITS,
   STATION_YARD_TILES,
-  MAX_SPEED_FACTOR,
   FOLLOW_GAIN_KMH_PER_TILE,
   FOLLOW_MIN_GAP_TILES,
   TRAIN_ACCEL_KMH_PER_TICK,
   TRAIN_BRAKE_KMH_PER_TICK,
-  MIN_SPEED_FACTOR,
   SIGNAL_FAIRNESS_HOURS,
   OVERTAKE_MAX_HOLD_HOURS,
   TICKS_PER_TILE_DIVISOR,
@@ -57,6 +54,8 @@ import { blockIdForEdge, type Block, type BlockPartition } from "./blocks";
 import { trainBodyLength, updateCrossing } from "./crossing";
 import { carCapacity } from "./capacity";
 import { applyPendingConsist, stepLoading } from "./loading";
+import { TUNNEL_STEAM_LONG_TILES, TUNNEL_STEAM_SPEED_SHARE } from "../../data/track";
+import { climbSpeedFactor, edgeClimb } from "../track/tunnels";
 import { fuelUnitsPerTile, repairUnitsPerTile, wearUnitsPerTile } from "../finance/costs";
 import { kmSinceService } from "./breakdown";
 import { addEdgeWear, edgeWearRatio, slowOrderMult } from "../track/condition";
@@ -79,10 +78,6 @@ export interface TrainRuntime {
 }
 
 const MAX_EDGE_STEPS_PER_TICK = 8;
-
-function clamp(v: number, min: number, max: number): number {
-  return v < min ? min : v > max ? max : v;
-}
 
 function setStatus(train: Train, status: TrainStatus): void {
   if (train.status !== status) {
@@ -781,11 +776,8 @@ export function computeTargetSpeed(
       const fraction = c.loadedUnits / carCapacity(c);
       return sum + CAR_WEIGHT_EMPTY + fraction * (CAR_WEIGHT_LOADED - CAR_WEIGHT_EMPTY);
     }, 0);
-  const elevA = state.map.elevation[a] ?? 0;
-  const elevB = state.map.elevation[b] ?? 0;
-  const grade = Math.max(0, elevB - elevA);
-  const effort = load * (1 + GRADE_EFFORT_FACTOR * grade);
-  const speedFactor = clamp(loco.power / effort, MIN_SPEED_FACTOR, MAX_SPEED_FACTOR);
+  const edge = state.trackGraph.getEdge(a, b);
+  const speedFactor = climbSpeedFactor(loco, load, edgeClimb(state.map, edge, a, b));
   const dirOut = directionBetween(a, b, state.map.width);
   const curve =
     train.direction >= 0 && directionSteps(train.direction, dirOut) === 1 ? CURVE_SPEED_FACTOR : 1;
@@ -796,9 +788,12 @@ export function computeTargetSpeed(
       ? 1 - WATER_TOWER_SPEED_PENALTY
       : 1;
   // Slow orders on worn track (Phase 30A).
-  const edge = state.trackGraph.getEdge(a, b);
   const slowOrder = edge ? slowOrderMult(edgeWearRatio(state, edge)) : 1;
-  return loco.maxSpeedKmh * speedFactor * curve * conditionFactor * slowOrder;
+  const speed = loco.maxSpeedKmh * speedFactor * curve * conditionFactor * slowOrder;
+  // Smoke in a long bore (Phase 114): a steam driver eases off.
+  return loco.type === "steam" && (edge?.tunnel?.len ?? 0) > TUNNEL_STEAM_LONG_TILES
+    ? Math.min(speed, loco.maxSpeedKmh * TUNNEL_STEAM_SPEED_SHARE)
+    : speed;
 }
 
 /** Handles a train stalled at a boundary (`waitingForBlock`/`waitingForStation`): the

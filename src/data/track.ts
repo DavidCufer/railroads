@@ -102,3 +102,32 @@ export const MAINTENANCE_BRIDGE: Record<BridgeType, number> = {
 
 /** Bulldoze refunds 25% of the edge's recorded build cost (SPEC §5.2). */
 export const BULLDOZE_REFUND_FRACTION = 0.25;
+
+/**
+ * Tunnels (Phase 114). A tunnel is a run of track edges under hill and mountain tiles between two portals; the rail runs
+ * at an even grade between them. Prices are 1830 levels (like the other track prices) and grow with length (longer
+ * headings, ventilation, spoil) and depth (the hill above). Before dynamite and compressed air (about 1870) headings were
+ * driven by hand and black powder, so only short ones are possible.
+ */
+export const TUNNEL_MIN_TILES = 2;
+export const TUNNEL_MAX_TILES: readonly { fromYear: number; tiles: number }[] = [
+  { fromYear: 1830, tiles: 4 },
+  { fromYear: 1850, tiles: 8 },
+  { fromYear: 1870, tiles: 16 },
+  { fromYear: 1900, tiles: 32 },
+];
+export const TUNNEL_COST_PER_TILE = 18_000;
+/** Added per tile of length above the shortest tunnel, as a share of the price per tile. */
+export const TUNNEL_COST_PER_LENGTH = 0.03;
+/** Added per elevation level of rock above the rail at the deepest point. */
+export const TUNNEL_COST_PER_DEPTH = 0.1;
+/** A second track in the bore (upgrading) and the wires inside it cost this much of the single tunnel / open line. */
+export const DOUBLE_TRACK_TUNNEL_UPGRADE_MULTIPLIER = 0.7;
+export const TUNNEL_ELECTRIFICATION_MULTIPLIER = 2;
+/** Extra monthly upkeep of one tile of tunnel (drainage, lining, lamps); double track 1.6 times. */
+export const MAINTENANCE_TUNNEL = 45;
+/** Smoke: in a tunnel longer than this, steam engines run no faster than this share of their top speed. */
+export const TUNNEL_STEAM_LONG_TILES = 6;
+export const TUNNEL_STEAM_SPEED_SHARE = 0.8;
+/** A tunnel is offered when it takes away at least this much climbing and descending (elevation levels). */
+export const TUNNEL_MIN_CLIMB_SAVED = 3;

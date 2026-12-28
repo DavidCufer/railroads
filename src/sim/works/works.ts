@@ -24,6 +24,7 @@ import { pushNews } from "../news";
 import type { GameState } from "../state";
 import { calendarFromTicks, HOURS_PER_DAY } from "../time";
 import { edgeLengthTiles } from "../trains/geometry";
+import { edgeClimb } from "../track/tunnels";
 import type { Train } from "../trains/types";
 import { booksStartTick } from "../trains/profit";
 import { buildInterlocking, computeInterlockingPlan, interlockingAt } from "./interlocking";
@@ -133,7 +134,7 @@ export function loopSpot(state: GameState, path: readonly number[]): Spot | Work
     const b = path[i + 1] as number;
     const edge = state.trackGraph.getEdge(a, b);
     const len = edge ? edgeLengthTiles(edge) : 1;
-    const climb = Math.abs((state.map.elevation[b] ?? 0) - (state.map.elevation[a] ?? 0));
+    const climb = edgeClimb(state.map, edge, a, b) + edgeClimb(state.map, edge, b, a);
     at.push((at[i] as number) + len);
     time.push(
       (time[i] as number) + (edge?.double ? 0 : len * (1 + (GRADE_EFFORT_FACTOR * climb) / 2)),

@@ -24,6 +24,8 @@ import {
   placeVehicles,
   type GeomEnv,
 } from "./laneGeometry";
+import { clipOutTunnels, isUnder, tunnelsNear } from "./tunnels";
+import type { TrackEdge } from "../sim/track/types";
 
 /** DIRS8[i]'s screen-space heading, in radians (grid is screen-aligned: +x right, +y down). */
 const DIR_ANGLE: readonly number[] = DIRS8.map(([dx, dy]) => Math.atan2(dy, dx));
@@ -292,6 +294,28 @@ function drawTrainMarker(
   ctx.stroke();
 }
 
+/** Tile-space centre of the portal nearest to (x, y). */
+function nearestMouth(
+  bores: readonly TrackEdge[],
+  mapWidth: number,
+  x: number,
+  y: number,
+): [number, number] | undefined {
+  let best: [number, number] | undefined;
+  let bestD = Infinity;
+  for (const e of bores)
+    for (const [inside, tile] of [
+      [e.tunnel!.inA, e.a],
+      [e.tunnel!.inB, e.b],
+    ] as const) {
+      if (inside) continue;
+      const [tx, ty] = tileXY(tile, mapWidth);
+      const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y);
+      if (d < bestD) [best, bestD] = [[tx + 0.5, ty + 0.5], d];
+    }
+  return best;
+}
+
 export function drawTrains(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
@@ -304,6 +328,7 @@ export function drawTrains(
   nowMs: number,
   stationTiles: ReadonlySet<number>,
   year = 1900,
+  tunnels: readonly TrackEdge[] = [],
 ): void {
   const era = eraBucket(year);
   const dt = smokeFrameDt(nowMs);
@@ -338,6 +363,16 @@ export function drawTrains(
       continue;
     }
     const vehicles = layoutConsist(env, train, alpha);
+    const head = vehicles[0] as VehiclePlacement;
+    // Phase 114: whatever is under a hill is not drawn.
+    const bores = tunnels.length
+      ? tunnelsNear(tunnels, mapWidth, head.x, head.y, 3 + consistLengthTiles(train.cars.length))
+      : [];
+    const hidden = bores.length > 0 && isUnder(bores, mapWidth, head.x, head.y);
+    if (bores.length > 0) {
+      ctx.save();
+      clipOutTunnels(ctx, camera, viewportW, viewportH, mapWidth, bores);
+    }
     // Phase 66: a laid-up train stands parked and greyed in the station's sidings, with no smoke.
     if (train.laidUp) {
       ctx.save();
@@ -359,12 +394,20 @@ export function drawTrains(
         (car?.loadedUnits ?? 0) > 0,
       );
     }
-    const head = vehicles[0] as VehiclePlacement;
     const headScreen = worldToScreenScaled(camera, head.x, head.y, viewportW, viewportH);
     drawLoco(ctx, headScreen.x, headScreen.y, head.angle, size, loco);
     if (train.laidUp) ctx.restore();
+    if (bores.length > 0) ctx.restore();
     if (smokeOn && !train.laidUp) {
       liveTrains.add(train.id);
+      if (hidden) {
+        // the engine's smoke comes out of the nearest mouth
+        const mouth = nearestMouth(bores, mapWidth, head.x, head.y);
+        if (mouth && loco.type === "steam")
+          emitSmoke(train.id, dt, 1.6, mouth[0] * TILE_SIZE, mouth[1] * TILE_SIZE, 0, -1, "wisp");
+        drawStatusIcon(ctx, headScreen.x, headScreen.y, size, train);
+        continue;
+      }
       const hx = Math.cos(head.angle);
       const hy = Math.sin(head.angle);
       const off = chimneyOffset(LOCO_LENGTH_TILES);
