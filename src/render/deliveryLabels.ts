@@ -29,6 +29,10 @@ const MAX_ROWS = 4;
 const MERGE_WINDOW_MS = 1000;
 const MERGE_AT_ROWS = 3;
 const SLIDE_MS = 110;
+/** At 4x and 8x: one label per station, and labels of stations this close on screen are summed. */
+const FAST_MERGE_WINDOW_MS = 2500;
+const CLUSTER_PX = 80;
+export const MAX_ON_SCREEN = 6;
 
 export function isLabelExpired(label: FloatingLabel, nowMs: number): boolean {
   return nowMs - label.startMs > DURATION_MS;
@@ -41,6 +45,7 @@ export function addFloatingLabel(
   label: FloatingLabel,
   formatRevenue: (revenue: number) => string,
   deliveriesText: (n: number) => string,
+  fast = false,
 ): void {
   if (label.revenue !== undefined) {
     const same = labels.filter((l) => l.stationTile === label.stationTile);
@@ -49,8 +54,8 @@ export function addFloatingLabel(
     if (
       newest &&
       newest.revenue !== undefined &&
-      same.length >= MERGE_AT_ROWS &&
-      label.startMs - newest.startMs < MERGE_WINDOW_MS
+      same.length >= (fast ? 1 : MERGE_AT_ROWS) &&
+      label.startMs - newest.startMs < (fast ? FAST_MERGE_WINDOW_MS : MERGE_WINDOW_MS)
     ) {
       newest.revenue += label.revenue;
       newest.deliveries = (newest.deliveries ?? 1) + (label.deliveries ?? 1);
@@ -94,6 +99,66 @@ export function stackRanks(
   return ranks;
 }
 
+export interface PlacedLabel {
+  label: FloatingLabel;
+  rank: number;
+  anchor: { x: number; y: number };
+  text: string;
+}
+
+/** Which labels get drawn, the newest first, `MAX_ON_SCREEN` at most. When `fast`, a station has one label, and
+ * stations within `CLUSTER_PX` of each other share the newest one's, with the takings added up. */
+export function placeLabels(
+  labels: readonly FloatingLabel[],
+  nowMs: number,
+  anchorOf: (stationTile: number) => { x: number; y: number } | undefined,
+  view: { w: number; h: number },
+  fast: boolean,
+  formatRevenue: (revenue: number) => string,
+  deliveriesText: (n: number) => string,
+): PlacedLabel[] {
+  const ranked = [...stackRanks(labels, nowMs)]
+    .filter(([, rank]) => rank < (fast ? 1 : MAX_ROWS))
+    // a label with money in it speaks for its neighbourhood before a transfer note does
+    .sort(
+      ([a], [b]) =>
+        (fast ? Number(b.revenue !== undefined) - Number(a.revenue !== undefined) : 0) ||
+        b.startMs - a.startMs,
+    );
+  const out: Array<PlacedLabel & { revenue: number; deliveries: number; merged: boolean }> = [];
+  for (const [label, rank] of ranked) {
+    const anchor = anchorOf(label.stationTile);
+    if (!anchor) continue;
+    if (anchor.x < 0 || anchor.x > view.w || anchor.y < 0 || anchor.y > view.h) continue;
+    const near = fast
+      ? out.find((o) => Math.hypot(o.anchor.x - anchor.x, o.anchor.y - anchor.y) < CLUSTER_PX)
+      : undefined;
+    if (near) {
+      if (label.revenue !== undefined) {
+        near.revenue += label.revenue;
+        near.deliveries += label.deliveries ?? 1;
+        near.merged = true;
+      }
+    } else if (out.length < MAX_ON_SCREEN) {
+      out.push({
+        label,
+        rank,
+        anchor,
+        text: label.text,
+        revenue: label.revenue ?? 0,
+        deliveries: label.deliveries ?? 1,
+        merged: false,
+      });
+    }
+  }
+  return out.map((o) => ({
+    label: o.label,
+    rank: o.rank,
+    anchor: o.anchor,
+    text: o.merged ? `+${formatRevenue(o.revenue)} · ${deliveriesText(o.deliveries)}` : o.text,
+  }));
+}
+
 export function drawDeliveryLabels(
   ctx: CanvasRenderingContext2D,
   viewportW: number,
@@ -102,18 +167,22 @@ export function drawDeliveryLabels(
   nowMs: number,
   /** Screen point just above the station (and its bubbles) that its labels stack up from. */
   anchorOf: (stationTile: number) => { x: number; y: number } | undefined,
+  speed: {
+    fast: boolean;
+    formatRevenue: (revenue: number) => string;
+    deliveriesText: (n: number) => string;
+  },
 ): void {
-  const ranks = stackRanks(labels, nowMs);
-  const anchors = new Map<number, { x: number; y: number } | undefined>();
-  for (const [label, rank] of ranks) {
-    if (rank >= MAX_ROWS) continue;
-    let anchor = anchors.get(label.stationTile);
-    if (!anchors.has(label.stationTile)) {
-      anchor = anchorOf(label.stationTile);
-      anchors.set(label.stationTile, anchor);
-    }
-    if (!anchor) continue;
-
+  const placed = placeLabels(
+    labels,
+    nowMs,
+    anchorOf,
+    { w: viewportW, h: viewportH },
+    speed.fast,
+    speed.formatRevenue,
+    speed.deliveriesText,
+  );
+  for (const { label, rank, anchor, text } of placed) {
     const t = (nowMs - label.startMs) / DURATION_MS;
     const target = rank * LINE_PX;
     const dt = label.lastMs === undefined ? SLIDE_MS : Math.min(100, nowMs - label.lastMs);
@@ -133,9 +202,9 @@ export function drawDeliveryLabels(
     ctx.lineWidth = 4;
     ctx.lineJoin = "round";
     ctx.strokeStyle = "rgba(0, 0, 0, 0.85)";
-    ctx.strokeText(label.text, x, y);
+    ctx.strokeText(text, x, y);
     ctx.fillStyle = labelFillColor(label.color);
-    ctx.fillText(label.text, x, y);
+    ctx.fillText(text, x, y);
     ctx.restore();
   }
 }

@@ -18,6 +18,20 @@ test("a new game is paused until its first train has a route; a train without ca
   const start = await dateOf(page);
   expect(start).toBe("Jan 1, 1830");
 
+  // Phase 114: the game opens on New York and Philadelphia together. Bring New York close up into the middle: zoom right
+  // in and halve that (zoom 1), then drag the town there, resting before letting go (no fling).
+  await page.mouse.move(1022, 112);
+  await page.mouse.wheel(0, -5000);
+  await page.mouse.wheel(0, Math.LN2 / 0.0015);
+  await page.waitForTimeout(150);
+  await page.mouse.move(700, 200);
+  await page.mouse.down();
+  await page.mouse.move(318, 506, { steps: 8 });
+  await page.waitForTimeout(200);
+  await page.mouse.move(318, 506);
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+
   // A short line west out of New York (the map is the same every time), with a station at each end.
   await page.getByRole("button", { name: "Track", exact: true }).click();
   await page.mouse.move(560, 480);

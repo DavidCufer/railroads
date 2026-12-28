@@ -116,10 +116,12 @@ describe("undo (Phase 104)", () => {
       ] as unknown as GameState["trains"];
     };
     train({ route: row(1, 0, 8), routeIndex: 7 });
+    expect(undoable(s)).toBeNull(); // Phase 114: not offered when it could only be refused
     expect(undoLast(s)).toEqual({ ok: false, reason: "train-on-track" });
     train({});
     recordBuild(s, () => buildStation(s, tileAt(map, 0, 1), "depot"));
     train({ orders: [{ stationId: s.stations[0]!.id }] });
+    expect(undoable(s)).toBeNull();
     expect(undoLast(s)).toEqual({ ok: false, reason: "station-in-use" });
     s.trains = [];
     expect(undoLast(s).ok).toBe(true);

@@ -198,7 +198,8 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
 /** The build "Undo" would take back now, and what it returns (negative after bulldozing: the refund goes back). */
 export function undoable(state: GameState): { refund: number } | null {
   const entry = lastEntry(state);
-  return entry ? { refund: -(entry.money["cash"] ?? 0) } : null;
+  // never offered where the tap could only be refused (a train is using what was built)
+  return entry && !blocker(state, entry) ? { refund: -(entry.money["cash"] ?? 0) } : null;
 }
 
 function lastEntry(state: GameState): UndoEntry | null {

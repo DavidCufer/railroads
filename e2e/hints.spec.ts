@@ -64,6 +64,19 @@ test.describe("First-game tips (Phase 11, Phase 93)", () => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await page.addInitScript(() => window.localStorage.setItem("railroads.hintsSeen", "1"));
     await startGame(page, "Real World");
+    // Phase 114: the game opens on New York and Philadelphia together. This walk-through wants New York close up in the
+    // middle: zoom right in and halve that (zoom 1), then drag the town there, resting before letting go (no fling).
+    await page.mouse.move(535, 73);
+    await page.mouse.wheel(0, -5000);
+    await page.mouse.wheel(0, Math.LN2 / 0.0015);
+    await page.waitForTimeout(100);
+    await page.mouse.move(500, 100);
+    await page.mouse.down();
+    await page.mouse.move(365, 207, { steps: 8 });
+    await page.waitForTimeout(200);
+    await page.mouse.move(365, 207);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
     const track = page.getByRole("button", { name: "Track", exact: true });
     const station = page.getByRole("button", { name: "Station", exact: true });
     await track.click();

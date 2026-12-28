@@ -62,6 +62,8 @@ export interface BuyTrainHandlers {
   /** Pans the camera down by `dyScreenPx` screen pixels (negative = back up), so what was centred
    * stays centred in the map area left visible above the route bottom sheet. */
   panCameraBy?: (dyScreenPx: number) => void;
+  /** Phase 114: brings the pickable stations above a sheet `sheetPx` high; returns how to undo that, or null. */
+  showStopsAbove?: (sheetPx: number) => (() => void) | null;
 }
 
 type Filter = "all" | LocomotiveType;
@@ -163,7 +165,11 @@ export function openBuyTrainPanel(
 
   /** Screen pixels the camera was panned by to clear the route sheet (undone when it goes away). */
   let sheetPan = 0;
+  /** Set once the route step has zoomed out for its stops: puts the view back. */
+  let restoreView: (() => void) | null = null;
   function unpanForSheet(): void {
+    restoreView?.();
+    restoreView = null;
     if (sheetPan === 0) return;
     handlers.panCameraBy?.(-sheetPan);
     sheetPan = 0;
@@ -931,6 +937,14 @@ export function openBuyTrainPanel(
     }
 
     render();
+    const sheetPx = document.querySelector<HTMLElement>(".panel-bottom")?.offsetHeight ?? 0;
+    const panned = sheetPan;
+    const restore = handlers.showStopsAbove?.(sheetPx);
+    if (restore)
+      restoreView = () => {
+        restore();
+        sheetPan = panned; // the old view had the sheet's first pan in it
+      };
     // Live: the Buy button and the cash strip follow the player's cash without re-opening the sheet.
     const buySig = (): string => `${planNow().cost > state.cash}|${Math.floor(state.cash)}`;
     let lastBuySig = buySig();
