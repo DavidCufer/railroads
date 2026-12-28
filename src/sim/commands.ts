@@ -83,6 +83,7 @@ import { issueLoan, repayPrincipal } from "./finance/credit";
 import { emptyTrainProfit, recordTrainRepair } from "./trains/profit";
 import { DAYS_PER_YEAR, HOURS_PER_DAY } from "./time";
 import { buyRivalImpl } from "./rival/merge";
+import { interlockingAt, pruneInterlockings } from "./works/interlocking";
 import { applyRivalShare } from "./rival/share";
 import { dropCarCargo } from "./trains/loading";
 import { carPrice, carPriceOf, newCar, newCarCapacity } from "./trains/capacity";
@@ -131,7 +132,11 @@ export type CommandReasonCode =
   | "invalid-contract"
   | "too-many-contracts"
   | "course-not-offered"
-  | "rival-not-for-sale";
+  | "rival-not-for-sale"
+  | "not-junction"
+  | "not-crossing"
+  | "trains-turn-here"
+  | "flyover-here";
 
 export type CommandResult = { ok: true; cost: number } | { ok: false; reason: CommandReasonCode };
 
@@ -182,6 +187,9 @@ export interface BuildPlan {
   layoutViolations: LayoutViolation[];
 }
 
+const onFlyover = (state: GameState, tile: number): boolean =>
+  interlockingAt(state, tile)?.kind === "flyover";
+
 /** Prices `path` as a Track-mode build (SPEC §5.3), without mutating state. Edges that already
  * exist are free (re-dragging over existing track is forgiving, matching `buildTrack`). */
 export function computeBuildPlan(
@@ -214,7 +222,11 @@ export function computeBuildPlan(
     new Set(state.stations.map((st) => st.tile)),
     toBuild,
   );
-  const valid = pathIsValid(steps) && sharpSteps.length === 0 && layoutViolations.length === 0;
+  const valid =
+    pathIsValid(steps) &&
+    sharpSteps.length === 0 &&
+    layoutViolations.length === 0 &&
+    !toBuild.some((s) => onFlyover(state, s.a) || onFlyover(state, s.b));
   const land = toBuild.reduce((sum, s) => sum + s.land, 0);
   const landGrant = landGrantFor(state, land);
   const cost = toBuild.reduce((sum, s) => sum + s.cost, 0) + land - landGrant;
@@ -339,6 +351,8 @@ export function buildTrack(
   if (plan.sharpSteps.length > 0) return { ok: false, reason: "sharpTurn" };
   if (plan.layoutViolations.length > 0)
     return { ok: false, reason: (plan.layoutViolations[0] as LayoutViolation).kind };
+  if (plan.toBuild.some((s) => onFlyover(state, s.a) || onFlyover(state, s.b)))
+    return { ok: false, reason: "flyover-here" };
   if (!plan.valid) return { ok: false, reason: "blocked" };
   if (plan.cost > state.cash) return { ok: false, reason: "cant-afford" };
 
@@ -389,6 +403,7 @@ export function setNodeRoute(
   const g = state.trackGraph;
   if (!g.hasEdge(node, legA) || !g.hasEdge(node, legB) || legA === legB)
     return { ok: false, reason: "no-path" };
+  if (enabled && onFlyover(state, node)) return { ok: false, reason: "flyover-here" };
   if (enabled) {
     if (!addRoute(g, node, legA, legB)) return { ok: false, reason: "sharpTurn" };
   } else removeRoute(g, node, legA, legB);
@@ -645,6 +660,7 @@ export function bulldoze(state: GameState, path: readonly number[]): CommandResu
 
   for (const edge of plan.edges) state.trackGraph.removeEdge(edge.a, edge.b);
   for (const station of plan.stations) dropStation(state, station);
+  pruneInterlockings(state);
   state.cash += plan.refund;
   state.finance.capitalInvested -= plan.edges.reduce((sum, e) => sum + e.cost, 0);
   state.trackVersion++;
@@ -661,6 +677,8 @@ export function removeStation(state: GameState, stationId: number): CommandResul
   const refund = stationRefund(state, station);
   dropStation(state, station);
   state.cash += refund;
+  // Phase 114: the works department does not put back a loop the player took up.
+  if (station.passingLoop) state.works?.vetoed.push(station.tile);
   state.trackVersion++; // the station no longer splits its block
   refreshStationEconomy(state);
   return { ok: true, cost: -refund };

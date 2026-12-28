@@ -19,6 +19,8 @@ import type { Train } from "./trains/types";
 import { createFinanceState, type FinanceState } from "./finance/types";
 import type { NewsItem } from "./news";
 import { createRival } from "./rival/create";
+import { createWorks } from "./works/works";
+import type { Interlocking, WorksState } from "./works/types";
 import type { RivalState } from "./rival/types";
 import { getRegion, loadRegion, type PendingCityFounding, type RegionId } from "./regions";
 import { createGoalsForNewGame } from "./goals/generate";
@@ -191,6 +193,10 @@ export interface GameState {
   board?: BoardState;
   /** The fair, boom or harvest announced or going on (Phase 111, src/sim/townEvents.ts). */
   townEvents?: TownEventsState;
+  /** Phase 114: the works department and the record of where trains wait. Absent: nothing is counted or built. */
+  works?: WorksState;
+  /** Phase 114: signal boxes and flyovers. */
+  interlockings?: Interlocking[];
   /** The rival railway, if this game has one (Phase 113, src/sim/rival). */
   rival?: RivalState;
   /** Tiles that carry another company's track, in the rival's own copy of the world only (src/sim/rival/network.ts). */
@@ -207,6 +213,8 @@ interface BaseNewGameOptions {
   difficulty?: Difficulty;
   /** Phase 46: start from this scenario (src/data/scenarios.ts) - cash, opening debt and the goal come from it. */
   scenarioId?: string;
+  /** Phase 114: the works department builds by itself (the New Game screen's games). */
+  works?: boolean;
 }
 
 /** A freshly-generated random map (SPEC §4.2). */
@@ -308,6 +316,7 @@ export function createGameState(options: NewGameOptions): GameState {
   };
   if (options.region && options.rival) state.rival = createRival(options.seed);
   startHistory(state);
+  if (options.works) state.works = createWorks(true);
   state.goals = createGoalsForNewGame(state, regionId);
   const scenario = options.scenarioId ? scenarioById(options.scenarioId) : undefined;
   // A scenario's stars were measured at the usual rates.

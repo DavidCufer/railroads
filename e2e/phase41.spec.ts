@@ -199,7 +199,7 @@ async function singleTrackPair(page: Page): Promise<{ mid: number; stationId: nu
   });
 }
 
-test("a single-track jam toast gives the passing-loop price and taps into building it", async ({
+test("a single-track jam goes to News without a toast, and the Signals tool builds the loop", async ({
   page,
 }) => {
   await freshGame(page, 1860);
@@ -217,16 +217,26 @@ test("a single-track jam toast gives the passing-loop price and taps into buildi
     state.pendingNews.push(item);
   }, mid);
   await page.evaluate(() => window.__game!.runDays(1));
-  const toast = page.locator(".toast").filter({ hasText: /share a single line/ });
-  await expect(toast).toHaveCount(1); // posted once
-  await expect(toast).toHaveText(
-    /2 trains share a single line near .* — passing loop \$[\d.]+k, tap to build/,
-  );
-  await toast.click();
-  await expect(page.getByTestId("loop-line")).toBeVisible();
+  await expect(
+    page.locator(".toast").filter({ hasText: /share a single line|Traffic jam/ }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /News/ }).click();
+  // (The news counts the trains whose routes cross the spot when it is read: a train turning at its end has none.)
+  await expect(page.locator(".panel")).toContainText(/share a single line near|Traffic jam near/);
+  await expect(page.locator(".panel")).not.toContainText("tap to build");
+  await page.locator(".panel-close").click();
+  await page.getByRole("button", { name: "Signals", exact: true }).click();
+  const p = await page.evaluate((tile) => {
+    const game = window.__game!;
+    const w = game.getMap().width;
+    game.camera.setCenter(((tile % w) + 0.5) * 32, (Math.floor(tile / w) + 0.5) * 32);
+    return game.tileScreenPoint(tile % w, Math.floor(tile / w));
+  }, mid);
+  await page.mouse.click(p.x, p.y);
+  await expect(page.locator(".confirm-bar-title")).toHaveText("Passing loop");
   await page.screenshot({ path: "docs/screenshots/phase-41-passing-loop.png" });
   const before = await page.evaluate(() => window.__game!.getStations().length);
-  await page.locator(".loop-build-btn").click();
+  await page.locator(".confirm-bar-build").click();
   const after = await page.evaluate(() => window.__game!.getStations().length);
   expect(after).toBe(before + 1);
 });

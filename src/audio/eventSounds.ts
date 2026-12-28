@@ -16,6 +16,7 @@ export function newsSound(item: NewsItem): SoundName | null {
     case "panic":
       return "alarm";
     case "goalCompleted":
+    case "works": // done quietly
       return null;
     case "rival":
       return item.event === "bid"

@@ -17,6 +17,7 @@ import type { Goal } from "../sim/goals/types";
 import type { BoardState } from "../sim/board";
 import type { ContractsState } from "../sim/contracts/types";
 import type { RivalState } from "../sim/rival/types";
+import type { Interlocking, WorksState } from "../sim/works/types";
 import type { TownEventsState } from "../sim/townEvents";
 import type { ScenarioRun } from "../sim/scenario";
 import type { HistoryState } from "../sim/history";
@@ -165,6 +166,9 @@ interface SerializedGameStateBase<TTrain> {
   townEvents?: TownEventsState;
   /** Added in Phase 113 without a version bump: absent = a game without a rival railway. */
   rival?: RivalState;
+  /** Added in Phase 114 without a version bump: absent = nothing counted or built. */
+  works?: WorksState;
+  interlockings?: Interlocking[];
   /** Added in Phase 109 without a version bump: absent = a game from before maps had their own rate level (1). */
   rateLevel?: number;
   /** Added in Phase 46 without a version bump: absent = not a scenario game. */

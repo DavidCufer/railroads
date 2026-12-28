@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
 import { addTowns } from "./addTowns";
 
-/** Phase 55: overtaking at a passing loop, the Station / Passing loop choice, Info text that stays, the Main menu row. */
+/** Phase 55: overtaking at a passing loop, building it with the Signals tool, Info text that stays, the Main menu row. */
 test.use({ deviceScaleFactor: 2 });
 
 async function flatLine(page: Page): Promise<{ tiles: number[]; y: number }> {
@@ -42,25 +42,21 @@ async function flatLine(page: Page): Promise<{ tiles: number[]; y: number }> {
   });
 }
 
-test("the Station tool offers a passing loop; an express passes a local held in it", async ({
+test("the Signals tool builds a passing loop; an express passes a local held in it", async ({
   page,
 }) => {
   const { tiles, y } = await flatLine(page);
-  await page.getByRole("button", { name: "Station", exact: true }).click();
+  await page.getByRole("button", { name: "Signals", exact: true }).click();
   const loopX = 42;
   const p = await page.evaluate(({ x, y }) => window.__game!.tileScreenPoint(x, y), {
     x: loopX,
     y,
   });
   await page.mouse.click(p.x, p.y);
-  const items = page.locator(".chooser-item");
-  await expect(items).toHaveCount(2);
-  await expect(items.nth(0)).toContainText("Station");
-  await expect(items.nth(1)).toContainText("Passing loop");
+  await expect(page.locator(".confirm-bar-title")).toHaveText("Passing loop");
   await page.screenshot({ path: "docs/screenshots/phase-55-loop-choice.png" });
-  await items.nth(1).click();
-  await page.locator(".loop-build-btn").click();
-  await expect(page.locator(".loop-build-btn")).toHaveCount(0);
+  await page.locator(".confirm-bar-build").click();
+  await expect(page.locator(".confirm-bar")).toHaveCount(0);
   const stations = await page.evaluate(() => window.__game!.getStations().length);
   expect(stations).toBe(3);
 

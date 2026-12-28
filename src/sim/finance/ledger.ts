@@ -3,6 +3,7 @@
  * src/sim/tick.ts at month/year boundaries, and from src/sim/commands.ts and
  * src/sim/trains/loading.ts for individual revenue/expense events.
  */
+import { interlockingUpkeep } from "../works/interlocking";
 import { courseMult } from "../board";
 import { rollCargoLoadMonth } from "../trains/profit";
 import {
@@ -108,6 +109,8 @@ export function monthlyFinanceStep(state: GameState): void {
 
   let trackMaint = 0;
   for (const edge of state.trackGraph.allEdges()) trackMaint += trackEdgeMonthlyCost(edge, year);
+
+  trackMaint += interlockingUpkeep(state) * priceIndex(year);
 
   let stationMaint = 0;
   for (const station of state.stations)
