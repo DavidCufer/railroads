@@ -208,6 +208,11 @@ Build toolbar modes: **Line**, **Track**, **Station**, **Improve** (opens **Doub
 - Pan with one finger when not in a build mode; in a build mode, pan with two fingers.
   Pinch zooms in all modes. Desktop: left-drag builds, right/middle-drag pans, wheel zooms.
 
+- **Tunnels (Phase 114)**: a line drawn over hills may be bored through them instead, or taken straight through where it went round. The build bar then offers both, "Over the hill" (or
+  "Round") and "Tunnel $X", and says how much quicker heavy goods trains get. The rail rises evenly between the portals. Longest tunnel 4, 8, 16 and 32 tiles from 1830, 1850, 1870 and
+  1900; the price per tile rises with length and depth; steam is slower in long ones. Nothing joins, crosses or stops underground. A tunnel is doubled, electrified and
+  bulldozed whole. Numbers: `src/data/track.ts`. The Line tool and Quick build do not offer tunnels.
+
 ### 5.3 Costs (in dollars; UI shows `$12k`, `$1.2M`)
 
 Per edge, base cost × terrain multiplier (use the more expensive of the two tiles) × diagonal factor

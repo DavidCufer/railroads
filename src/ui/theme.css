@@ -7310,7 +7310,7 @@ select {
 /* bridge, stations and tunnel together are wider than a phone: a second row then */
 .confirm-bar {
   width: max-content;
-  max-width: min(100vw - 16px, 720px);
+  max-width: min(100vw - 16px, 560px);
   flex-wrap: wrap;
   justify-content: center;
 }
