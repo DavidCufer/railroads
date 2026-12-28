@@ -75,6 +75,15 @@ async function engineCardAway(page: Page): Promise<void> {
 }
 
 async function onScreen(page: Page, testId: string): Promise<void> {
+  // the page slides in: measure where it comes to rest
+  await page.getByTestId(testId).evaluate((el) =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => (a.effect as KeyframeEffect).target?.contains(el))
+        .map((a) => a.finished),
+    ),
+  );
   const box = (await page.getByTestId(testId).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.y).toBeGreaterThanOrEqual(0);
