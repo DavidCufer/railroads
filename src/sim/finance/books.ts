@@ -4,7 +4,7 @@
  *
  * Keys: `c:<cargo>` freight income · `r:<train>:<cargo>` fares by train · `s:<station>:<cargo>` fares by the station
  * that paid · `fuel: crew: wear: rep: h:<train>` a train's costs (h = loading fees) · `relay` track relaid by hand ·
- * `b:track|station|signal|land|civic|shares|subsidy|train|sale` building and buying · `i:bonus|dividend` contract-line income ·
+ * `b:track|tunnel|station|signal|land|civic|shares|subsidy|train|sale` building and buying · `i:bonus|dividend` contract-line income ·
  * `borrowed repaid sold taxback` cash moves outside the income and cost lines.
  */
 import { emptyLedgerPeriod, type DetailedPeriod, type LedgerPeriod } from "../../data/finance";

@@ -1,6 +1,7 @@
 /** Where a station may be placed (SPEC §6.1: "a tile with existing track — straight or diagonal
  * through-track or a dead-end"), and its catchment tiles. */
 import { directionSteps } from "../track/graph";
+import { insideTunnel } from "../track/tunnels";
 import type { TrackGraph } from "../track/graph";
 import { inBounds, tileIndex } from "../map/grid";
 import type { GameMap } from "../map/types";
@@ -12,6 +13,7 @@ import type { Station } from "./types";
 export function canPlaceStationAt(map: GameMap, graph: TrackGraph, tile: number): boolean {
   if (!inBounds(map, tile % map.width, Math.floor(tile / map.width))) return false;
   const edges = graph.edgesAt(tile);
+  if (insideTunnel(graph, tile)) return false;
   if (edges.length === 1) return true;
   if (edges.length !== 2) return false;
   const [e0, e1] = edges as [(typeof edges)[0], (typeof edges)[0]];

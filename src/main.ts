@@ -133,6 +133,9 @@ import { creditTerms, type CreditTerms } from "./sim/finance/credit";
 import { netWorth } from "./sim/finance/ledger";
 import { directionIndex } from "./sim/track/graph";
 import { spanTilesBetween, validBridgeTypes } from "./sim/track/cost";
+import { tunnelOption, type TunnelOption } from "./sim/track/tunnelPlan";
+import { insideTunnel } from "./sim/track/tunnels";
+import { tunnelStrings } from "./ui/tunnelStrings";
 import { findStationBends } from "./sim/track/layout";
 import { canPlaceStationAt, stationAtTile, stationCatchmentTiles } from "./sim/stations";
 import { getStationFlow as getStationFlowOf, type StationFlow } from "./sim/stations/flow";
@@ -190,6 +193,7 @@ import { createGoalsButton, openGoalCelebration, openGoalsPanel } from "./ui/goa
 import { createContractsButton, openContractsPanel } from "./ui/contractsPanel";
 import { isPanelOpen } from "./ui/panel";
 import { formatMoney } from "./ui/format";
+import { h } from "./ui/h";
 import { devicePixelRatioNow } from "./render/pixelSnap";
 import { openTitleScreen } from "./ui/titleScreen";
 import { autosave, exportSaveJson, latestSaveSlot, loadSlot } from "./save";
@@ -246,6 +250,8 @@ interface DragState {
   plan: BuildPlan | UpgradePlan | ElectrifyPlan | BulldozePlan;
   cost: number;
   ok: boolean;
+  /** Phase 114: the tunnel version of the line, the line as drawn, and which of the two is chosen. */
+  tunnel?: { option: TunnelOption; drawn: number[]; through: boolean };
   /** Set when the drag broke a build rule and the path is the proposed smallest legal connection (Phase 33). */
   suggested?: boolean;
 }
@@ -1048,7 +1054,12 @@ function main(): void {
     path: number[],
   ): { plan: BuildPlan | UpgradePlan | ElectrifyPlan | BulldozePlan; cost: number; ok: boolean } {
     if (mode === "track") {
-      const plan = computeBuildPlan(state, path, dragState?.bridgeOverride ?? undefined);
+      const plan = computeBuildPlan(
+        state,
+        path,
+        dragState?.bridgeOverride ?? undefined,
+        dragState?.tunnel?.through,
+      );
       return { plan, cost: plan.cost, ok: plan.valid };
     }
     if (mode === "double") {
@@ -1093,8 +1104,16 @@ function main(): void {
     if (station) showToast(ui, strings.build.stationBendWarning(station.name), "warn");
   }
 
+  /** Phase 114: the drag would join or cross a tunnel underground. */
+  function clashesWithTunnel(plan: BuildPlan): boolean {
+    return plan.toBuild.some(
+      (s) => insideTunnel(state.trackGraph, s.a) || insideTunnel(state.trackGraph, s.b),
+    );
+  }
+
   /** Why `plan` is refused, if it breaks a build rule. */
   function planRuleReason(plan: BuildPlan): string | undefined {
+    if (clashesWithTunnel(plan)) return strings.build.reasons["tunnel-here"];
     if (plan.sharpSteps.length > 0) return strings.build.reasons.sharpTurn;
     const v = plan.layoutViolations[0];
     return v ? strings.build.reasons[v.kind] : undefined;
@@ -1102,6 +1121,7 @@ function main(): void {
 
   /** The short reason for a red track drag, when a build rule (not just a missing route) refuses it. */
   function dragRuleReason(plan: BuildPlan): string | undefined {
+    if (clashesWithTunnel(plan)) return tunnelStrings.inTheWay;
     if (plan.sharpSteps.length > 0) return strings.build.dragReasons.sharpTurn;
     const v = plan.layoutViolations[0];
     return v ? strings.build.dragReasons[v.kind] : undefined;
@@ -1160,12 +1180,23 @@ function main(): void {
     // Phase 114: a hand-drawn line into a town without a station offers them on the same bar.
     const path = dragState.path;
     const bridge = dragState.bridgeOverride ?? undefined;
-    const stations = mode === "track" && ok ? stationsForTrack(state, path, bridge) : null;
+    const tunnel = dragState.tunnel?.through;
+    const stations = mode === "track" && ok ? stationsForTrack(state, path, bridge, tunnel) : null;
+    const bore = dragState.tunnel;
+    const gain = bore?.through ? bore.option.quicker : 0;
+    const notes = gain
+      ? h(
+          "div",
+          { "data-testid": "tunnel-note" },
+          gain >= 0.5 ? tunnelStrings.twiceAsFast : tunnelStrings.quicker(gain),
+          ...(note ? [note] : []),
+        )
+      : note;
     showConfirmBar(ui, {
       mode,
       cost,
       ok,
-      ...(note ? { note } : {}),
+      ...(notes ? { note: notes } : {}),
       ...(stations && stations.total <= state.cash
         ? {
             extra: {
@@ -1176,7 +1207,7 @@ function main(): void {
               ariaLabel: lineStrings.withStationsLabel,
               onPick: () => {
                 const r = recordBuild(state, () =>
-                  buildTrackWithStations(state, path, stations, bridge),
+                  buildTrackWithStations(state, path, stations, bridge, tunnel),
                 );
                 if (!r.ok) showToast(ui, strings.build.reasons[r.reason], "warn");
                 else {
@@ -1186,6 +1217,16 @@ function main(): void {
                 }
                 cancelDrag();
               },
+            },
+          }
+        : {}),
+      ...(bore
+        ? {
+            tunnel: {
+              through: bore.through,
+              round: bore.option.path.join() !== bore.drawn.join(),
+              price: formatMoney(bore.option.tunnelCost),
+              onChoose: chooseWay,
             },
           }
         : {}),
@@ -1204,6 +1245,42 @@ function main(): void {
     clearConfirmBar(dragState.path);
   }
 
+  /** Phase 114: looks for a tunnel version of the drawn line (once, when the finger lifts). */
+  function findTunnel(): void {
+    if (!dragState || dragState.mode !== "track" || !dragState.ok) return;
+    const option = tunnelOption(
+      state,
+      dragState.path,
+      currentYear(),
+      dragState.bridgeOverride ?? undefined,
+    );
+    if (option) dragState.tunnel = { option, drawn: dragState.path, through: false };
+  }
+
+  function chooseWay(through: boolean): void {
+    const bore = dragState?.tunnel;
+    if (!dragState || !bore || bore.through === through) return;
+    bore.through = through;
+    replan(through ? bore.option.path : bore.drawn);
+    ghost = {
+      mode: "track",
+      path: dragState.path,
+      ok: dragState.ok,
+      ...(through ? { tunnels: bore.option.runs } : {}),
+    };
+    showConfirm();
+    clearConfirmBar(dragState.path);
+  }
+
+  function replan(path: number[]): void {
+    if (!dragState) return;
+    dragState.path = path;
+    const { plan, cost, ok } = planFor("track", path);
+    dragState.plan = plan;
+    dragState.cost = cost;
+    dragState.ok = ok;
+  }
+
   function cycleBridge(): void {
     if (!dragState || dragState.mode !== "track") return;
     const bridge = firstBridgeStep(dragState.plan as BuildPlan);
@@ -1214,19 +1291,24 @@ function main(): void {
     const idx = current ? options.indexOf(current) : -1;
     const next = options[(idx + 1) % options.length] as BridgeType;
     dragState.bridgeOverride = next;
-    const { plan, cost, ok } = planFor("track", dragState.path);
-    dragState.plan = plan;
-    dragState.cost = cost;
-    dragState.ok = ok;
-    showConfirm();
+    // the tunnel version is priced with the new bridge too; the chosen way stays
+    const way = dragState.tunnel?.through ?? false;
+    replan(dragState.tunnel?.drawn ?? dragState.path);
+    delete dragState.tunnel;
+    findTunnel();
+    if (way) chooseWay(true);
+    else showConfirm();
   }
 
   function commit(): void {
     if (!dragState) return;
-    const { mode, path, bridgeOverride } = dragState;
+    const { mode, path, bridgeOverride, tunnel, plan } = dragState;
+    // a whole tunnel goes, also the part the finger did not run along
+    const removed =
+      mode === "bulldoze" ? (plan as BulldozePlan).edges.flatMap((e) => [e.a, e.b]) : [];
     const result = recordBuild(state, () =>
       mode === "track"
-        ? buildTrack(state, path, bridgeOverride ?? undefined)
+        ? buildTrack(state, path, bridgeOverride ?? undefined, tunnel?.through)
         : mode === "double"
           ? upgradeTrack(state, path)
           : mode === "electrify"
@@ -1238,6 +1320,7 @@ function main(): void {
       showToast(ui, strings.build.reasons[result.reason], "warn");
     } else {
       invalidateAlongPath(path);
+      trackRenderer.invalidateTiles(removed);
       play(mode === "bulldoze" ? "bulldoze" : "build");
       if (mode === "bulldoze") refreshStationTiles();
     }
@@ -1464,6 +1547,7 @@ function main(): void {
       if (quickBuild) {
         commit();
       } else {
+        findTunnel();
         showConfirm();
       }
     },
@@ -1763,6 +1847,7 @@ function main(): void {
         now,
         stationTiles,
         calendarFromTicks(state.startYear, state.ticks).year,
+        trackRenderer.tunnelEdges(),
       );
       updateMapSounds(
         state,
@@ -1788,6 +1873,7 @@ function main(): void {
             now,
             stationTiles,
             year,
+            trackRenderer.tunnelEdges(),
           ),
         );
         drawSignalBoxes(ctx, camera, viewportW, viewportH, state);
@@ -2137,7 +2223,8 @@ function main(): void {
             accepts: string[];
           } | null;
           runDays: (n: number) => void;
-          buildTrackPath: (path: number[]) => { ok: boolean; reason?: string };
+          /** Phase 114: `tunnel` bores through the hills the path runs over. */
+          buildTrackPath: (path: number[], tunnel?: boolean) => { ok: boolean; reason?: string };
           findBuildPath: (from: number, to: number) => number[] | null;
           setNodeRoute: (
             node: number,
@@ -2401,8 +2488,8 @@ function main(): void {
       getNodeRoutes: (node) =>
         routesAt(state.trackGraph, node).map(([a, b]) => [a, b] as [number, number]),
       findBuildPath: (from, to) => findBuildPath(state.map, from, to, currentYear(), {}),
-      buildTrackPath: (path) => {
-        const result = buildTrack(state, path);
+      buildTrackPath: (path, tunnel) => {
+        const result = buildTrack(state, path, undefined, tunnel);
         if (result.ok) invalidateAlongPath(path);
         return result.ok ? { ok: true } : { ok: false, reason: result.reason };
       },

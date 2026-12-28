@@ -37,6 +37,7 @@ import type { TrackEdge } from "../sim/track/types";
 import { ChunkCache } from "./chunkCache";
 import { drawChunkSnapped } from "./pixelSnap";
 import { buildTrackStrands, type LanePath, type Strand } from "./laneGeometry";
+import { drawPortal } from "./tunnels";
 
 const CHUNK_TILES = 16;
 type ZoomBucket = 1 | 0.5 | 0.25 | 0.125;
@@ -122,6 +123,8 @@ export class TrackRenderer {
   private strands: Strand[] | null = null;
   /** Tile-space centres of layout-rule breaks already in the graph (old saves, PLAN Phase 27 A). */
   private layoutMarkers: Array<[number, number]> | null = null;
+  /** Phase 114: the tunnel edges, for hiding the trains under the hill. */
+  private tunnels: TrackEdge[] | null = null;
 
   constructor(mapWidth: number, mapHeight: number, graph: TrackGraph) {
     this.mapWidth = mapWidth;
@@ -136,6 +139,7 @@ export class TrackRenderer {
     this.stationTiles = new Set();
     this.strands = null;
     this.layoutMarkers = null;
+    this.tunnels = null;
     this.cache.clear();
     this.farCache.clear();
   }
@@ -158,6 +162,7 @@ export class TrackRenderer {
   invalidateTiles(tiles: readonly number[]): void {
     this.strands = null;
     this.layoutMarkers = null;
+    this.tunnels = null;
     const buckets: ZoomBucket[] = [1, 0.5, 0.25, 0.125];
     const dropped = new Set<string>();
     for (const tile of tiles) {
@@ -175,6 +180,11 @@ export class TrackRenderer {
         }
       }
     }
+  }
+
+  tunnelEdges(): readonly TrackEdge[] {
+    this.tunnels ??= this.graph.allEdges().filter((e) => e.tunnel !== undefined);
+    return this.tunnels;
   }
 
   /** Number of chunk canvases currently cached (bounded by `TRACK_CHUNK_CACHE_MAX`) — exposed for
@@ -305,21 +315,26 @@ export class TrackRenderer {
       return canvas;
     }
 
+    // Phase 114: under the hill only a faint dashed line; the portals go on top at the end.
+    const bores = items.filter((i) => i.edge?.tunnel);
+    for (const item of bores) this.drawBore(frame, item);
+    const open = items.filter((i) => !i.edge?.tunnel);
+
     // Decks first, then ties, then rails, then catenary — so a neighbouring item never paints over
     // another's rails.
-    for (const item of items) {
+    for (const item of open) {
       if (item.edge?.bridge) this.drawBridgeDeck(frame, item);
     }
     if (tiesStyle) {
-      for (const item of items) {
+      for (const item of open) {
         if (!item.edge?.bridge) this.drawTies(frame, item);
       }
     }
     // Zoomed out, a line is a pixel or two wide: a pale edge keeps it readable on forest and rock.
-    if (bucket <= 0.25) for (const item of items) this.drawRails(frame, item, tiesStyle, true);
-    for (const item of items) this.drawRails(frame, item, tiesStyle);
+    if (bucket <= 0.25) for (const item of open) this.drawRails(frame, item, tiesStyle, true);
+    for (const item of open) this.drawRails(frame, item, tiesStyle);
     if (tiesStyle) {
-      for (const item of items) {
+      for (const item of open) {
         if (item.edge ? item.edge.electrified : item.strand.electrified) {
           this.drawCatenary(frame, item);
         }
@@ -344,8 +359,58 @@ export class TrackRenderer {
         );
       }
     }
+    for (const item of bores) this.drawPortals(frame, item.edge as TrackEdge);
 
     return canvas;
+  }
+
+  /** The line under the hill: faint dashes along each lane. */
+  private drawBore(f: Frame, item: DrawItem): void {
+    const { ctx, scale } = f;
+    const lane = item.strand.lane;
+    const s = paramsFor(item.sA, item.sB, RAIL_SAMPLE_TILES * 2);
+    ctx.save();
+    ctx.lineCap = "butt";
+    ctx.setLineDash([Math.max(3, 6 * scale), Math.max(3, 5 * scale)]);
+    for (const side of item.edge?.double ? [1, -1] : [0]) {
+      // a pale dash beside the dark one, so it reads on rock and on forest alike
+      for (const [color, shift] of [
+        ["rgba(245, 236, 210, 0.4)", 0.03],
+        ["rgba(38, 26, 16, 0.55)", -0.02],
+      ] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(0.8, 1.2 * scale);
+        ctx.beginPath();
+        s.forEach((v, i) => {
+          const c = lane.centerAt(v);
+          const [x, y] = offsetPoint(f, c.x, c.y, c.angle, side * lane.halfWidthAt(v) + shift);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawPortals(f: Frame, edge: TrackEdge): void {
+    const bore = edge.tunnel!;
+    for (const [inside, mouth, next] of [
+      [bore.inA, edge.a, edge.b],
+      [bore.inB, edge.b, edge.a],
+    ] as const) {
+      if (inside) continue;
+      const [x, y] = tileXY(mouth, this.mapWidth);
+      const [nx, ny] = tileXY(next, this.mapWidth);
+      drawPortal(
+        f.ctx,
+        (x + 0.5 - f.originX) * f.px,
+        (y + 0.5 - f.originY) * f.px,
+        Math.atan2(ny - y, nx - x),
+        Math.max(9, f.px),
+        edge.double,
+      );
+    }
   }
 
   /** Rails: each lane (at ±w(s)) gets its own rail pair; with `tiesStyle` off, one line per lane. */

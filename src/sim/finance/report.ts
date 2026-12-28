@@ -137,6 +137,7 @@ export function runningItems(p: DetailedPeriod): Item[] {
 
 export const BUILD_KEYS = [
   "b:track",
+  "b:tunnel",
   "b:station",
   "b:signal",
   "b:land",

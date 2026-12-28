@@ -54,6 +54,7 @@ export const financeStrings = {
     interest: "Interest",
     penalty: "Penalties",
     "b:track": "Track",
+    "b:tunnel": "Tunnels",
     "b:station": "Stations",
     "b:signal": "Signals & loops",
     "b:land": "Land",

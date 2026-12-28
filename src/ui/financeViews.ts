@@ -38,6 +38,7 @@ const ICONS: Record<string, IconName> = {
   interest: "finance",
   penalty: "warning",
   "b:track": "track",
+  "b:tunnel": "track",
   "b:station": "station",
   "b:signal": "signals",
   "b:land": "map",

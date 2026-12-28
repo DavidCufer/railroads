@@ -918,10 +918,11 @@ export function stationsForTrack(
   state: GameState,
   path: readonly number[],
   bridge?: BridgeType,
+  tunnel?: boolean,
 ): HandStations | null {
   if (path.length < 2) return null;
   const world = trialWorld(state);
-  const track = buildTrack(world, path, bridge);
+  const track = buildTrack(world, path, bridge, tunnel);
   if (!track.ok) return null;
   const { map } = state;
   const sites: HandStations["sites"] = [];
@@ -953,10 +954,11 @@ export function buildTrackWithStations(
   path: readonly number[],
   stations: HandStations,
   bridge?: BridgeType,
+  tunnel?: boolean,
 ): CommandResult {
   if (stations.total > state.cash) return { ok: false, reason: "cant-afford" };
   const run = (s: GameState): CommandResult => {
-    const track = buildTrack(s, path, bridge);
+    const track = buildTrack(s, path, bridge, tunnel);
     if (!track.ok) return track;
     let cost = track.cost;
     for (const site of stations.sites) {

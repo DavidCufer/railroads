@@ -13,6 +13,7 @@ import {
   GHOST_UPGRADE_COLOR,
 } from "./palette";
 import { directionIndex, directionSteps } from "../sim/track/graph";
+import { drawPortal } from "./tunnels";
 
 export type BuildMode = "track" | "double" | "electrify" | "bulldoze";
 
@@ -29,6 +30,8 @@ export interface GhostPreview {
    * them. When set, these are drawn instead of the raw drag path. */
   removeEdges?: ReadonlyArray<readonly [number, number]>;
   removeStationTiles?: readonly number[];
+  /** Phase 114: the tiles of each tunnel of the preview, portal to portal. */
+  tunnels?: ReadonlyArray<readonly number[]>;
 }
 
 function tileCenterWorld(tile: number, mapWidth: number): [number, number] {
@@ -100,6 +103,9 @@ export function drawBuildPreview(
       ctx.stroke();
     }
   }
+
+  if (preview.tunnels?.length)
+    drawTunnelGhost(ctx, camera, viewportW, viewportH, mapWidth, preview);
 
   // Endpoint dots.
   ctx.globalAlpha = 1;
@@ -195,6 +201,56 @@ function drawRemovalPreview(
     ctx.beginPath();
     ctx.arc(s.x, s.y, Math.max(10, 18 * camera.zoom), 0, Math.PI * 2);
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Phase 114: the underground stretches of the ghost — a dark dashed bore with a portal mark at each mouth. */
+function drawTunnelGhost(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  viewportW: number,
+  viewportH: number,
+  mapWidth: number,
+  preview: GhostPreview,
+): void {
+  const at = (tile: number): { x: number; y: number } => {
+    const [wx, wy] = tileCenterWorld(tile, mapWidth);
+    return camera.worldToScreen(wx, wy, viewportW, viewportH);
+  };
+  const width = Math.max(3, 5 * camera.zoom);
+  ctx.save();
+  for (const run of preview.tunnels ?? []) {
+    ctx.beginPath();
+    run.forEach((tile, i) => {
+      const s = at(tile);
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = GHOST_CASING_COLOR;
+    ctx.lineWidth = width + 3;
+    ctx.stroke();
+    ctx.setLineDash([width * 1.4, width]);
+    ctx.strokeStyle = modeColor(preview.mode, preview.ok);
+    ctx.lineWidth = width * 0.6;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const [mouth, next] of [
+      [run[0], run[1]],
+      [run[run.length - 1], run[run.length - 2]],
+    ] as number[][]) {
+      const a = at(mouth as number);
+      const b = at(next as number);
+      drawPortal(
+        ctx,
+        a.x,
+        a.y,
+        Math.atan2(b.y - a.y, b.x - a.x),
+        Math.max(20, 32 * camera.zoom),
+        false,
+      );
+    }
   }
   ctx.restore();
 }

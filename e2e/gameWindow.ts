@@ -90,7 +90,7 @@ export interface GameWindow {
     accepts: string[];
   } | null;
   runDays: (n: number) => void;
-  buildTrackPath: (path: number[]) => { ok: boolean; reason?: string };
+  buildTrackPath: (path: number[], tunnel?: boolean) => { ok: boolean; reason?: string };
   findBuildPath: (from: number, to: number) => number[] | null;
   setNodeRoute: (
     node: number,

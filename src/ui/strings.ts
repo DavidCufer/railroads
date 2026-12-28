@@ -156,6 +156,7 @@ export const strings = {
       "not-crossing": "A flyover needs two lines crossing straight over",
       "trains-turn-here": "Trains turn here: a flyover carries two straight lines",
       "flyover-here": "A flyover stands here",
+      "tunnel-here": "A tunnel runs under there: nothing can join or cross it",
       "cant-afford": "Not enough cash",
       "no-track-to-upgrade": "No single track to upgrade there",
       "overhaul-not-needed": "This locomotive is too young to need an overhaul",

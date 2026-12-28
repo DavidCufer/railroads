@@ -31,6 +31,7 @@ import {
 } from "../../data/economy";
 import {
   MAINTENANCE_BRIDGE,
+  MAINTENANCE_TUNNEL,
   MAINTENANCE_DOUBLE,
   MAINTENANCE_ELECTRIFIED_SURCHARGE,
   MAINTENANCE_SINGLE,
@@ -172,6 +173,7 @@ export function trackEdgeMonthlyCost(edge: TrackEdge, year: number): number {
   let base = edge.double ? MAINTENANCE_DOUBLE : MAINTENANCE_SINGLE;
   if (edge.electrified) base += MAINTENANCE_ELECTRIFIED_SURCHARGE;
   if (edge.bridge) base += MAINTENANCE_BRIDGE[edge.bridge];
+  if (edge.tunnel) base += MAINTENANCE_TUNNEL * (edge.double ? 1.6 : 1);
   return (
     base * (TRACK_LABOUR_SHARE * wageIndex(year) + (1 - TRACK_LABOUR_SHARE) * priceIndex(year))
   );

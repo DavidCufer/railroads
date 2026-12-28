@@ -8,6 +8,8 @@
  * jumping the water/river tiles in between (see track/cost.ts `spanTilesBetween`).
  */
 import { WORLD_SCALE } from "../../data/scale";
+import { DIAGONAL_FACTOR, TRACK_BASE_COST_PER_TILE } from "../../data/track";
+import { insideTunnel } from "./tunnels";
 import { DIRS8, inBounds, tileIndex } from "../map/grid";
 import { terrainAt } from "../map/terrain";
 import type { GameMap } from "../map/types";
@@ -52,6 +54,8 @@ export interface PathfindOptions {
   /** New-track mode (PLAN Phase 18 A): never route through a turn sharper than 45°, nor join existing
    * track at one (the build itself would be refused, see `findSharpSteps`). Station tiles are exempt. */
   respectTurns?: { graph: TrackGraph; stationTiles: ReadonlySet<number> };
+  /** Phase 114: price hills and mountains like plain ground, to find the straight way a tunnel could take. */
+  throughHills?: boolean;
   /** Extra tiles of margin around the start/goal bounding box the search may explore. */
   searchPadding?: number;
   /** Land prices (Phase 30A): the search then avoids dear land (city centres) like it avoids mountains. */
@@ -65,6 +69,11 @@ export interface PathfindOptions {
 interface Neighbor {
   tile: number;
   cost: number;
+}
+
+function rocky(map: GameMap, tile: number): boolean {
+  const t = terrainAt(map, tile % map.width, Math.floor(tile / map.width));
+  return t === "hills" || t === "mountain";
 }
 
 function candidateNeighbors(
@@ -126,10 +135,23 @@ function candidateNeighbors(
       options.respectTurns?.graph.hasEdge(tileIndex(map, x + dx, y), tileIndex(map, x, y + dy))
     )
       continue;
+    // Phase 114: new track neither joins nor crosses a tunnel underground.
+    const built = options.respectTurns?.graph;
+    if (
+      built &&
+      !built.hasEdge(tile, landing) &&
+      (insideTunnel(built, tile) || insideTunnel(built, landing))
+    )
+      continue;
     if (steps === 1) {
+      const hill =
+        options.throughHills &&
+        (rocky(map, tile) || rocky(map, landing)) &&
+        TRACK_BASE_COST_PER_TILE * 1.2 * (dx !== 0 && dy !== 0 ? DIAGONAL_FACTOR : 1);
       out.push({
         tile: landing,
-        cost: normalEdgeCost(map, tile, landing, ctx) + edgeLandCost(map, tile, landing, ctx),
+        cost:
+          (hill || normalEdgeCost(map, tile, landing, ctx)) + edgeLandCost(map, tile, landing, ctx),
       });
       continue;
     }

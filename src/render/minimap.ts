@@ -171,12 +171,14 @@ export class MiniMapRenderer {
     cctx.lineWidth = 1;
     cctx.beginPath();
     for (const edge of trackGraph.allEdges()) {
+      // Phase 114: a tunnel shows as a break in the line with a dot in it
+      const dim = edge.tunnel !== undefined;
       const ax = ((edge.a % map.width) / map.width) * w;
       const ay = (Math.floor(edge.a / map.width) / map.height) * h;
       const bx = ((edge.b % map.width) / map.width) * w;
       const by = (Math.floor(edge.b / map.width) / map.height) * h;
-      cctx.moveTo(ax, ay);
-      cctx.lineTo(bx, by);
+      cctx.moveTo(dim ? (ax + bx) / 2 - 0.5 : ax, dim ? (ay + by) / 2 : ay);
+      cctx.lineTo(dim ? (ax + bx) / 2 + 0.5 : bx, dim ? (ay + by) / 2 : by);
     }
     cctx.stroke();
 

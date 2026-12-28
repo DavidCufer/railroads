@@ -7305,3 +7305,31 @@ select {
 .fin-panel .panel-actions button {
   min-height: 44px;
 }
+
+/* Phase 114: tunnels */
+/* bridge, stations and tunnel together are wider than a phone: a second row then */
+.confirm-bar {
+  width: max-content;
+  max-width: min(100vw - 16px, 720px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.confirm-bar-ways {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--ink-900);
+  border-radius: var(--radius-m);
+}
+.confirm-bar .confirm-bar-way {
+  background: transparent;
+  color: var(--muted);
+  font: 600 var(--fs-s) var(--font-ui);
+  padding: 0 var(--gap-2);
+  white-space: nowrap;
+}
+.confirm-bar .confirm-bar-way.chosen {
+  background: var(--ink-700);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}

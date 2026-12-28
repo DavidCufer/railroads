@@ -56,6 +56,7 @@ import {
   type CostContext,
   type PathStep,
 } from "./track/cost";
+import { insideTunnel, planTunnels, withWholeTunnels, type TunnelSpan } from "./track/tunnels";
 import type { TrackEdge } from "./track/types";
 import { applyLayUp } from "./trains/layup";
 import { canPlaceStationAt, stationAtTile, stationCatchmentTiles } from "./stations/placement";
@@ -137,7 +138,8 @@ export type CommandReasonCode =
   | "not-junction"
   | "not-crossing"
   | "trains-turn-here"
-  | "flyover-here";
+  | "flyover-here"
+  | "tunnel-here";
 
 export type CommandResult = { ok: true; cost: number } | { ok: false; reason: CommandReasonCode };
 
@@ -186,6 +188,8 @@ export interface BuildPlan {
   /** Junction layout rules the build would break (PLAN Phase 27 A, `track/layout.ts`); non-empty makes the
    * plan invalid. The violation `kind` is also the refusal reason. */
   layoutViolations: LayoutViolation[];
+  /** Phase 114: the tunnels the build bores (only when they were asked for). */
+  tunnels: TunnelSpan[];
 }
 
 const onFlyover = (state: GameState, tile: number): boolean =>
@@ -197,6 +201,7 @@ export function computeBuildPlan(
   state: GameState,
   path: readonly number[],
   preferredBridgeType?: BridgeType,
+  tunnel = false,
 ): BuildPlan {
   if (path.length < 2)
     return {
@@ -208,8 +213,29 @@ export function computeBuildPlan(
       valid: false,
       sharpSteps: [],
       layoutViolations: [],
+      tunnels: [],
     };
-  const steps = evaluatePath(state.map, path, costContext(state), preferredBridgeType);
+  const ctx = costContext(state);
+  const steps = evaluatePath(state.map, path, ctx, preferredBridgeType);
+  const tunnels = tunnel
+    ? planTunnels(
+        {
+          map: state.map,
+          graph: state.trackGraph,
+          stationTiles: new Set(state.stations.map((st) => st.tile)),
+          year: ctx.year,
+          buildCostMult: ctx.buildCostMult,
+        },
+        path,
+      )
+    : [];
+  for (const span of tunnels)
+    span.steps.forEach((bore, k) => {
+      const s = steps[span.from + k] as PathStep;
+      const portals = (k === 0 ? 1 : 0) + (k === span.steps.length - 1 ? 1 : 0);
+      // under the hill no land is bought, only the ground at the two mouths
+      Object.assign(s, { cost: bore.cost, tunnel: bore.tunnel, land: (s.land * portals) / 2 });
+    });
   const toBuild = steps.filter((s) => !state.trackGraph.hasEdge(s.a, s.b));
   const sharpSteps = findSharpSteps(
     state.trackGraph,
@@ -227,12 +253,17 @@ export function computeBuildPlan(
     pathIsValid(steps) &&
     sharpSteps.length === 0 &&
     layoutViolations.length === 0 &&
-    !toBuild.some((s) => onFlyover(state, s.a) || onFlyover(state, s.b));
+    !toBuild.some((s) => onFlyover(state, s.a) || onFlyover(state, s.b)) &&
+    !toBuild.some((s) => inTunnel(state, s));
   const land = toBuild.reduce((sum, s) => sum + s.land, 0);
   const landGrant = landGrantFor(state, land);
   const cost = toBuild.reduce((sum, s) => sum + s.cost, 0) + land - landGrant;
-  return { steps, toBuild, cost, land, landGrant, valid, sharpSteps, layoutViolations };
+  return { steps, toBuild, cost, land, landGrant, valid, sharpSteps, layoutViolations, tunnels };
 }
+
+/** A new step that would join, cross or meet a tunnel underground. */
+const inTunnel = (state: GameState, s: PathStep): boolean =>
+  insideTunnel(state.trackGraph, s.a) || insideTunnel(state.trackGraph, s.b);
 
 export interface UpgradePlan {
   edges: TrackEdge[];
@@ -252,8 +283,9 @@ export function computeUpgradePlan(state: GameState, path: readonly number[]): U
     if (!edge) return { edges: [], cost: 0, valid: false };
     if (!edge.double) edges.push(edge);
   }
-  const cost = edges.reduce((sum, e) => sum + doubleUpgradeCost(e), 0);
-  return { edges, cost, valid: true };
+  const all = withWholeTunnels(state.trackGraph, edges).filter((e) => !e.double);
+  const cost = all.reduce((sum, e) => sum + doubleUpgradeCost(e), 0);
+  return { edges: all, cost, valid: true };
 }
 
 export interface BulldozePlan {
@@ -277,7 +309,7 @@ export function computeBulldozePlan(state: GameState, path: readonly number[]): 
   const indexOf = new Map<number, number>();
   path.forEach((tile, i) => indexOf.set(tile, i));
   const seen = new Set<string>();
-  const edges: TrackEdge[] = [];
+  const run: TrackEdge[] = [];
   path.forEach((tile, i) => {
     for (const n of state.trackGraph.neighborsOf(tile)) {
       const j = indexOf.get(n);
@@ -291,10 +323,11 @@ export function computeBulldozePlan(state: GameState, path: readonly number[]): 
       const key = `${edge.a}|${edge.b}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push(edge);
+      run.push(edge);
     }
   });
-  if (edges.length === 0) return none;
+  if (run.length === 0) return none;
+  const edges = withWholeTunnels(state.trackGraph, run);
   const removedAt = new Map<number, number>();
   for (const e of edges) {
     removedAt.set(e.a, (removedAt.get(e.a) ?? 0) + 1);
@@ -346,14 +379,16 @@ export function buildTrack(
   state: GameState,
   path: readonly number[],
   preferredBridgeType?: BridgeType,
+  tunnel = false,
 ): CommandResult {
   if (path.length < 2) return { ok: false, reason: "no-path" };
-  const plan = computeBuildPlan(state, path, preferredBridgeType);
+  const plan = computeBuildPlan(state, path, preferredBridgeType, tunnel);
   if (plan.sharpSteps.length > 0) return { ok: false, reason: "sharpTurn" };
   if (plan.layoutViolations.length > 0)
     return { ok: false, reason: (plan.layoutViolations[0] as LayoutViolation).kind };
   if (plan.toBuild.some((s) => onFlyover(state, s.a) || onFlyover(state, s.b)))
     return { ok: false, reason: "flyover-here" };
+  if (plan.toBuild.some((s) => inTunnel(state, s))) return { ok: false, reason: "tunnel-here" };
   if (!plan.valid) return { ok: false, reason: "blocked" };
   if (plan.cost > state.cash) return { ok: false, reason: "cant-afford" };
 
@@ -374,6 +409,7 @@ export function buildTrack(
       bridgeSpan: step.bridgeSpan,
       cost: step.cost,
       laid: costContext(state).year,
+      ...(step.tunnel ? { tunnel: step.tunnel } : {}),
     };
     state.trackGraph.addEdge(edge);
   }
@@ -387,6 +423,12 @@ export function buildTrack(
   spendLandGrant(state, plan.landGrant);
   addExpense(state, "construction", plan.cost, "b:track");
   noteShare(state, "b:track", "b:land", plan.land - plan.landGrant);
+  noteShare(
+    state,
+    "b:track",
+    "b:tunnel",
+    plan.toBuild.reduce((sum, s) => sum + (s.tunnel ? s.cost : 0), 0),
+  );
   if (plan.toBuild.length > 0) state.trackVersion++;
   // Phase 45: a town that wants a connection refunds its share of the track built towards it
   const subsidy = contractSubsidy(state, plan.toBuild, plan.cost);
@@ -611,8 +653,9 @@ export function computeElectrifyPlan(state: GameState, path: readonly number[]):
     if (!edge) return { edges: [], cost: 0, valid: false };
     if (!edge.electrified) edges.push(edge);
   }
-  const cost = edges.reduce((sum, e) => sum + electrifyCost(e, ctx), 0);
-  return { edges, cost, valid: true };
+  const all = withWholeTunnels(state.trackGraph, edges).filter((e) => !e.electrified);
+  const cost = all.reduce((sum, e) => sum + electrifyCost(e, ctx), 0);
+  return { edges: all, cost, valid: true };
 }
 
 /** Electrifies existing track along `path` (Electrify mode drag). Edges already electrified are
