@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 
 /** Phone-sized viewport (SPEC §10.1: "~800×360 CSS px") — the drag-to-build UX is the core
  * touch interaction this phase adds, so every screenshot here is taken at that size. */
@@ -41,7 +42,7 @@ async function tileScreenPoint(
 }
 
 async function selectTool(page: Page, name: "Track" | "Double" | "Bulldoze"): Promise<void> {
-  await page.getByRole("button", { name, exact: true }).click();
+  await pickTool(page, name);
 }
 
 /** Drags from tile (x1,y1) to (x2,y2) and releases — does not confirm. */

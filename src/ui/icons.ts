@@ -15,6 +15,7 @@ import { CARGO, type CargoType } from "../data/cargo";
 
 export type IconName =
   | "track"
+  | "line"
   | "doubleTrack"
   | "electrify"
   | "station"
@@ -100,6 +101,7 @@ const STROKE =
 
 const ICONS: Record<IconName, string> = {
   track: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="21" y2="16"/><line x1="6" y1="6" x2="6" y2="18"/><line x1="11" y1="6" x2="11" y2="18"/><line x1="16" y1="6" x2="16" y2="18"/></svg>`,
+  line: `<svg viewBox="0 0 24 24" ${STROKE}><circle cx="5.5" cy="18.5" r="3" fill="currentColor"/><circle cx="18.5" cy="5.5" r="3" fill="currentColor"/><path d="M8 17c6-1 2-9 8-10"/></svg>`,
   doubleTrack: `<svg viewBox="0 0 24 24" ${STROKE}><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>`,
   electrify: `<svg viewBox="0 0 24 24" ${STROKE} stroke-linejoin="round"><polygon points="13,2 5,14 11,14 9,22 19,10 12,10"/></svg>`,
   station: `<svg viewBox="0 0 24 24" ${STROKE}><path d="M3 9 L12 3 L21 9"/><line x1="5" y1="9" x2="5" y2="20"/><line x1="19" y1="9" x2="19" y2="20"/><line x1="3" y1="20" x2="21" y2="20"/><line x1="12" y1="9" x2="12" y2="20"/></svg>`,

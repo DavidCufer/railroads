@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 
 /** Phase 114: the Signals tool, the works department, signal boxes, flyovers and semaphores on a phone screen. */
 test.use({ deviceScaleFactor: 2 });
@@ -100,8 +101,7 @@ async function tapTile(page: Page, x: number, y: number): Promise<void> {
   await page.mouse.click(p.x, p.y);
 }
 
-const tool = (page: Page, name: string): Promise<void> =>
-  page.getByRole("button", { name, exact: true }).click();
+const tool = pickTool;
 
 test("the Station tool places a station with no popup", async ({ page }) => {
   await setup(page);

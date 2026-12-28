@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 import { addTowns } from "./addTowns";
 
 /** Phase 55: overtaking at a passing loop, building it with the Signals tool, Info text that stays, the Main menu row. */
@@ -46,7 +47,7 @@ test("the Signals tool builds a passing loop; an express passes a local held in 
   page,
 }) => {
   const { tiles, y } = await flatLine(page);
-  await page.getByRole("button", { name: "Signals", exact: true }).click();
+  await pickTool(page, "Signals");
   const loopX = 42;
   const p = await page.evaluate(({ x, y }) => window.__game!.tileScreenPoint(x, y), {
     x: loopX,

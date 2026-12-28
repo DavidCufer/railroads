@@ -19,6 +19,8 @@ export interface BuildDragHandlers {
   /** `committed` is true on a normal release (show confirm bar / quick build), false if the drag
    * was cancelled (e.g. a second finger touched down). */
   onEnd: (committed: boolean) => void;
+  /** Phase 114 (Line tool): only drags that start where this says yes are the tool's; others pan the map and taps reach `onTap`. */
+  claim?: (canvasX: number, canvasY: number) => boolean;
 }
 
 const WHEEL_ZOOM_SPEED = 0.0015;
@@ -108,9 +110,14 @@ export class CameraInput {
     this.velocity.y = 0;
 
     if (this.pointers.size === 1) {
-      if (this.buildMode && this.isBuildButton(e) && this.buildHandlers) {
+      const local = this.canvasLocal(e);
+      if (
+        this.buildMode &&
+        this.isBuildButton(e) &&
+        this.buildHandlers &&
+        (this.buildHandlers.claim?.(local.x, local.y) ?? true)
+      ) {
         this.buildDragPointerId = e.pointerId;
-        const local = this.canvasLocal(e);
         this.buildHandlers.onStart(local.x, local.y);
         return;
       }

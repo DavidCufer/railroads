@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 
 /** Phase 41: visible causes (bridge weight), warnings, era start, chain bottlenecks, honest chain pay. */
 test.use({ deviceScaleFactor: 2 });
@@ -225,7 +226,7 @@ test("a single-track jam goes to News without a toast, and the Signals tool buil
   await expect(page.locator(".panel")).toContainText(/share a single line near|Traffic jam near/);
   await expect(page.locator(".panel")).not.toContainText("tap to build");
   await page.locator(".panel-close").click();
-  await page.getByRole("button", { name: "Signals", exact: true }).click();
+  await pickTool(page, "Signals");
   const p = await page.evaluate((tile) => {
     const game = window.__game!;
     const w = game.getMap().width;

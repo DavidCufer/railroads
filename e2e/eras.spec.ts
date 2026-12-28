@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import "./gameWindow";
+import { pickTool } from "./tools";
 
 /** Phone-sized viewport (SPEC §10.1: "~800×360 CSS px"), matching earlier phases' e2e specs. */
 const PHONE_VIEWPORT = { width: 800, height: 360 };
@@ -41,7 +42,7 @@ async function tileScreenPoint(
 }
 
 async function selectTool(page: Page, name: "Track" | "Electrify" | "Info"): Promise<void> {
-  await page.getByRole("button", { name, exact: true }).click();
+  await pickTool(page, name);
 }
 
 async function dragTo(

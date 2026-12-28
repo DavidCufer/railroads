@@ -42,6 +42,10 @@ interface UndoEntry {
   /** Stored routes of the nodes the build touched; undefined where the node had none stored. */
   routes: Array<[number, string[] | undefined]>;
   added: Array<{ station: Station; look: string }>;
+  /** Phase 114: stations of before that the build added something to, as they were. */
+  changed: Array<{ station: Station; before: StationLook; look: string }>;
+  /** Phase 114: trains the build bought (the Line tool). They go back too, until one has earned a fare. */
+  trains: number[];
   removed: RemovedStation[];
   washouts: GameState["washouts"];
   /** Signal boxes and flyovers built and taken down. */
@@ -78,6 +82,8 @@ function lookOf(st: Station): string {
   return `${st.type}|${st.hasEngineShed}|${st.hasWaterTower}|${st.improvements.join(",")}`;
 }
 
+type StationLook = Pick<Station, "hasEngineShed" | "hasWaterTower" | "improvements">;
+
 const sameTrack = (x: TrackEdge, y: TrackEdge): boolean =>
   x.double === y.double &&
   x.electrified === y.electrified &&
@@ -103,6 +109,18 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
   );
   const washouts = [...state.washouts];
   const works = [...(state.interlockings ?? [])];
+  const looks = new Map(
+    stations.map((st) => [
+      st,
+      {
+        hasEngineShed: st.hasEngineShed,
+        hasWaterTower: st.hasWaterTower,
+        improvements: [...st.improvements],
+        text: lookOf(st),
+      },
+    ]),
+  );
+  const trains = new Set(state.trains.map((t) => t.id));
   const money = moneyOf(state);
   const paid = new Map(state.contracts.active.map((c) => [c.id, c.paid ?? 0]));
 
@@ -131,7 +149,21 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
     removed: works.filter((i) => !worksNow.includes(i)),
   };
   const worksTouched = worksChange.added.length + worksChange.removed.length > 0;
-  if (changed.length === 0 && added.length === 0 && removed.length === 0 && !worksTouched)
+  const bought = state.trains.filter((t) => !trains.has(t.id)).map((t) => t.id);
+  const altered = state.stations.flatMap((station) => {
+    const was = looks.get(station);
+    if (!was || was.text === lookOf(station)) return [];
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the text is left out of what is restored
+    const { text, ...before } = was;
+    return [{ station, before, look: lookOf(station) }];
+  });
+  if (
+    changed.length === 0 &&
+    added.length === 0 &&
+    removed.length === 0 &&
+    bought.length === 0 &&
+    !worksTouched
+  )
     return result; // dragged over old track
 
   const moneyNow = moneyOf(state);
@@ -144,6 +176,8 @@ export function recordBuild(state: GameState, run: () => CommandResult): Command
       .filter((n) => routes.get(n)?.join() !== routesNow.get(n)?.join())
       .map((n) => [n, routes.get(n)]),
     added: added.map((station) => ({ station, look: lookOf(station) })),
+    changed: altered,
+    trains: bought,
     removed,
     washouts: washouts.filter((w) => !state.washouts.includes(w)),
     works: worksChange,
@@ -175,7 +209,10 @@ function lastEntry(state: GameState): UndoEntry | null {
     entry.version === state.trackVersion &&
     state.ticks - entry.tick <= UNDO_DAYS * HOURS_PER_DAY &&
     entry.marks === marksOf(state) &&
-    entry.added.every((s) => state.stations.includes(s.station) && lookOf(s.station) === s.look) &&
+    [...entry.added, ...entry.changed].every(
+      (s) => state.stations.includes(s.station) && lookOf(s.station) === s.look,
+    ) &&
+    entry.trains.every((id) => state.trains.some((t) => t.id === id && t.lifetimeRevenue === 0)) &&
     entry.works.added.every((i) => state.interlockings?.includes(i)) &&
     entry.edges.every(({ after }) => {
       const live = after && state.trackGraph.getEdge(after.a, after.b);
@@ -198,6 +235,7 @@ function blocker(state: GameState, entry: UndoEntry): CommandReasonCode | null {
   const tiles = new Set(entry.added.map((s) => s.station.tile));
   const ids = new Set(entry.added.map((s) => s.station.id));
   for (const t of state.trains) {
+    if (entry.trains.includes(t.id)) continue;
     if (t.orders.some((o) => ids.has(o.stationId))) return "station-in-use";
     if (tiles.has(t.route[t.routeIndex] as number)) return "train-on-track";
     if (t.inYardOf !== undefined && ids.has(t.inYardOf)) return "train-on-track";
@@ -253,6 +291,12 @@ export function undoLast(state: GameState): UndoResult {
     graph.setExplicitRoutes(node, new Set(keys));
   }
 
+  for (const id of entry.trains)
+    state.trains.splice(
+      state.trains.findIndex((t) => t.id === id),
+      1,
+    );
+  for (const { station, before } of entry.changed) Object.assign(station, before);
   for (const { station } of entry.added) {
     state.stations.splice(state.stations.indexOf(station), 1);
     state.stationEconomy.delete(station.id);
