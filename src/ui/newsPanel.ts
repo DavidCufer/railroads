@@ -31,6 +31,8 @@ import { worksStrings } from "./worksStrings";
 import { diagnoseJam } from "./jamDiagnosis";
 import { openTrainListPanel, openTrainPanel } from "./trainPanels";
 import { strings } from "./strings";
+import { loadSettings } from "./settings";
+import { recordValue, story } from "./storyStrings";
 import { nearestStationName } from "./placeNames";
 
 function trainName(state: GameState, trainId: number): string {
@@ -143,6 +145,13 @@ export function formatNewsItem(state: GameState, item: NewsItem): string {
       return strings.news.kinds.competition[item.mode];
     case "board":
       return strings.news.kinds.board;
+    case "record":
+      return story.records.news(
+        item.record,
+        item.trainName,
+        recordValue(item.record, item.value, loadSettings().units),
+        item.place,
+      );
     case "rival":
       return `${rivalHeadline(state, item)}. ${rivalSub(state, item)}`;
     case "townEvent":
@@ -232,6 +241,7 @@ const NEWS_ICONS: Record<NewsItem["kind"], { icon: IconName; tone: Tone }> = {
   board: { icon: "goals", tone: "brass" },
   townEvent: { icon: "city", tone: "go" },
   rival: { icon: "goals", tone: "brass" },
+  record: { icon: "trophy", tone: "brass" },
 };
 
 /** Good and neutral news does not come with the red edge of trouble (Phase 111). */

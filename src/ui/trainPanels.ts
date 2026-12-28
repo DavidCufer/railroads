@@ -63,6 +63,7 @@ import { meter, pips } from "./components/meter";
 import { section } from "./components/section";
 import { statRow, statTile } from "./components/statTile";
 import { tabs } from "./components/tabs";
+import { careerSection, recordStar, trainTitle } from "./trainStory";
 import { cargoUsableOnMap } from "../sim/economy/longHaulPay";
 import { consistBuilder } from "./consistBuilder";
 import { formatMoney } from "./format";
@@ -718,6 +719,7 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
           ),
         ),
         section(p.load, [...cargoLoadRows(t), loadHint(t)]),
+        careerSection(state, t),
       );
     }
 
@@ -770,7 +772,7 @@ export function openTrainPanel(container: HTMLElement, state: GameState, trainId
     const glyph = loco ? wheelGlyphEl(loco) : null;
 
     openPanel(container, {
-      title: train.name,
+      title: trainTitle(container, state, train, () => render()),
       subtitle: h(
         "span",
         { className: "train-subtitle" },
@@ -1120,6 +1122,7 @@ export function openTrainListPanel(
                     "span",
                     { className: "train-list-line" },
                     h("span", { className: "train-list-text" }, t.name),
+                    recordStar(state, t.id),
                     h(
                       "span",
                       {

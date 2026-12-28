@@ -45,6 +45,7 @@ import { pushNews } from "../news";
 import { nextFloat, nextInt } from "../rng";
 import type { GameState } from "../state";
 import type { Train } from "./types";
+import { recordBreakdown } from "../records";
 import { calendarFromTicks, HOURS_PER_DAY } from "../time";
 
 /** Years since the model was introduced (a locomotive bought in 1850 of a 1838 model is 12 years on the market). */
@@ -148,6 +149,7 @@ export function startBreakdown(state: GameState, train: Train, days: number): vo
   state.cash -= cost.total;
   addExpense(state, "breakdownRepairs", cost.total);
   recordTrainRepair(train, cost.total);
+  recordBreakdown(train);
   pushNews(state, { kind: "breakdown", trainId: train.id });
 }
 

@@ -31,7 +31,7 @@ export interface TopBarHandlers {
 
 export interface TopBarController {
   root: HTMLElement;
-  update: (calendar: Calendar, cash: number) => void;
+  update: (calendar: Calendar, cash: number, dateSuffix?: string) => void;
   /** Number of trains needing attention; the chip hides at 0. */
   setStuckCount: (count: number) => void;
 }
@@ -151,8 +151,8 @@ export function createTopBar(container: HTMLElement, handlers: TopBarHandlers): 
       stuckCount.textContent = String(count);
       stuckEl.setAttribute("aria-label", strings.topBar.stuck(count));
     },
-    update: (calendar, cash) => {
-      dateEl.textContent = formatDate(calendar);
+    update: (calendar, cash, dateSuffix = "") => {
+      dateEl.textContent = formatDate(calendar) + dateSuffix;
       cashAmount.textContent = formatMoney(cash);
       const tone = lastCash === null ? null : cashFlashTone(lastCash, cash);
       lastCash = cash;

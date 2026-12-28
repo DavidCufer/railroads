@@ -20,6 +20,8 @@ import type { RivalState } from "../sim/rival/types";
 import type { Interlocking, WorksState } from "../sim/works/types";
 import type { TownEventsState } from "../sim/townEvents";
 import type { ScenarioRun } from "../sim/scenario";
+import type { CharterState } from "../sim/charter";
+import type { RecordBook } from "../sim/records";
 import type { HistoryState } from "../sim/history";
 import type { RegionId } from "../sim/regions";
 import type { PendingCityFounding } from "../sim/regions";
@@ -171,6 +173,11 @@ interface SerializedGameStateBase<TTrain> {
   interlockings?: Interlocking[];
   /** Added in Phase 109 without a version bump: absent = a game from before maps had their own rate level (1). */
   rateLevel?: number;
+  /** Added in Phase 114 without a version bump: all absent in older saves. */
+  charter?: CharterState;
+  records?: RecordBook;
+  moments?: string[];
+  frontPageYear?: number;
   /** Added in Phase 46 without a version bump: absent = not a scenario game. */
   scenario?: ScenarioRun;
   /** Added in Phase 46 without a version bump: absent in older saves, whose history starts at load. */

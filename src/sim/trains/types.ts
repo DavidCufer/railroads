@@ -2,6 +2,7 @@
  * and mutates it lives in this directory (route.ts, blocks.ts, movement.ts); renderers and UI only
  * read it. */
 import type { RepairCrew } from "./repairCrew";
+import type { TrainCareer } from "../records";
 import type { CargoType } from "../../data/cargo";
 import type { PassengerLot } from "../state";
 
@@ -269,6 +270,8 @@ export interface Train {
   loadMonth?: Partial<Record<string, [number, number]>>;
   /** Phase 74: average load (0..1) per cargo over the last `LOAD_HISTORY_MONTHS` months, oldest first. */
   loadHistory?: Partial<Record<string, number[]>>;
+  /** Phase 114: the train's story (src/sim/records.ts). Absent until it first leaves a stop. */
+  career?: TrainCareer;
   /** Per-train revenue and running costs (PLAN Phase 24A). */
   profit: TrainProfit;
   /** Cached fractional (tile-space) position at the start and end of the most recent tick, for the

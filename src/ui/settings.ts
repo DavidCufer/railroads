@@ -15,6 +15,8 @@ export interface Settings {
   /** The soundtrack, apart from the effects. */
   music: SoundLevel;
   grid: boolean;
+  /** Phase 114: big moments stop the game with a newspaper page. */
+  frontPages: boolean;
   /** A CSS scale factor applied to the whole `#ui` overlay. */
   uiScale: number;
 }
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: "normal",
   music: "normal",
   grid: false,
+  frontPages: true,
   uiScale: 1,
 };
 
@@ -49,6 +52,8 @@ export function loadSettings(): Settings {
       music: SOUND_LEVELS.includes(parsed.music as SoundLevel)
         ? (parsed.music as SoundLevel)
         : DEFAULT_SETTINGS.music,
+      frontPages:
+        typeof parsed.frontPages === "boolean" ? parsed.frontPages : DEFAULT_SETTINGS.frontPages,
       grid: typeof parsed.grid === "boolean" ? parsed.grid : DEFAULT_SETTINGS.grid,
       uiScale:
         typeof parsed.uiScale === "number" &&

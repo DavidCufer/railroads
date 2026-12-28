@@ -194,6 +194,11 @@ import { deserializeGameState } from "./save/serialize";
 import { createStatusBanner } from "./ui/statusBanner";
 import { openGameOver } from "./ui/gameOver";
 import { openScenarioEnd } from "./ui/scenarioEnd";
+import { createFrontPages } from "./ui/frontPage";
+import { openCharterEnd } from "./ui/charterUi";
+import { story } from "./ui/storyStrings";
+import { closeCharter, charterStanding, charterYearsLeft } from "./sim/charter";
+import { recordCharterStars } from "./save/profile";
 import { openHistoryScreen } from "./ui/historyScreen";
 import { openAchievementsScreen } from "./ui/achievementsScreen";
 import { achievementName } from "./ui/historyStrings";
@@ -449,9 +454,75 @@ function main(): void {
     });
   }
 
+  /** Phase 114: front pages (src/ui/frontPage.ts). Debug pages have them only when asked (`frontPages=1`), so scripted
+   * games are never stopped by one. */
+  const frontPagesOn = (): boolean =>
+    loadSettings().frontPages &&
+    (!DEBUG || new URLSearchParams(window.location.search).get("frontPages") === "1");
+  /** Fingers on the screen. A first finger starts over: an element removed mid-touch never reports its release. */
+  const pointersDown = new Set<number>();
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.isPrimary) pointersDown.clear();
+      pointersDown.add(e.pointerId);
+    },
+    true,
+  );
+  for (const type of ["pointerup", "pointercancel"] as const)
+    window.addEventListener(type, (e) => pointersDown.delete(e.pointerId), true);
+  const frontPages = createFrontPages(ui, {
+    state: () => state,
+    enabled: frontPagesOn,
+    busy: () =>
+      pointersDown.size > 0 ||
+      isPanelOpen() ||
+      dragState !== null ||
+      stationPickHandler !== null ||
+      stationPlacementOpen ||
+      isConfirmBarOpen() ||
+      document.querySelector(
+        ".sheet, .overlay-screen, .modal-scrim, .game-over, .new-engine-scrim, .chooser, .hint-card, " +
+          ".title-screen, .rule-picker-scrim, #intro:not(.intro-gone)",
+      ) !== null,
+    getSpeed: () => loop.getSpeed(),
+    setSpeed: (speed) => loop.setSpeed(speed as GameSpeed),
+  });
+
+  /** Phase 114: the Charter's closing page, once, when the fifteenth year is over. */
+  let charterEnd: HTMLElement | null = null;
+  function showCharterEndOnce(): void {
+    const result = state.charter?.result;
+    if (charterEnd || !result || result.seen || dragState || pointersDown.size > 0) return;
+    closePanel(true);
+    closeSheet();
+    frontPages.reset();
+    pauseForDialog();
+    recordCharterStars(state.regionId ?? "random", result.stars);
+    play("fanfare");
+    const done = (): void => {
+      closeCharter(state);
+      charterEnd?.remove();
+      charterEnd = null;
+    };
+    charterEnd = openCharterEnd(ui, state, {
+      onPlayOn: () => {
+        done();
+        resumeAfterDialog();
+      },
+      onNewGame: () => {
+        done();
+        openMainMenu();
+      },
+    });
+  }
+
   function applyState(newState: GameState): void {
     state = newState;
     scenarioEndShown = false;
+    frontPages.reset();
+    charterEnd?.remove();
+    charterEnd = null;
     seenAchievements = new Set(Object.keys(state.history.achievements));
     for (const id of seenAchievements) recordAchievement(id, todayIso());
     camera.setMapSize(state.map.width, state.map.height);
@@ -1481,7 +1552,8 @@ function main(): void {
           announceNewEngine(ui, item.locoId, () => openRosterSheet(ui, state));
         } else if (item.kind === "rival") {
           const at = newsFocusTile(state, item);
-          if (item.event !== "tookOver")
+          // the end of the rival is a front page of its own
+          if (item.event !== "tookOver" && !(item.event === "bought" && frontPagesOn()))
             showRivalHeadline(ui, state, item, () => (at ? focusTile(at) : openRival()));
         } else if (item.kind === "addTrain" && showHintCard(ui, formatNewsItem(state, item))) {
           // Phase 47: the first "add a train" hint is a card, not a toast (it stays in News as well).
@@ -1498,9 +1570,11 @@ function main(): void {
                   )
               : item.kind === "board"
                 ? () => openBoardPanel(ui, state)
-                : at
-                  ? () => focusTile(at)
-                  : undefined;
+                : item.kind === "record"
+                  ? () => showTrainPanel(item.trainId)
+                  : at
+                    ? () => focusTile(at)
+                    : undefined;
           // Phase 114: jams and the works department's lines are quiet (the map marks them, News lists them)
           if (item.kind === "works") {
             refreshStationTiles();
@@ -1517,7 +1591,7 @@ function main(): void {
       rivalButton.refresh(state);
     }
 
-    if (state.pendingGoalCelebrations.length > 0 && !isPanelOpen()) {
+    if (state.pendingGoalCelebrations.length > 0 && !isPanelOpen() && !frontPagesOn()) {
       const goal = state.pendingGoalCelebrations.shift();
       if (goal) {
         openGoalCelebration(ui, state, goal);
@@ -1531,6 +1605,11 @@ function main(): void {
       setYearReportBadge(reportYear);
       syncBoardBadge(state);
       showToast(ui, strings.yearlyReport.toast(reportYear));
+      const yearsLeft = charterYearsLeft(state);
+      if (yearsLeft !== null) {
+        const met = charterStanding(state).filter((c) => c.met).length;
+        showToast(ui, story.charter.yearly(met, yearsLeft));
+      }
     }
   }
 
@@ -1770,11 +1849,18 @@ function main(): void {
       fps.sampleRenderDuration(performance.now() - renderStart);
 
       const calendar = calendarFromTicks(state.startYear, state.ticks);
-      topBar.update(calendar, state.cash);
+      const yearsLeft = charterYearsLeft(state);
+      topBar.update(
+        calendar,
+        state.cash,
+        yearsLeft === null ? "" : story.charter.dateSuffix(yearsLeft),
+      );
       topBar.setStuckCount(stuckTrains(state).length);
       statusBanner.update(state);
       showGameOverOnce();
       showScenarioEndOnce();
+      showCharterEndOnce();
+      frontPages.frame();
       announceAchievements();
 
       if (DEBUG && debugOverlay) {
@@ -1841,7 +1927,11 @@ function main(): void {
         onMainMenu: () => openMainMenu(),
         onOpenRoster: () => openRosterSheet(ui, state),
         onOpenHelp: () => openHelpPanel(ui),
-        onOpenHistory: () => openHistoryScreen(ui, state),
+        onOpenHistory: () =>
+          openHistoryScreen(ui, state, (trainId) => {
+            closePanel();
+            showTrainPanel(trainId);
+          }),
         onOpenAchievements: () => openAchievementsScreen(ui, state),
       }),
   });
@@ -1950,6 +2040,7 @@ function main(): void {
             region?: RegionId;
             difficulty?: Difficulty;
             rival?: boolean;
+            charter?: boolean;
           }) => void;
           /** Debug (Phase 46): starts a scenario by id. */
           startScenario: (id: string) => void;
@@ -2179,6 +2270,7 @@ function main(): void {
             ...(options.startYear !== undefined ? { startYear: options.startYear } : {}),
             ...(options.difficulty !== undefined ? { difficulty: options.difficulty } : {}),
             ...(options.rival ? { rival: true } : {}),
+            ...(options.charter ? { charter: true } : {}),
           });
           return;
         }
