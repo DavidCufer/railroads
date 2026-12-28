@@ -8229,3 +8229,18 @@ Rules: SPEC §11g; numbers: `src/data/rival.ts`; whole games against it: `npx ts
   small company. First versions were too weak (it stopped after one line), then twenty times too rich a train.
 - **Without a rival** games are the same to the last figure (four years of us-west and a random map compared with main by the hash of the save).
 - Checks: typecheck and lint clean; unit tests 1097 passed, 1 skipped; e2e 168 + 167 passed.
+
+## 2026-12-28 — Phase 114: many hands (branch `claude/eager-gauss-1sv8dq`, on top of `claude/rival-trial`; not in `main`)
+
+**Built**, one worker agent per role, each piece reviewed and merged by hand: soundtrack (`src/audio/music`), Line tool (`src/sim/linePlan.ts`, `src/ui/lineTool.ts`), signal boxes, flyovers, moving
+semaphores and the works department (`src/sim/works`), tunnels (`src/sim/track/tunnels.ts`), Finance in three layers (`src/sim/finance/{books,report}.ts`, `src/ui/finance*.ts`), panels, map and HUD
+(faults of `docs/explore/ideas-114.md`), named trains, front pages and the Charter (`src/sim/charter.ts`), and a rival that plans (`src/sim/rival`).
+
+**Whole games against the rival** (`tools/bench/rival.ts`, good player, Normal, Crane unless said; worth in $M, you / rival, year 10; seed 5 on the real maps):
+us-west 11.0 / 7.7 (rival ahead from year 14), us-east 28.2 / 11.3, gb 34.2 / 23.5, central-eu 15.4 / 18.5 (rival ahead from year 3 to 12), us-west Hard against Stahl 4.6 / 8.4.
+Random maps, seeds 1-4: 7.0 / 12.7, 8.3 / 14.4, 8.4 / 20.6, 4.2 / 8.3; against Vane 7.7 / 10.2, 8.7 / 8.5, 8.5 / 14.9, 4.8 / 8.7.
+On random seed 5 the rival reached four times the player's worth by year 8 and its bid could not be answered. So on Normal a bid now asks the player to grow by a quarter in two years, and no new one comes for four.
+The bench player, which knows nothing of bids, still loses that game.
+
+**Open:** no person has played it, on a phone or otherwise, or listened to the music. The rival is stronger on random maps than on real ones. Flyovers and signal boxes earn little for their price.
+Neither the Line tool nor Quick build offers tunnels. The Charter's targets rest on few games, those for Easy and Hard on none; with a rival, "worth more than the rival" is hard on random maps.

@@ -1230,8 +1230,8 @@ nothing in the game changes. Numbers: `src/data/rival.ts`; rules: `src/sim/rival
 - **Worth** of either company: net worth and three years of operating profit.
 - **Its shares:** from its third year its owners sell in quarters at a quarter of its worth and 15 %. A quarter pays its part of 60 % of the rival's profit. With all four its lines,
   stations and trains become the player's (lines with more than one train as double track). A line that finds no legal way in beside the player's track is sold for half its cost.
-- **Its bid:** from its sixth or seventh year, if it is worth 2.1 (Vane) or 2.5 times the player. The player has two years to get above half its worth or to own two quarters; else the
-  company is sold and the game is over. Never on Easy.
+- **Its bid:** from its sixth or seventh year, if it is worth 2.1 (Vane) or 2.5 times the player. The player has two years to be worth a quarter more than on the day of the bid
+  (Normal), to get above half the rival's worth, or to own two quarters; else the company is sold and the game is over. After a bid is off there is none for four years. Never on Easy.
 - **News of it:** a newspaper slip over the map, never over a panel. After its first two years only what the player can answer gets one.
 
 ### 11h. The Charter, front pages and trains with names (Phase 114)

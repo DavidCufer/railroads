@@ -163,8 +163,8 @@ export const rivalText = {
     "Each quarter pays you a share of their profit. With two they can't bid for you. With all four their lines and trains are yours.",
   buyLater: (year: number) => `Its owners will not sell before ${year}.`,
   buyConfirm: (price: string) => `Tap again: ${price}`,
-  bidNote: (date: string, amount: string) =>
-    `They will buy your company in ${date} unless it is worth ${amount} by then.`,
+  bidNote: (date: string, amount: string, now: string) =>
+    `They will buy your company in ${date} unless it is worth ${amount} by then. Now: ${now}.`,
   /** Headlines: a line over it, the headline, what it means. */
   kicker: "The Evening Telegraph",
   headlines: {

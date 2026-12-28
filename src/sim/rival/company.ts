@@ -7,7 +7,9 @@ import {
 import {
   BACKING_YEARS,
   BID_MONTHS,
+  BID_GROWTH,
   BID_OFF_RATIO,
+  BID_REST_MONTHS,
   BUYOUT_FROM_YEARS,
   BUYOUT_MIN,
   BUYOUT_PREMIUM,
@@ -275,12 +277,19 @@ export function backing(state: GameState): number {
   return money(state, RIVAL_STRENGTH[state.difficulty].backing) * left;
 }
 
+/** What the player must be worth to end the bid. */
+export function bidTarget(state: GameState, rival: RivalState): number {
+  const half = rivalValue(state) / BID_OFF_RATIO;
+  return Math.min(half, rival.bid?.target ?? half);
+}
+
 function bidStep(state: GameState, rival: RivalState): void {
   if (!RIVAL_STRENGTH[state.difficulty].bids) return;
   const [theirs, yours] = [rivalValue(state), playerValue(state)];
   if (rival.bid) {
-    if (yours * BID_OFF_RATIO >= theirs || rival.quarters >= QUARTERS_AGAINST_BID) {
+    if (yours >= bidTarget(state, rival) || rival.quarters >= QUARTERS_AGAINST_BID) {
       delete rival.bid;
+      rival.nextBidTick = state.ticks + BID_REST_MONTHS * MONTH_TICKS;
       pushNews(state, { kind: "rival", event: "bidOff" });
     } else if (state.ticks >= rival.bid.dueTick) {
       rival.status = "tookOver";
@@ -289,10 +298,16 @@ function bidStep(state: GameState, rival: RivalState): void {
     }
   } else if (
     rival.quarters < QUARTERS_AGAINST_BID &&
+    state.ticks >= (rival.nextBidTick ?? 0) &&
     rivalYears(state) >= characterOf(rival).bidFromYears &&
     theirs > characterOf(rival).bidRatio * yours
   ) {
-    rival.bid = { dueTick: state.ticks + BID_MONTHS * MONTH_TICKS };
+    rival.bid = {
+      dueTick: state.ticks + BID_MONTHS * MONTH_TICKS,
+      ...(state.difficulty === "normal"
+        ? { target: Math.round(Math.max(BID_GROWTH * yours, money(state, BUYOUT_MIN))) }
+        : {}),
+    };
     pushNews(state, { kind: "rival", event: "bid" });
   }
 }

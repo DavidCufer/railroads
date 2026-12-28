@@ -1,5 +1,5 @@
 /** The rival railway (Phase 113): its floating button and its panel – both companies side by side, what it is after, what is shared, and its shares. */
-import { QUARTERS, BUYOUT_FROM_YEARS, BID_OFF_RATIO, SURVEY_MONTHS } from "../data/rival";
+import { QUARTERS, BUYOUT_FROM_YEARS, SURVEY_MONTHS } from "../data/rival";
 import { CARGO } from "../data/cargo";
 import { cityTile, tileDistance } from "../sim/contracts/places";
 import { rivalColors } from "../render/palette";
@@ -9,6 +9,7 @@ import {
   forSale,
   MONTH_TICKS,
   openLines,
+  bidTarget,
   playerValue,
   playerYearProfit,
   projectOf,
@@ -200,7 +201,8 @@ export function openRivalPanel(container: HTMLElement, state: GameState, focus: 
               { className: "rival-bid", "data-testid": "rival-bid" },
               s.bidNote(
                 String(year(rival.bid.dueTick)),
-                formatMoney(rivalValue(state) / BID_OFF_RATIO),
+                formatMoney(bidTarget(state, rival)),
+                formatMoney(playerValue(state)),
               ),
             )
           : null,

@@ -1,7 +1,9 @@
 /** Phase 113: the rival railway – it is founded, builds, shares towns, sells, and leaves games without it alone. */
 import { describe, expect, it } from "vitest";
 import {
+  BID_GROWTH,
   BID_MONTHS,
+  BID_REST_MONTHS,
   QUARTERS,
   RIVAL_CHARACTERS,
   RIVAL_IDS,
@@ -27,6 +29,7 @@ import {
   openLines,
   quarterPrice,
   rivalEngine,
+  playerValue,
   rivalValue,
 } from "../../src/sim/rival/company";
 import { stationSite } from "../../src/sim/rival/network";
@@ -196,6 +199,27 @@ describe("rival railway", () => {
     const easy = run("easy");
     expect(easy.rival!.bid).toBeUndefined();
     expect(easy.finance.bankrupt).toBe(false);
+  });
+
+  it("on Normal a bid asks for growth from where the player stands, and then leaves it in peace for years", () => {
+    const s = reload(alone);
+    s.rival!.foundedTick = s.ticks - 8 * 12 * MONTH_TICKS;
+    s.cash = 1_000_000;
+    s.rival!.cash += 50e6;
+    monthlyRivalStep(s);
+    const before = playerValue(s);
+    expect(s.rival!.bid?.target).toBe(Math.round(BID_GROWTH * before));
+    s.cash += (BID_GROWTH - 1) * before + 1;
+    expect(playerValue(s) * 2).toBeLessThan(rivalValue(s));
+    s.ticks += MONTH_TICKS;
+    monthlyRivalStep(s);
+    expect(s.rival!.bid).toBeUndefined();
+    s.ticks += (BID_REST_MONTHS - 1) * MONTH_TICKS;
+    monthlyRivalStep(s);
+    expect(s.rival!.bid).toBeUndefined();
+    s.ticks += MONTH_TICKS;
+    monthlyRivalStep(s);
+    expect(s.rival!.bid).toBeDefined();
   });
 });
 

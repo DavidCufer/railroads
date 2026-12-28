@@ -245,3 +245,7 @@ export const BUYOUT_FROM_YEARS = 3;
 /** A bidding rival: the player has `BID_MONTHS` to get above 1 / `BID_OFF_RATIO` of its worth, else the company is sold. */
 export const BID_OFF_RATIO = 2;
 export const BID_MONTHS = 24;
+/** ... on Normal it is enough to grow by this much from the day of the bid: a goal that can be reached however large the rival is. */
+export const BID_GROWTH = 1.25;
+/** After a bid is off, none for this long. */
+export const BID_REST_MONTHS = 48;

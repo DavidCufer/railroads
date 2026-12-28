@@ -96,7 +96,13 @@ export interface RivalState {
   /** Quarters of the company the player owns. */
   quarters: number;
   /** A bid for the player's company, and when it falls due. */
-  bid?: { dueTick: number };
+  bid?: {
+    dueTick: number;
+    /** What the player must be worth by then. Without it (Hard, saves of Phase 113): half of the rival's worth on the day. */
+    target?: number;
+  };
+  /** No new bid before this. */
+  nextBidTick?: number;
   plan?: RivalPlanNow;
   /** What the last survey found, its ways still to be looked for. */
   pending?: RivalOption[];
