@@ -12,6 +12,8 @@ export interface FloatingLabel {
   text: string;
   color: string;
   startMs: number;
+  /** When the first of the deliveries merged into it came in (`startMs` moves with each one). */
+  firstMs?: number;
   /** Paid revenue and delivery count, so a burst can merge into one label (absent: not mergeable). */
   revenue?: number;
   deliveries?: number;
@@ -55,11 +57,15 @@ export function addFloatingLabel(
       newest &&
       newest.revenue !== undefined &&
       same.length >= (fast ? 1 : MERGE_AT_ROWS) &&
-      label.startMs - newest.startMs < (fast ? FAST_MERGE_WINDOW_MS : MERGE_WINDOW_MS)
+      // a fast clock never stops delivering: the window runs from the first, or the sum would never end
+      (fast
+        ? label.startMs - (newest.firstMs ?? newest.startMs) < FAST_MERGE_WINDOW_MS
+        : label.startMs - newest.startMs < MERGE_WINDOW_MS)
     ) {
       newest.revenue += label.revenue;
       newest.deliveries = (newest.deliveries ?? 1) + (label.deliveries ?? 1);
       newest.text = `+${formatRevenue(newest.revenue)} · ${deliveriesText(newest.deliveries)}`;
+      newest.firstMs ??= newest.startMs;
       newest.startMs = label.startMs;
       return;
     }

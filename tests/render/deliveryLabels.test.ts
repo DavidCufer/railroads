@@ -58,15 +58,21 @@ describe("delivery labels at 4x and 8x (Phase 114)", () => {
   const view = { w: 800, h: 360 };
   const at = (tile: number): { x: number; y: number } => ({ x: tile, y: 100 });
 
+  it("starts a new sum after 2.5 s, however steadily deliveries come in", () => {
+    const labels: FloatingLabel[] = [];
+    for (let i = 0; i < 20; i++) addFloatingLabel(labels, label(1, i * 500), fmt, dl, true);
+    expect(labels.map((l) => l.deliveries)).toEqual([5, 5, 5, 5]);
+  });
+
   it("keeps one label per station, merging over 2.5 s", () => {
     const labels: FloatingLabel[] = [];
-    for (let i = 0; i < 5; i++) addFloatingLabel(labels, label(1, i * 2000), fmt, dl, true);
+    for (let i = 0; i < 5; i++) addFloatingLabel(labels, label(1, i * 500), fmt, dl, true);
     expect(labels).toHaveLength(1);
     expect(labels[0]!.text).toBe("+$500 · 5 deliveries");
-    addFloatingLabel(labels, label(1, 8000 + 2500), fmt, dl, true);
+    addFloatingLabel(labels, label(1, 2500), fmt, dl, true);
     expect(labels).toHaveLength(2);
     // only the newest of them is drawn
-    expect(placeLabels(labels, 10500, at, view, true, fmt, dl)).toHaveLength(1);
+    expect(placeLabels(labels, 2600, at, view, true, fmt, dl)).toHaveLength(1);
   });
 
   it("caps the labels on screen, newest first, and leaves the off-screen out", () => {
